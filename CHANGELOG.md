@@ -17,6 +17,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ## [Unreleased]
 
+### Added
+
+- Recorded the Rust build artefact audit for NEAT-AI #4212: Explore currently
+  owns no Rust build outputs and needs no cleanup implementation.
+
 ### Removed
 
 - The `Ruleset Drift` check (`ruleset-drift.yml`, `deno task rulesets:check`)
