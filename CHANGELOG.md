@@ -17,11 +17,6 @@ themselves; minor and major bumps are made manually when warranted.
 
 ## [Unreleased]
 
-### Added
-
-- Recorded the Rust build artefact audit for NEAT-AI #4212: Explore currently
-  owns no Rust build outputs and needs no cleanup implementation.
-
 ### Removed
 
 - The `Ruleset Drift` check (`ruleset-drift.yml`, `deno task rulesets:check`)
@@ -132,6 +127,9 @@ themselves; minor and major bumps are made manually when warranted.
   (e.g. `value not recorded for 197/200 observations`) instead of a false fault.
 
 ### Added
+
+- Recorded the Rust build artefact audit for NEAT-AI #4212: Explore currently
+  owns no Rust build outputs and needs no cleanup implementation.
 
 - The 24-hour dependency quarantine now runs on pull requests (#616). The repo's
   primary supply-chain control was wired into the scheduled bump only, so a PR
