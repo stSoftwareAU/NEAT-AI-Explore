@@ -50,32 +50,50 @@ Deno.test("all `denoland/setup-deno` references resolve to one SHA (#623)", asyn
   );
 });
 
-Deno.test("every `denoland/setup-deno` step requests the same Deno version (#623)", async () => {
-  const versions: Array<[string, string]> = [];
+/** The one file both CI and hosts read the Deno version from. */
+const DENO_VERSION_FILE = ".deno-version";
+
+Deno.test("every `denoland/setup-deno` step reads the Deno version from `.deno-version`", async () => {
+  const violations: string[] = [];
+  let count = 0;
   for (const file of await listWorkflowFiles()) {
     const wf = await loadWorkflow(file);
     for (const [jobName, job] of Object.entries(wf.jobs ?? {})) {
       for (const step of setupDenoSteps(job)) {
-        const version = step.with?.["deno-version"];
-        assert(
-          typeof version === "string" && version.length > 0,
-          `${file} / ${jobName}: ${SETUP_DENO} must set ` +
-            "`with.deno-version` so the toolchain is not left to the " +
-            "action's own default",
-        );
-        versions.push([`${file}: ${jobName}`, version as string]);
+        count++;
+        const where = `${file}: ${jobName}`;
+        if (step.with?.["deno-version-file"] !== DENO_VERSION_FILE) {
+          violations.push(
+            `${where} must set \`deno-version-file: ${DENO_VERSION_FILE}\``,
+          );
+        }
+        if (step.with?.["deno-version"] !== undefined) {
+          violations.push(
+            `${where} must not set \`deno-version\` (the pin lives in ${DENO_VERSION_FILE})`,
+          );
+        }
       }
     }
   }
-  assert(versions.length > 0, `expected at least one ${SETUP_DENO} step`);
-
-  const unique = [...new Set(versions.map(([, v]) => v))];
+  assert(count > 0, `expected at least one ${SETUP_DENO} step`);
   assertEquals(
-    unique.length,
-    1,
-    `Expected one requested Deno version across all workflows, found ${unique.length}:\n  ${
-      versions.map(([where, v]) => `${where}: ${v}`).join("\n  ")
-    }`,
+    violations.length,
+    0,
+    `Every ${SETUP_DENO} step must install the one Deno pinned in ` +
+      `${DENO_VERSION_FILE}, so no workflow drifts to another toolchain:\n  ${
+        violations.join("\n  ")
+      }`,
+  );
+});
+
+Deno.test("`.deno-version` pins one exact Deno 2.9.x release", async () => {
+  const text = await Deno.readTextFile(
+    new URL(`../${DENO_VERSION_FILE}`, import.meta.url),
+  );
+  assert(
+    /^2\.9\.\d+\n$/.test(text),
+    `${DENO_VERSION_FILE} must hold exactly one 2.9.x version and a newline, ` +
+      `found ${JSON.stringify(text)}`,
   );
 });
 
