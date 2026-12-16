@@ -3,6 +3,7 @@
 *~
 !.gitignore
 !.gitattributes
+!.deno-version
 !.github
 !.markdownlint-cli2.jsonc
 # Build image and threat-model brief for Anthropic's OSS Scanner.

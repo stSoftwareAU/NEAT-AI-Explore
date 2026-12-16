@@ -74,14 +74,17 @@ Deno.test("setupDenoSteps selects only denoland/setup-deno steps", () => {
   const job: WorkflowJob = {
     steps: [
       { uses: "actions/checkout@abc" },
-      { uses: "denoland/setup-deno@def", with: { "deno-version": "v2.x" } },
+      {
+        uses: "denoland/setup-deno@def",
+        with: { "deno-version-file": ".deno-version" },
+      },
       { run: "deno test -A" },
       { uses: "denoland/setup-deno-canary@def" },
     ],
   };
   const steps = setupDenoSteps(job);
   assertEquals(steps.length, 1);
-  assertEquals(steps[0].with?.["deno-version"], "v2.x");
+  assertEquals(steps[0].with?.["deno-version-file"], ".deno-version");
 });
 
 Deno.test("setupDenoSteps handles missing jobs and empty step lists", () => {
