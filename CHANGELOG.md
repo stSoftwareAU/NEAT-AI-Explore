@@ -17,6 +17,20 @@ themselves; minor and major bumps are made manually when warranted.
 
 ## [Unreleased]
 
+### Changed
+
+- The Deno pin has one home, NEAT-AI-core (NEAT-AI-core#1059).
+  `scripts/check-deno-pin.sh` is a byte-for-byte copy of core's canonical
+  checker and `.deno-version` of core's pin; both are refreshed from
+  NEAT-AI-core `Develop` on every PR by `.github/workflows/deno-pin-sync.yml`,
+  so a Deno upgrade is one change in core. `quality.sh` now runs the checker.
+  The three pin tests in `tests/workflow_setup_deno_consistency_test.ts` (reads
+  `.deno-version`, pins one 2.9.x release, checkout before setup-deno) are
+  removed because the checker enforces each of them; the setup-deno usage and
+  one-SHA tests stay. `tests/workflow_job_timeout_test.ts` skips a job that
+  calls a reusable workflow, since GitHub rejects `timeout-minutes` there and
+  the cap lives on the called workflow's jobs.
+
 ### Removed
 
 - The `Ruleset Drift` check (`ruleset-drift.yml`, `deno task rulesets:check`)

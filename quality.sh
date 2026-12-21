@@ -51,6 +51,13 @@ else
 fi
 
 echo ""
+echo "==> Deno pin"
+# Every setup-deno step must install the one Deno pinned in `.deno-version`.
+# The checker is NEAT-AI-core's canonical copy (NEAT-AI-core#1059); it needs
+# python3 with PyYAML.
+"$ROOT_DIR/scripts/check-deno-pin.sh"
+
+echo ""
 echo "==> Format (check)"
 deno fmt --check
 

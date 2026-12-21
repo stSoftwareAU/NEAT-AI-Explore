@@ -35,6 +35,7 @@ const CASES: Case[] = [
   { workflow: "a11y.yml", ref: "#497" },
   { workflow: "actionlint.yml", ref: "#492" },
   { workflow: "bash-syntax.yml", ref: "#497" },
+  { workflow: "deno-pin-sync.yml", ref: "NEAT-AI-core#1059" },
   { workflow: "deno-quality.yml", ref: "#493" },
   { workflow: "dependency-audit.yml", ref: "#497" },
   { workflow: "dependency-quarantine.yml", ref: "#616" },
