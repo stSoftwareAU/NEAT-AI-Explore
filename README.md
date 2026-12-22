@@ -42,7 +42,14 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
 - **Shared JS modules**: `docs/impact_attribution.js` and
   `docs/impact_diagnostics.js` are the single source of truth (imported by both
   the app and tests)
-- **Deploy workflow**: `.github/workflows/deploy.yml` (push to `Develop`)
+- **Deploy workflow**: `.github/workflows/deploy.yml` deploys through the
+  `production` Environment, whose branch policy permits only the default branch,
+  `Develop`. Pushes matching its path filters deploy automatically; manual
+  `workflow_dispatch` runs must also target `Develop`. Pages authentication
+  retains `contents: read`, `pages: write` and `id-token: write`.
+  `tests/workflow_deploy_environment_test.ts` validates the Environment binding,
+  Develop push trigger, path filters, manual trigger and authentication
+  permissions.
 - **Workflow lint gate**: `.github/workflows/actionlint.yml` runs
   [`actionlint`](https://github.com/rhysd/actionlint) over every
   `.github/workflows/*.yml` file on each pull request and `Develop` push, so bad

@@ -45,8 +45,9 @@ section of the README for the available URL parameters (`?snapshotUrl=`,
 - **Default branch**: `Develop`. All PRs target `Develop`.
 - **Feature branches**: create a topic branch from `Develop`, e.g.
   `issue-NNN-short-slug`. Keep the branch focused on a single concern.
-- **Main**: reserved for production releases (deployed to GitHub Pages by
-  `.github/workflows/deploy.yml`).
+- **Deployment**: `.github/workflows/deploy.yml` publishes GitHub Pages from
+  `Develop` through the `production` Environment. Its branch policy also applies
+  to manual dispatches; select `Develop` when running the workflow manually.
 
 ```mermaid
 gitGraph

@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   deploy:
+    environment: production
     runs-on: ubuntu-latest
     # Cap the runner so a wedged Pages deploy cannot hold the runner for the
     # GitHub default of 360 minutes (#257).
