@@ -182,12 +182,12 @@ GitHub renders Mermaid blocks natively.
   they must agree on the pinned SHA
   (`tests/workflow_setup_deno_consistency_test.ts`), every one must read the
   Deno version from `.deno-version`, and no job may install Deno before checking
-  the repository out (`scripts/check-deno-pin.sh`, run by `quality.sh` and the
-  `Deno Pin Sync` workflow). Bump the action pin in all six, or the gate fails.
+  the repository out (`scripts/check-deno-pin.sh`, run by `quality.sh` and by
+  `tests/deno_pin_check_test.ts` in CI). Bump the action pin in all six, or the
+  gate fails.
 - `.deno-version` and `scripts/check-deno-pin.sh` are byte-for-byte copies of
-  NEAT-AI-core's, refreshed from NEAT-AI-core `Develop` on every PR by
-  `.github/workflows/deno-pin-sync.yml` (NEAT-AI-core#1059). Never edit either
-  here; a Deno upgrade or a checker change is made in NEAT-AI-core.
+  NEAT-AI-core's `Develop` files (NEAT-AI-core#1059). Never edit either here; a
+  Deno upgrade or a checker change is made in NEAT-AI-core and copied over.
 
 ---
 

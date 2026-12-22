@@ -9,10 +9,6 @@
  * The cap must be a positive integer and must not exceed 60 minutes — none
  * of the jobs in this repository legitimately need more time, and the
  * weekly upgrade workflow is the upper bound at 30 minutes.
- *
- * A job that calls a reusable workflow (job-level `uses:`) is the exception:
- * GitHub rejects `timeout-minutes` on such a job, so the cap lives on the
- * called workflow's own jobs instead (NEAT-AI-core#1059).
  */
 
 import { parse as parseYaml } from "@std/yaml";
@@ -20,7 +16,6 @@ import { assert } from "./test_helpers.ts";
 
 interface WorkflowJob {
   "timeout-minutes"?: number;
-  uses?: string;
 }
 
 interface Workflow {
@@ -56,7 +51,6 @@ Deno.test("every workflow job declares timeout-minutes (#257)", async () => {
     const wf = await loadWorkflow(file);
     const jobs = wf.jobs ?? {};
     for (const [jobName, job] of Object.entries(jobs)) {
-      if (typeof job?.uses === "string") continue; // reusable-workflow call
       const timeout = job?.["timeout-minutes"];
       if (typeof timeout !== "number") {
         failures.push(`${file}: job '${jobName}' is missing timeout-minutes`);
