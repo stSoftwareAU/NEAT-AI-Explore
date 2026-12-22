@@ -179,10 +179,15 @@ GitHub renders Mermaid blocks natively.
   preamble. The pair cannot be factored into a local composite action — the
   runner reads `uses: ./.github/actions/...` from the workspace, which only
   exists once `actions/checkout` has run — so CI polices the copies instead:
-  they must agree on the pinned SHA and the requested `deno-version`, and no job
-  may install Deno before checking the repository out
-  (`tests/workflow_setup_deno_consistency_test.ts`). Bump the pin in all six, or
-  the gate fails.
+  they must agree on the pinned SHA
+  (`tests/workflow_setup_deno_consistency_test.ts`), every one must read the
+  Deno version from `.deno-version`, and no job may install Deno before checking
+  the repository out (`scripts/check-deno-pin.sh`, run by `quality.sh` and by
+  `tests/deno_pin_check_test.ts` in CI). Bump the action pin in all six, or the
+  gate fails.
+- `.deno-version` and `scripts/check-deno-pin.sh` are byte-for-byte copies of
+  NEAT-AI-core's `Develop` files (NEAT-AI-core#1059). Never edit either here; a
+  Deno upgrade or a checker change is made in NEAT-AI-core and copied over.
 
 ---
 
