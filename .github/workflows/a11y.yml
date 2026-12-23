@@ -97,8 +97,8 @@ jobs:
         # moment, so a hijacked release runs on the runner the instant it is
         # published — and a `run:` block is not a manifest, so neither
         # `deno.json`'s `minimumDependencyAge` nor the quarantine gate covers
-        # it. Bump these deliberately, the way `markdown-lint.yml` pins
-        # `markdownlint-cli2`.
+        # it. Bump these deliberately, the way NEAT-AI-core's Markdown lint
+        # action pins `markdownlint-cli2`.
         run: |
           set -euo pipefail
           set -E # errtrace: keep ERR traps in functions/subshells (#557)

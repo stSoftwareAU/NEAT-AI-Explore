@@ -47,7 +47,6 @@ const CASES: Case[] = [
     ref: "#616",
   },
   { workflow: "deploy.yml", job: "deploy", ref: "#460" },
-  { workflow: "markdown-lint.yml", job: "markdownlint", ref: "#461" },
   { workflow: "semgrep.yml", job: "semgrep", ref: "#462" },
   { workflow: "shellcheck.yml", job: "shellcheck", ref: "#463" },
 ];
@@ -74,6 +73,39 @@ const EXEMPT = new Map<string, string>([
     "part of this policy; unchanged by the #588 consolidation",
   ],
 ]);
+
+/**
+ * `markdown-lint.yml`'s `markdownlint` job (#461) no longer checks out itself:
+ * NEAT-AI-core's Markdown lint action does it with `persist-credentials: false`
+ * (NEAT-AI-core#1079). The job must call that action, pinned to a core commit
+ * SHA, and leave its checkout input at the default rather than skip it for a
+ * checkout of its own.
+ */
+const CORE_MARKDOWN_LINT =
+  /^stSoftwareAU\/NEAT-AI-core\/\.github\/actions\/markdown-lint@[0-9a-f]{40}$/;
+
+Deno.test("markdown-lint.yml / markdownlint checks out through core's action (#461, NEAT-AI-core#1079)", async () => {
+  const wf = await loadWorkflow("markdown-lint.yml");
+  const steps = wf.jobs?.["markdownlint"]?.steps ?? [];
+  const core = steps.filter((step) =>
+    typeof step.uses === "string" && CORE_MARKDOWN_LINT.test(step.uses)
+  );
+  assertEquals(
+    core.length,
+    1,
+    "markdownlint must call core's action once, pinned to a 40-char commit SHA",
+  );
+  assertEquals(
+    core[0].with?.["checkout"],
+    undefined,
+    "core's action must do the checkout (its default)",
+  );
+  assertEquals(
+    checkoutSteps(wf.jobs?.["markdownlint"]).length,
+    0,
+    "markdownlint must not add its own checkout",
+  );
+});
 
 Deno.test("guarded jobs check out the repository", async (t) => {
   for (const c of CASES) {
