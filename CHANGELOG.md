@@ -21,12 +21,12 @@ themselves; minor and major bumps are made manually when warranted.
 
 - **Markdown lint runs NEAT-AI-core's shared action (NEAT-AI-core#1079).** The
   `markdownlint` job in `.github/workflows/markdown-lint.yml` now calls
-  `stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint@Develop`, which
-  checks out without persisted credentials, sets up an exact patched Node and
-  runs the family's pinned markdownlint-cli2 against this repository's own
-  `.markdownlint-cli2.jsonc`. The SHA-pinning test exempts exactly that action
-  reference, and the persist-credentials test now checks that the job leaves its
-  checkout to core's action.
+  `stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint`, pinned to a core
+  commit SHA like every other action, which checks out without persisted
+  credentials, sets up an exact patched Node and runs the family's pinned
+  markdownlint-cli2 against this repository's own `.markdownlint-cli2.jsonc`.
+  Moving the lint forward means moving that SHA. The persist-credentials test
+  now checks that the job leaves its checkout to core's SHA-pinned action.
 
 - **The Deno pin is refreshed from NEAT-AI-core on every PR
   (NEAT-AI-core#1059).** `.github/workflows/deno-pin-sync.yml` calls core's

@@ -12,11 +12,6 @@
  * substring assertions on `run:` blocks are gone; the workflow either runs
  * in CI with a pinned action or it doesn't, and one parser-walk catches the
  * whole class.
- *
- * One first-party reference is exempt: NEAT-AI-core's family Markdown lint
- * composite action at `@Develop` (NEAT-AI-core#1079), so a bump to the pins it
- * holds is one change in core; core's Develop is review-protected. Only that
- * exact reference qualifies.
  */
 
 import { parse as parseYaml } from "@std/yaml";
@@ -38,16 +33,6 @@ interface Workflow {
 
 const WORKFLOWS_DIR = new URL("../.github/workflows/", import.meta.url);
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
-
-/** The one `uses:` reference allowed to follow a branch (NEAT-AI-core#1079). */
-const CORE_MARKDOWN_LINT_ACTION =
-  "stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint@Develop";
-
-/** True when `uses` is SHA-pinned or is exactly core's Markdown lint action. */
-function isPinnedOrExempt(uses: string): boolean {
-  if (uses === CORE_MARKDOWN_LINT_ACTION) return true;
-  return SHA_PATTERN.test(uses.split("@")[1] ?? "");
-}
 
 async function listWorkflowFiles(): Promise<string[]> {
   const files: string[] = [];
@@ -87,7 +72,7 @@ Deno.test("every workflow pins every action `uses:` to a 40-char commit SHA (#19
     const wf = await loadWorkflow(file);
     for (const uses of collectUses(wf)) {
       const ref = uses.split("@")[1] ?? "";
-      if (!isPinnedOrExempt(uses)) {
+      if (!SHA_PATTERN.test(ref)) {
         failures.push(`${file}: '${uses}' — ref '${ref}' is not a 40-char SHA`);
       }
     }
@@ -99,27 +84,4 @@ Deno.test("every workflow pins every action `uses:` to a 40-char commit SHA (#19
       failures.join("\n  ")
     }`,
   );
-});
-
-Deno.test("only core's Markdown lint action at @Develop is exempt (NEAT-AI-core#1079)", () => {
-  assert(isPinnedOrExempt(CORE_MARKDOWN_LINT_ACTION), "core action exempt");
-  assert(
-    isPinnedOrExempt(
-      "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd",
-    ),
-    "SHA pin accepted",
-  );
-  for (
-    const uses of [
-      "stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint@main",
-      "stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint",
-      "stSoftwareAU/NEAT-AI-other/.github/actions/markdown-lint@Develop",
-      "stSoftwareAU/NEAT-AI-core/.github/actions/other@Develop",
-      "stSoftwareAU/NEAT-AI-core/.github/actions/markdown-lint/sub@Develop",
-      "actions/checkout@Develop",
-      "actions/checkout@v6",
-    ]
-  ) {
-    assert(!isPinnedOrExempt(uses), `'${uses}' must not be exempt`);
-  }
 });
