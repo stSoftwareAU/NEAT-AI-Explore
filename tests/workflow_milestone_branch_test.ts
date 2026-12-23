@@ -39,6 +39,7 @@ const CASES: Case[] = [
   { workflow: "dependency-audit.yml", ref: "#497" },
   { workflow: "dependency-quarantine.yml", ref: "#616" },
   { workflow: "dependency-review.yml", ref: "#497" },
+  { workflow: "deno-pin-sync.yml", ref: "NEAT-AI-core#1059" },
   { workflow: "gitleaks.yml", ref: "#494" },
   { workflow: "markdown-lint.yml", ref: "#495" },
   { workflow: "semgrep.yml", ref: "#496" },
