@@ -19,6 +19,14 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **The Deno pin is refreshed from NEAT-AI-core on every PR
+  (NEAT-AI-core#1059).** `.github/workflows/deno-pin-sync.yml` calls core's
+  reusable Deno pin sync workflow, which copies `.deno-version` and
+  `scripts/check-deno-pin.sh` from core `Develop`, commits any change onto the
+  PR branch and runs the checker. The job-timeout test now skips jobs that call
+  a reusable workflow, since GitHub doesn't allow `timeout-minutes` there;
+  core's job sets its own.
+
 - The Deno pin has one home, NEAT-AI-core (NEAT-AI-core#1059).
   `scripts/check-deno-pin.sh` is a byte-for-byte copy of core's canonical
   checker and `.deno-version` of core's pin, so a Deno upgrade or a rule change

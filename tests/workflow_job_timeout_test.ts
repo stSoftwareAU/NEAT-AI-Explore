@@ -16,6 +16,7 @@ import { assert } from "./test_helpers.ts";
 
 interface WorkflowJob {
   "timeout-minutes"?: number;
+  uses?: string;
 }
 
 interface Workflow {
@@ -51,6 +52,10 @@ Deno.test("every workflow job declares timeout-minutes (#257)", async () => {
     const wf = await loadWorkflow(file);
     const jobs = wf.jobs ?? {};
     for (const [jobName, job] of Object.entries(jobs)) {
+      // A job that calls a reusable workflow (`jobs.<id>.uses`) may not set
+      // `timeout-minutes`; GitHub rejects it. The called workflow's own jobs
+      // carry the cap (NEAT-AI-core's deno-pin-sync job sets 10 minutes).
+      if (typeof job?.uses === "string") continue;
       const timeout = job?.["timeout-minutes"];
       if (typeof timeout !== "number") {
         failures.push(`${file}: job '${jobName}' is missing timeout-minutes`);
