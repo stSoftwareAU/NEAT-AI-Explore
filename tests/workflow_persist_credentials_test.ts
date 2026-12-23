@@ -46,7 +46,7 @@ const CASES: Case[] = [
     job: "dependency-quarantine",
     ref: "#616",
   },
-  { workflow: "deploy.yml", job: "deploy", ref: "#460" },
+  { workflow: "deploy.yml", job: "build", ref: "#460" },
   { workflow: "semgrep.yml", job: "semgrep", ref: "#462" },
   { workflow: "shellcheck.yml", job: "shellcheck", ref: "#463" },
 ];

@@ -20,8 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment: production
+  build:
     runs-on: ubuntu-latest
     # Cap the runner so a wedged Pages deploy cannot hold the runner for the
     # GitHub default of 360 minutes (#257).
@@ -77,6 +76,15 @@ jobs:
         with:
           path: "./docs"
 
+  # A separate job from the upload: deploying seconds after uploading in the same
+  # job sometimes failed because GitHub did not list the artefact yet, and
+  # re-running that job uploaded a second one, which the deploy then refused.
+  deploy:
+    needs: build
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         # actions/deploy-pages@v5.0.0 (Node 24 runtime, #296)
