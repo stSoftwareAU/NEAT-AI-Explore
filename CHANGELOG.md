@@ -19,6 +19,13 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **Pages deploys from its own job.** `.github/workflows/deploy.yml` built,
+  uploaded and deployed the site in one job, and the deploy step sometimes ran
+  before GitHub listed the artefact, failing the run (16 and 23 December).
+  Re-running it uploaded a second artefact, which the deploy also refuses. The
+  `build` job now uploads and the `deploy` job deploys, so a failed deploy can
+  be re-run on its own.
+
 - **Dependabot moves the Markdown lint pin to each core release
   (NEAT-AI-core#1081).** The new `.github/dependabot.yml` runs the
   `github-actions` updater weekly, allowed only NEAT-AI-core, with a seven-day

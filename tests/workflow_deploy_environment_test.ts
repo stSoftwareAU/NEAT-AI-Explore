@@ -122,3 +122,19 @@ Deno.test("deployment retains GitHub Pages authentication permissions (#688)", a
     assertEquals(actual["id-token"], "write");
   }
 });
+
+Deno.test("the Pages artefact is uploaded and deployed by separate jobs", async () => {
+  const wf = await loadWorkflow("deploy.yml");
+  const jobsUsing = (action: string) =>
+    Object.entries(wf.jobs ?? {})
+      .filter(([, job]) =>
+        (job.steps ?? []).some((step) =>
+          typeof step.uses === "string" && step.uses.startsWith(`${action}@`)
+        )
+      )
+      .map(([name]) => name)
+      .join(",");
+  assertEquals(jobsUsing("actions/upload-pages-artifact"), "build");
+  assertEquals(jobsUsing("actions/deploy-pages"), "deploy");
+  assertEquals((wf.jobs?.deploy as { needs?: unknown }).needs, "build");
+});
