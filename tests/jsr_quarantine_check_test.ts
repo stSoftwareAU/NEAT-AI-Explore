@@ -77,7 +77,8 @@ Deno.test("parseImports deduplicates JSR packages referenced by multiple entrypo
   assertEquals(importDisplayName(pkgs[0]), "@std/http");
 });
 
-Deno.test("isInternal recognises stSoftwareAU scope (case-insensitive) as internal", () => {
+Deno.test("isInternal recognises our own scopes (case-insensitive) as internal", () => {
+  assert(isInternal({ scope: "stsoftware", name: "tags" }));
   assert(isInternal({ scope: "stSoftwareAU", name: "anything" }));
   assert(isInternal({ scope: "stsoftwareau", name: "anything" }));
   assert(!isInternal({ scope: "std", name: "http" }));
@@ -386,13 +387,16 @@ Deno.test("parseImports extracts and dedupes across every ecosystem", () => {
   );
 });
 
-Deno.test("isInternalImport treats stSoftwareAU JSR + @stsoftwareau npm as internal", () => {
+Deno.test("isInternalImport treats our own JSR and npm scopes as internal", () => {
   assert(isInternalImport({
     kind: "jsr",
     scope: "stSoftwareAU",
     name: "foo",
   }));
   assert(isInternalImport({ kind: "npm", name: "@stsoftwareau/utils" }));
+  assert(isInternalImport({ kind: "jsr", scope: "stsoftware", name: "tags" }));
+  assert(isInternalImport({ kind: "npm", name: "@stsoftware/utils" }));
+  assert(!isInternalImport({ kind: "npm", name: "@stsoftwareX/utils" }));
   assert(!isInternalImport({ kind: "jsr", scope: "std", name: "yaml" }));
   assert(!isInternalImport({ kind: "npm", name: "left-pad" }));
   assert(!isInternalImport({ kind: "denoland-x", name: "oak" }));

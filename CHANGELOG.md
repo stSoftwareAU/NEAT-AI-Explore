@@ -26,12 +26,19 @@ themselves; minor and major bumps are made manually when warranted.
   `build` job now uploads and the `deploy` job deploys, so a failed deploy can
   be re-run on its own.
 
+- **The quarantine gate exempts our own `@stsoftware` scope
+  (NEAT-AI-Backpropagation#261).** `scripts/jsr_quarantine_check.ts` exempted
+  only `@stsoftwareau`, but `@stsoftware/neat-ai` and `@stsoftware/tags` are
+  published under `@stsoftware`, so a new release of either would have failed
+  the gate for a day.
+
 - **Dependabot moves the Markdown lint pin to each core release
   (NEAT-AI-core#1081).** The new `.github/dependabot.yml` runs the
-  `github-actions` updater weekly, allowed only NEAT-AI-core, with a seven-day
-  cooldown. The pin's trailing comment now names the core release the SHA is
-  (`v0.47.15`), so Dependabot rewrites the SHA and the comment together instead
-  of someone editing them by hand.
+  `github-actions` updater weekly, allowed only NEAT-AI-core, with no cooldown
+  for `stSoftwareAU` modules (NEAT-AI-Backpropagation#261). The pin's trailing
+  comment now names the core release the SHA is (`v0.47.15`), so Dependabot
+  rewrites the SHA and the comment together instead of someone editing them by
+  hand.
 
 - **Markdown lint runs NEAT-AI-core's shared action (NEAT-AI-core#1079).** The
   `markdownlint` job in `.github/workflows/markdown-lint.yml` now calls
