@@ -2,8 +2,8 @@
 #
 # Files under these paths run with the repository's secrets and (for
 # deploy.yml) an OIDC id-token, so a change to them is high-impact: it could
-# exfiltrate secrets (ACTIONS_PUSH, CODECOV_TOKEN, SEMGREP_APP_TOKEN,
-# GITLEAKS_LICENSE), push to the default branch, or publish content to the
+# exfiltrate secrets (ACTIONS_PUSH, CODECOV_TOKEN, GITLEAKS_LICENSE), push to
+# the default branch, or publish content to the
 # public GitHub Pages site. Requiring a trusted owner's review on these
 # paths is defence-in-depth on top of the generic single-review rule.
 #
