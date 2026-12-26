@@ -104,7 +104,9 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   the JSR registry for each external import's latest publication time and aborts
   the job if any package is younger than `VIBE_BUMP_QUARANTINE_HOURS` (default
   24h) — closing the cron-window exposure to freshly-published malicious
-  versions. `stSoftwareAU/*` scopes bypass the gate as internal.
+  versions. Our own `@stsoftware` and `@stsoftwareau` scopes bypass the gate: a
+  new release is how a fix reaches this repository
+  (NEAT-AI-Backpropagation#261).
 - **PR dependency quarantine**: `.github/workflows/dependency-quarantine.yml`
   runs `scripts/jsr_quarantine_check.ts --lock deno.lock` on every pull request.
   It is a required status check on both the `Develop` and
@@ -117,8 +119,9 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   unrelated PR is unaffected by someone else publishing today. It also fails
   closed when `deno.json` declares an import `deno.lock` never resolved, so a
   stale lockfile cannot hide a new dependency. `deno.json`'s
-  `minimumDependencyAge` (`P1D`, excluding internal `@stsoftwareau` scopes)
-  states the same floor declaratively for Deno's own tooling.
+  `minimumDependencyAge` (`P1D`, excluding our own `@stsoftware` and
+  `@stsoftwareau` scopes) states the same floor declaratively for Deno's own
+  tooling.
 - **Dependency audit workflow**: `.github/workflows/dependency-audit.yml` runs
   Deno's native `deno audit` over the resolved lockfile (`deno.lock`) on a
   weekly schedule (Mondays 07:00 UTC, one hour ahead of the upgrade cron) and on

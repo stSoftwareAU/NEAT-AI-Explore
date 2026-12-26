@@ -80,8 +80,10 @@ Deno.test("the minimum-age exclusion list covers internal scopes only (#616)", a
       `only internal stSoftwareAU scopes may bypass the age floor, got: ${pattern}`,
     );
   }
-  assert(
-    exclude.some((p) => p.toLowerCase().startsWith("jsr:@stsoftwareau/")),
-    "the JSR internal scope used by this repo (@stsoftwareau) must be excluded",
-  );
+  for (const scope of ["@stsoftware", "@stsoftwareau"]) {
+    assert(
+      exclude.includes(`jsr:${scope}/*`),
+      `our own JSR scope ${scope} must be excluded`,
+    );
+  }
 });

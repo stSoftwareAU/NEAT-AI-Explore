@@ -14,10 +14,10 @@
  * etc.) cannot be age-checked, so the gate fail-closes on them and
  * refuses to update.
  *
- * Per house policy, `stSoftwareAU/*` is treated as internal and bypasses
- * the gate for JSR; the equivalent bypass for npm applies only when the
- * package is published under the `@stsoftwareau` scope. All other
- * scopes — including `@std/*` — are external.
+ * Per house policy, our own `@stsoftware` and `@stsoftwareau` scopes are
+ * internal and bypass the gate on JSR and npm: a new release is how a fix
+ * reaches this repository (NEAT-AI-Backpropagation#261). All other scopes —
+ * including `@std/*` — are external.
  *
  * Two modes (#616):
  *
@@ -166,16 +166,18 @@ export function parseImports(
   return [...seen.values()];
 }
 
-/** stSoftwareAU/* is internal per VIBE_BUMP_QUARANTINE_HOURS policy. */
+/** Our own scopes, exempt per VIBE_BUMP_QUARANTINE_HOURS policy. */
+const INTERNAL_SCOPES = ["stsoftware", "stsoftwareau"];
+
+/** Whether a package is published under one of our own scopes. */
 export function isInternal(pkg: JsrPackage): boolean {
-  return pkg.scope.toLowerCase() === "stsoftwareau";
+  return INTERNAL_SCOPES.includes(pkg.scope.toLowerCase());
 }
 
 /**
  * Whether an external import counts as internal per house policy.
  *
- * - JSR: any `@stsoftwareau/*` package.
- * - npm: only npm packages published under the `@stsoftwareau` scope.
+ * - JSR and npm: any package under one of our own scopes.
  * - deno.land/x and raw URLs: no internal bypass — deno.land/x names
  *   are not tied to a GitHub org, and raw URLs are always fail-closed.
  */
@@ -184,7 +186,8 @@ export function isInternalImport(imp: ExternalImport): boolean {
     return isInternal({ scope: imp.scope, name: imp.name });
   }
   if (imp.kind === "npm") {
-    return imp.name.toLowerCase().startsWith("@stsoftwareau/");
+    const name = imp.name.toLowerCase();
+    return INTERNAL_SCOPES.some((scope) => name.startsWith(`@${scope}/`));
   }
   return false;
 }
@@ -663,7 +666,7 @@ function describeSkipped(imp: ExternalImport): string {
     case "jsr":
       return `skip @${imp.scope}/${imp.name} (internal stSoftwareAU scope)`;
     case "npm":
-      return `skip npm:${imp.name} (internal @stsoftwareau scope)`;
+      return `skip npm:${imp.name} (internal scope)`;
     case "denoland-x":
       return `skip deno.land/x/${imp.name}`;
     case "raw-url":
