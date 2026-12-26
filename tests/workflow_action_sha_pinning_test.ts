@@ -24,6 +24,8 @@ interface WorkflowStep {
 }
 
 interface WorkflowJob {
+  /** Set when the job calls a reusable workflow instead of running steps. */
+  uses?: string;
   steps?: WorkflowStep[];
 }
 
@@ -54,6 +56,7 @@ async function loadWorkflow(name: string): Promise<Workflow> {
 function collectUses(wf: Workflow): string[] {
   const out: string[] = [];
   for (const job of Object.values(wf.jobs ?? {})) {
+    if (typeof job?.uses === "string") out.push(job.uses);
     for (const step of job?.steps ?? []) {
       if (typeof step.uses === "string" && step.uses.length > 0) {
         out.push(step.uses);

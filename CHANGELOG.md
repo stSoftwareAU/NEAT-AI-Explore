@@ -17,6 +17,14 @@ themselves; minor and major bumps are made manually when warranted.
 
 ## [Unreleased]
 
+### Security
+
+- **CI fixes from the family's security scan (NEAT-AI-Backpropagation#251 and
+  #258).** `deno-pin-sync.yml` pins NEAT-AI-core's reusable workflow to a commit
+  SHA, because it receives this repository's push credentials, and the SHA
+  pinning test now covers reusable workflows. The Semgrep job no longer receives
+  a token that would have stopped its scan.
+
 ### Changed
 
 - **Pages deploys from its own job.** `.github/workflows/deploy.yml` built,
