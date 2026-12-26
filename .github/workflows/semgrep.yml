@@ -49,4 +49,6 @@ jobs:
           # .git/config where a later step could read it (#462).
           persist-credentials: false
       # No SEMGREP_APP_TOKEN: `semgrep ci` refuses `--config` when it is set.
-      - run: semgrep ci --config p/default
+      # `--no-suppress-errors` makes the job fail when Semgrep itself fails; by
+      # default `semgrep ci` exits 0 there, so a crashed scan would pass.
+      - run: semgrep ci --config p/default --no-suppress-errors
