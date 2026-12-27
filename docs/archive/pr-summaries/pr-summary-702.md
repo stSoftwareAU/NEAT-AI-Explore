@@ -26,8 +26,9 @@ Closes #702
   reads the host's files and would differ between machines.
 - `semver-bump.yml` no longer installs Deno. Its three inline `deno eval` calls
   became Python too, since they were the only other use of it.
-- `docs/sw.js` changes in one comment, which named the deleted script. "Byte-
-  identical" is therefore judged on the script's output for the same source.
+- `docs/sw.js` changes in one comment, which named the deleted script.
+  "Byte-identical" is therefore judged on the script's output for the same
+  source.
 - Assumption: "refuses paths outside `docs`" includes symlinks. The Deno server
   followed a symlink out of the folder; this one returns 404.
 
