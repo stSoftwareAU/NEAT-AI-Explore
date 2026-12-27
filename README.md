@@ -658,7 +658,9 @@ flowchart LR
   drops the post-download `buildSubgraphSource` from tens of seconds to well
   under a second, and — unlike the old capped walk — the ranking is now complete
   rather than `truncated`. Back-edges are skipped, so recurrent networks still
-  terminate. Benchmark: `scripts/benchmark_subgraph_559.ts`.
+  terminate. The one-off benchmark harness has been retired; the recorded
+  measurements remain in
+  [the original benchmark report](docs/archive/pr-summaries/pr-summary-559.md).
 
 ```mermaid
 flowchart LR

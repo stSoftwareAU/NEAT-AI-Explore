@@ -17,6 +17,13 @@ themselves; minor and major bumps are made manually when warranted.
 
 ## [Unreleased]
 
+### Removed
+
+- Retired the unused `scripts/capture_*`, `scripts/verify_*` and
+  `scripts/benchmark_*` harnesses and their exclusive server helper and tests
+  (#701). Generated evidence and workflow-run scripts are retained. Playwright
+  and Astral remain dependencies of surviving asset and evidence scripts.
+
 ### Security
 
 - **A crashed Semgrep scan now fails its check (NEAT-AI#4425).** `semgrep ci`
