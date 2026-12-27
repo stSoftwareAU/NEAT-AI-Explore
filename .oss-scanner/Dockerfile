@@ -5,10 +5,10 @@
 FROM denoland/deno:debian-2.9.7
 
 ENV DEBIAN_FRONTEND=noninteractive
-# bash, git and shellcheck are spawned by some tests (bash/shellcheck gates,
-# version-downgrade check).
+# bash, git, python3 and shellcheck are spawned by some tests (bash/shellcheck
+# gates, build-ID injection, version-downgrade check).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates bash git shellcheck \
+      ca-certificates bash git python3 shellcheck \
     && rm -rf /var/lib/apt/lists/*
 
 # scanner contract: the checkout lives inside the image, at /src

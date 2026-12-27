@@ -88,14 +88,15 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   whole-tree scan when no commit range is reachable.
 - **Accessibility workflow**: `.github/workflows/a11y.yml` runs
   [`pa11y-ci`](https://github.com/pa11y/pa11y-ci) against the Explorer, Graph
-  and Starfield pages on every pull request. A first `changes` step skips the
-  install and scan when the diff touches none of `docs/`, `pa11yci.json` or the
+  and Starfield pages on every pull request, with `docs/` served by
+  `helpers/server.py`. A first `changes` step skips the install and scan when
+  the diff touches none of `docs/`, `pa11yci.json`, `helpers/server.py` or the
   workflow itself, so the required `a11y` check still reports on every PR
   (#652). The configuration lives in `pa11yci.json` and targets the WCAG 2 AA
   standard, so regressions in labels, contrast, focus traps or ARIA usage are
-  caught before they reach GitHub Pages. The `pa11y-ci` and `http-server` CLIs
-  are installed at exact pinned versions so a freshly published release cannot
-  execute on the runner unreviewed (#617); bump the pins deliberately.
+  caught before they reach GitHub Pages. Only the `pa11y-ci` CLI is installed,
+  at an exact pinned version, so a freshly published release cannot execute on
+  the runner unreviewed (#617); bump the pin deliberately.
 - **Auto-bump workflow**: `.github/workflows/upgrade-dependencies.yml` runs
   weekly (Mondays 06:00 UTC, plus `workflow_dispatch`), invokes
   `deno outdated --update --latest`, and opens a PR against `Develop` with the
@@ -155,7 +156,7 @@ be registered in three places or it deploys broken (#549):
    404 under the new path.
 2. `STATIC_FILES` in `docs/sw.js` — precache, so the page (and its page-local
    and shared modules) work offline and are invalidated on deploy.
-3. The `files` list in `scripts/inject_build_id.ts` — otherwise the literal
+3. The `files` list in `scripts/inject_build_id.py` — otherwise the literal
    `__BUILD_ID__` placeholder ships to production.
 
 `tests/entry_page_pwa_wiring_test.ts` discovers the entry pages from the
@@ -166,7 +167,7 @@ flowchart LR
     new["docs/&lt;page&gt;/index.html"] --> gate{{"entry_page_pwa_wiring_test.ts"}}
     gate --> nav["sw.js ENTRY_PAGE_DIRS<br/>(navigation routing)"]
     gate --> pre["sw.js STATIC_FILES<br/>(precache)"]
-    gate --> bid["inject_build_id.ts<br/>(__BUILD_ID__)"]
+    gate --> bid["inject_build_id.py<br/>(__BUILD_ID__)"]
     nav --> ok["✅ deploy serves the right shell"]
     pre --> ok
     bid --> ok

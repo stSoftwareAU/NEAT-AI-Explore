@@ -37,6 +37,14 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **Python serves and publishes the site (#702).** The local server, the
+  build-ID injection and the version guard are now standard-library Python
+  (`helpers/server.py`, `scripts/inject_build_id.py`,
+  `scripts/check_version_no_downgrade.py`); `deploy.yml` and `semver-bump.yml`
+  run the scripts, and `a11y.yml` serves `docs/` with the same server instead of
+  npm's `http-server`. `semver-bump.yml` no longer installs Deno. The server
+  sends the same content types and now also refuses a symlink that leads out of
+  the served folder.
 - **Pages deploys from its own job.** `.github/workflows/deploy.yml` built,
   uploaded and deployed the site in one job, and the deploy step sometimes ran
   before GitHub listed the artefact, failing the run (16 and 23 December).

@@ -16,6 +16,8 @@ model, and the conventions every PR is expected to follow.
 - [Deno](https://deno.com/) (a recent stable release; `quality.sh` runs
   `deno upgrade` on a best-effort basis).
 - A POSIX shell (`bash`) for running `quality.sh`.
+- Python 3 (3.9 or later, standard library only) for the local server and the
+  publishing scripts, which the tests run.
 - (Optional) Playwright's Chromium binary if you want to regenerate PWA icons
   and screenshots via `scripts/generate_pwa_assets.ts`. Install it once with
   `deno run -A --node-modules-dir=none npm:playwright install chromium`.
@@ -27,11 +29,10 @@ No `node_modules`, no build step — the app is plain HTML/JS/CSS served from
 
 ## 🚀 Local development
 
-Serve the published folder with any static HTTP server:
+Serve the published folder (`docs/`) on port 8000:
 
 ```bash
-cd docs
-python3 -m http.server 8000
+./helpers/server.sh
 ```
 
 Then open `http://localhost:8000`. See the [Quick Start](README.md#-quick-start)
@@ -142,8 +143,7 @@ GitHub renders Mermaid blocks natively.
   versions ahead of Develop are accepted as-is. Check locally with:
 
   ```bash
-  deno run --allow-read --allow-run=git \
-    scripts/check_version_no_downgrade.ts --base-ref origin/Develop
+  python3 scripts/check_version_no_downgrade.py --base-ref origin/Develop
   ```
 
 - Add an entry to [`CHANGELOG.md`](CHANGELOG.md) under `## [Unreleased]` (or a
@@ -175,7 +175,7 @@ GitHub renders Mermaid blocks natively.
   fails closed on a manifest entry the lockfile does not resolve.
 - GitHub Actions are pinned to commit SHAs, not floating tags. Keep them that
   way.
-- Six workflows open with the same `actions/checkout` + `denoland/setup-deno`
+- Five workflows open with the same `actions/checkout` + `denoland/setup-deno`
   preamble. The pair cannot be factored into a local composite action — the
   runner reads `uses: ./.github/actions/...` from the workspace, which only
   exists once `actions/checkout` has run — so CI polices the copies instead:
@@ -183,7 +183,7 @@ GitHub renders Mermaid blocks natively.
   (`tests/workflow_setup_deno_consistency_test.ts`), every one must read the
   Deno version from `.deno-version`, and no job may install Deno before checking
   the repository out (`scripts/check-deno-pin.sh`, run by `quality.sh` and by
-  `tests/deno_pin_check_test.ts` in CI). Bump the action pin in all six, or the
+  `tests/deno_pin_check_test.ts` in CI). Bump the action pin in all five, or the
   gate fails.
 - `.deno-version` and `scripts/check-deno-pin.sh` are byte-for-byte copies of
   NEAT-AI-core's `Develop` files (NEAT-AI-core#1059). Never edit either here; a

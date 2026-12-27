@@ -53,8 +53,8 @@ Deno.test("workflows - every setup-deno step is present to check", async () => {
   // Guard against the suite passing vacuously if the steps vanish.
   const steps = await allSetupDenoSteps();
   assert(
-    steps.length >= 6,
-    `expected at least 6 setup-deno steps, found ${steps.length}`,
+    steps.length >= 5,
+    `expected at least 5 setup-deno steps, found ${steps.length}`,
   );
 });
 

@@ -1,10 +1,10 @@
 /**
  * Tests for the `actions/checkout` + `denoland/setup-deno` pair policy (#623).
  *
- * Six workflows open with the same two-step preamble: check the repository
+ * Five workflows open with the same two-step preamble: check the repository
  * out, then install Deno. The audit flagged the duplication, and the risk it
  * carries is drift — bumping the `denoland/setup-deno` pin or the requested
- * Deno version in five of six copies leaves one workflow silently running a
+ * Deno version in four of five copies leaves one workflow silently running a
  * different toolchain, and nothing in CI notices.
  *
  * The duplication itself cannot be removed. A local composite action

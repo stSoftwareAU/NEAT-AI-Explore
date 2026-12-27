@@ -2,7 +2,7 @@
  * Every `npm install -g` in a workflow must pin each package to an exact
  * version (Issue #617).
  *
- * A bare `npm install -g pa11y-ci http-server` resolves whatever the registry
+ * A bare `npm install -g pa11y-ci` resolves whatever the registry
  * serves at the moment the job runs, so a hijacked or maliciously republished
  * release executes on the runner as soon as it is published. A `run:` block is
  * not a manifest, so neither `deno.json`'s `minimumDependencyAge` nor
@@ -94,23 +94,18 @@ Deno.test(
 );
 
 Deno.test(
-  "a11y installs pinned pa11y-ci and http-server (#617)",
+  "a11y installs pinned pa11y-ci (#617)",
   async () => {
     const wf = await loadWorkflow("a11y.yml");
     const packages = (wf.jobs?.a11y?.steps ?? [])
       .flatMap((step) =>
         typeof step.run === "string" ? npmInstallPackages(step.run) : []
       );
-    for (const name of ["pa11y-ci", "http-server"]) {
-      const spec = packages.find((p) => splitSpec(p).name === name);
-      assert(
-        spec !== undefined,
-        `a11y job must install ${name}`,
-      );
-      assert(
-        EXACT_VERSION.test(splitSpec(spec!).version ?? ""),
-        `a11y job must pin ${name} to an exact version, got "${spec}"`,
-      );
-    }
+    const spec = packages.find((p) => splitSpec(p).name === "pa11y-ci");
+    assert(spec !== undefined, "a11y job must install pa11y-ci");
+    assert(
+      EXACT_VERSION.test(splitSpec(spec!).version ?? ""),
+      `a11y job must pin pa11y-ci to an exact version, got "${spec}"`,
+    );
   },
 );

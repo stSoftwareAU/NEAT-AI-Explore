@@ -152,7 +152,7 @@ Deno.test("sw.js STATIC_FILES precaches the per-page boot.js scripts (#218)", as
   }
 });
 
-Deno.test("inject_build_id.ts substitutes __BUILD_ID__ across the app shell (#218)", async () => {
+Deno.test("inject_build_id.py substitutes __BUILD_ID__ across the app shell (#218)", async () => {
   // Run the real script over a temporary fixture tree and assert the
   // placeholder was actually replaced in every output file — a behaviour test,
   // not a grep of the script's files[] array literal.
@@ -187,21 +187,15 @@ Deno.test("inject_build_id.ts substitutes __BUILD_ID__ across the app shell (#21
       await Deno.writeTextFile(abs, `// version: ${placeholder}\n`);
     }
 
-    const command = new Deno.Command(Deno.execPath(), {
-      args: [
-        "run",
-        "--allow-read",
-        "--allow-write",
-        repoPath("scripts", "inject_build_id.ts"),
-        buildId,
-      ],
+    const command = new Deno.Command("python3", {
+      args: [repoPath("scripts", "inject_build_id.py"), buildId],
       cwd: tmp,
     });
     const { code, stderr } = await command.output();
     assertEquals(
       code,
       0,
-      `inject_build_id.ts should exit 0, stderr: ${
+      `inject_build_id.py should exit 0, stderr: ${
         new TextDecoder().decode(stderr)
       }`,
     );
