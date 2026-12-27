@@ -81,6 +81,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Removed
 
+- Retired the unused `scripts/capture_*`, `scripts/verify_*` and
+  `scripts/benchmark_*` harnesses and their exclusive server helper and tests
+  (#701). Generated evidence and workflow-run scripts are retained. Playwright
+  and Astral remain dependencies of surviving asset and evidence scripts.
+
 - The `Ruleset Drift` check (`ruleset-drift.yml`, `deno task rulesets:check`)
   and the `.github/rulesets/*.json` copies of the live rulesets. The rulesets
   change often as CI checks improve, so the check kept going red and its only

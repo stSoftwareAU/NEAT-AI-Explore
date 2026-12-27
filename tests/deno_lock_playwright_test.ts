@@ -116,3 +116,24 @@ Deno.test("no Python project metadata files remain at repo root", async () => {
     }`,
   );
 });
+
+Deno.test("deno.json pins playwright to an exact npm version", async () => {
+  const text = await Deno.readTextFile(
+    new URL("../deno.json", import.meta.url),
+  );
+  const config = JSON.parse(text) as { imports?: Record<string, string> };
+  const spec = config.imports?.["playwright"];
+  assert(
+    typeof spec === "string" && spec.length > 0,
+    "deno.json imports must define 'playwright'",
+  );
+  assert(
+    spec!.startsWith("npm:playwright@"),
+    `expected playwright to be an npm: specifier, got '${spec}'`,
+  );
+  // Forbid wildcards / ranges — the quarantine gate needs a concrete pin.
+  assert(
+    /^npm:playwright@\d+\.\d+\.\d+$/.test(spec!),
+    `playwright must be pinned to an exact X.Y.Z version, got '${spec}'`,
+  );
+});
