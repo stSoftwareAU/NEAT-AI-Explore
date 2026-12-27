@@ -84,7 +84,13 @@ jobs:
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         if: steps.changes.outputs.scan == 'true'
         with:
-          node-version: "lts/*"
+          # An exact patched release, never a floating selector (Issue #690).
+          node-version: "26.15.1"
+
+      # Fail before anything is installed if the runner served another Node.
+      - name: Assert the Node runtime
+        if: steps.changes.outputs.scan == 'true'
+        run: test "$(node --version)" = "v26.15.1"
 
       - name: Install pa11y-ci and http-server
         if: steps.changes.outputs.scan == 'true'
