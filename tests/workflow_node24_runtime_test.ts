@@ -17,7 +17,11 @@
  */
 
 import { assert, assertEquals } from "./test_helpers.ts";
-import { collectActionRefs } from "./workflow_helpers.ts";
+import {
+  collectActionRefs,
+  listWorkflowFiles,
+  loadWorkflow,
+} from "./workflow_helpers.ts";
 
 interface Case {
   /** Action name without the `@<sha>` suffix. */
@@ -136,4 +140,23 @@ Deno.test("every reference pins the Node 24 build", async (t) => {
       );
     });
   }
+});
+
+Deno.test("every setup-node step pins an exact Node release (#690)", async () => {
+  let checked = 0;
+  for (const file of await listWorkflowFiles()) {
+    const wf = await loadWorkflow(file);
+    for (const job of Object.values(wf.jobs ?? {})) {
+      for (const step of job.steps ?? []) {
+        if (!step.uses?.startsWith("actions/setup-node@")) continue;
+        checked++;
+        const version = String(step.with?.["node-version"]);
+        assert(
+          /^\d+\.\d+\.\d+$/.test(version),
+          `${file} must pin an exact Node release, got ${version}`,
+        );
+      }
+    }
+  }
+  assert(checked > 0, "expected at least one setup-node step to check");
 });

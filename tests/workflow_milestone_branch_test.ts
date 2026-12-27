@@ -28,6 +28,8 @@ import {
 interface Case {
   workflow: string;
   ref: string;
+  /** Single-level bases it gates; every one when omitted. */
+  bases?: string[];
 }
 
 /** Gates that must run on milestone sub-issue PRs. */
@@ -35,6 +37,11 @@ const CASES: Case[] = [
   { workflow: "a11y.yml", ref: "#497" },
   { workflow: "actionlint.yml", ref: "#492" },
   { workflow: "bash-syntax.yml", ref: "#497" },
+  {
+    workflow: "codeql.yml",
+    ref: "NEAT-AI-Discovery#2651",
+    bases: ["Develop"],
+  },
   { workflow: "deno-quality.yml", ref: "#493" },
   { workflow: "dependency-audit.yml", ref: "#497" },
   { workflow: "dependency-quarantine.yml", ref: "#616" },
@@ -55,11 +62,6 @@ const EXEMPT = new Map<string, string>([
     "semver-bump.yml",
     "gates only PRs into Develop (`branches: [Develop]`) because the version " +
     "bump belongs to the rollup PR, not to milestone sub-issue PRs",
-  ],
-  [
-    "codeql.yml",
-    "CodeQL advanced setup gates only PRs into Develop (`branches: [Develop]`), " +
-    "matching the default setup it replaces (stSoftwareAU/VibeCoder#2716)",
   ],
 ]);
 
@@ -153,7 +155,7 @@ Deno.test("gates still run on ordinary single-level branches", async (t) => {
     await t.step(`${c.workflow} (${c.ref})`, async () => {
       const wf = await loadWorkflow(c.workflow);
       const branches = pullRequestBranches(wf, c.workflow);
-      for (const branch of ["Develop", "main", "feature-x"]) {
+      for (const branch of c.bases ?? ["Develop", "main", "feature-x"]) {
         assert(
           anyBranchMatches(branches, branch),
           `${c.workflow} pull_request.branches must still match '${branch}'. ` +

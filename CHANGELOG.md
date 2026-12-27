@@ -19,6 +19,13 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Security
 
+- **CodeQL scans PRs into milestone branches (NEAT-AI-Discovery#2651).**
+  `codeql.yml` ran only on PRs into `Develop`, so a milestone's sub-issue PRs
+  were first scanned at the rollup. Its filter now includes `milestone/*`.
+- **The accessibility check runs an exact, patched Node (#690).** `a11y.yml`
+  asked for `lts/*`, which once resolved to a release with a known critical
+  flaw. It now pins 26.15.1 and fails before installing anything if the runner
+  serves another version.
 - **A crashed Semgrep scan now fails its check (NEAT-AI#4425).** `semgrep ci`
   exits 0 by default when Semgrep itself fails, so the check could pass without
   a completed scan. `semgrep.yml` now passes `--no-suppress-errors`.
