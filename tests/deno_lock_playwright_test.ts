@@ -9,15 +9,19 @@
  * regress in.
  *
  * It also sweeps the repo for any reintroduced Python Playwright artefacts:
- * `*.py` files under `scripts/`, `requirements*.txt`, and `pyproject.toml`.
+ * Python scripts under `scripts/` and `helpers/` that import anything outside
+ * the standard library, `requirements*.txt`, and `pyproject.toml`. Issue #702
+ * brought standard-library Python scripts back.
  *
  * Note (#331): a prose grep for `pip install ... playwright` instructions in
  * README/CONTRIBUTING was removed. A forbidden free-text pattern in docs is a
  * lint/CI policy concern, not a unit-test assertion — it broke on rewording
- * and gave little signal. The durable artefact checks (no `*.py`, no Python
- * project metadata) remain and cover the actual port-out regression.
+ * and gave little signal. The durable artefact checks (no third-party Python
+ * imports, no Python project metadata) remain and cover the actual port-out
+ * regression.
  */
 
+import { fromFileUrl } from "@std/path";
 import { assert, assertEquals } from "./test_helpers.ts";
 
 const REPO_ROOT = new URL("..", import.meta.url);
@@ -85,16 +89,56 @@ Deno.test("deno.lock playwright specifier matches the deno.json pin", async () =
   );
 });
 
-Deno.test("no Python files remain under scripts/", async () => {
-  const offenders: string[] = [];
-  for await (const entry of Deno.readDir(new URL("scripts/", REPO_ROOT))) {
-    if (entry.isFile && entry.name.endsWith(".py")) offenders.push(entry.name);
+// -S keeps site-packages off the path, so third-party imports fail. run_path
+// does not use `__main__`, so no script's CLI runs.
+async function importWithStdlibOnly(
+  paths: string[],
+): Promise<{ success: boolean; stderr: string }> {
+  const runner = `import runpy, sys
+for path in sys.argv[1:]: runpy.run_path(path)`;
+  const { success, stderr } = await new Deno.Command("python3", {
+    args: ["-I", "-S", "-c", runner, ...paths],
+    stdin: "null",
+  }).output();
+  return { success, stderr: new TextDecoder().decode(stderr) };
+}
+
+Deno.test("Python scripts import only the standard library (#702)", async () => {
+  const paths: string[] = [];
+  for (const dir of ["scripts/", "helpers/"]) {
+    const url = new URL(dir, REPO_ROOT);
+    for await (const entry of Deno.readDir(url)) {
+      if (entry.isFile && entry.name.endsWith(".py")) {
+        paths.push(fromFileUrl(new URL(entry.name, url)));
+      }
+    }
   }
-  assertEquals(
-    offenders.length,
-    0,
-    `expected no *.py files under scripts/, found: ${offenders.join(", ")}`,
-  );
+  assert(paths.length > 0, "found no *.py files under scripts/ or helpers/");
+
+  const { success, stderr } = await importWithStdlibOnly(paths);
+  assert(success, stderr);
+});
+
+Deno.test("a Python script with a third-party import is refused", async () => {
+  const dir = await Deno.makeTempDir();
+  try {
+    const thirdParty = `${dir}/third_party.py`;
+    const standard = `${dir}/standard.py`;
+    await Deno.writeTextFile(thirdParty, "import playwright\n");
+    await Deno.writeTextFile(standard, "import json\n");
+
+    const refused = await importWithStdlibOnly([thirdParty]);
+    assert(!refused.success, "a third-party import must fail");
+    assert(
+      refused.stderr.includes("No module named 'playwright'"),
+      refused.stderr,
+    );
+
+    const control = await importWithStdlibOnly([standard]);
+    assert(control.success, control.stderr);
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
 });
 
 Deno.test("no Python project metadata files remain at repo root", async () => {
