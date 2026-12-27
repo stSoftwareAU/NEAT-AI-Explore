@@ -48,9 +48,12 @@ Closes #701
   directory. Each returned `[]`. Develop resolved to
   `c29972b21fc734b164ba58cc270e8c8fb197a673`. `INTENT.md` is absent locally and
   the contents API returned HTTP 404.
-- Graft tools were not exposed. Repository searches were used instead. Executor
-  instructions explicitly prohibit delegation, so no reviewer agents were
-  dispatched and no independent reviewer verdict is claimed below.
+- Graft tools were not exposed. Repository searches were used instead.
+- Independent reviewers `spec_review` and `standards_review` reviewed the
+  `origin/Develop...7aae906` diff during this summary correction. The Spec
+  reviewer received only that diff and the #701 issue body; the Standards
+  reviewer received only that diff and the repository's `CODING-STANDARDS.md`
+  path, which was absent. Their verdicts and limitations are recorded below.
 - Read #700: Move NEAT-AI-Explore off Deno, and #701: Delete the one-off
   evidence and layout scripts. This deletion is one step, with the existing Deno
   tooling retained; no port or test migration is introduced.
@@ -83,24 +86,54 @@ Closes #701
 
 ## Acceptance Criteria
 
-These are executor assessments; independent review was not dispatched because
-this run explicitly prohibits delegation.
+<!-- vibe-spec-review inputs="diff+issue-body" -->
 
-- **met** — The scripts that the workflows run are untouched. — evidence:
-  workflow execution audit above and the unchanged workflow/script diff.
-- **met** — The Playwright and Astral packages go too, if nothing else needs
-  them. — evidence: surviving consumers listed under Essential Design Decisions
-  and passing `tests/astral_jsr_migration_test.ts`,
-  `tests/generate_pwa_assets_check_test.ts` and
-  `tests/deno_lock_playwright_test.ts`. Both conditional removals are
-  inapplicable.
+- **met** — Caller inventory lists 23 matching scripts, an exact reference
+  search for each, and reported documentation/test hits. — evidence:
+  `docs/archive/pr-summaries/pr-summary-701.md` Caller audit — reviewer: met —
+  reason: inventory completeness and search results cannot be independently
+  verified from this diff.
+- **met** — Retirement changes delete 23 harnesses, their server helper and
+  four associated test files; the package-pin assertion is preserved unchanged.
+  — evidence: deleted `scripts/lib/serve_docs.ts`, deleted harnesses and tests,
+  and `tests/deno_lock_playwright_test.ts` — reviewer: met — reason: exclusive
+  ownership and absence of other callers remain unverified.
+- **met** — Preserve generated evidence. — evidence: no generated evidence
+  files are changed or deleted in the supplied diff; `README.md` links to the
+  historical benchmark report — reviewer: met
+- **partial** — The scripts that the workflows run are untouched. — evidence:
+  workflow files and the scripts identified by the added audit as workflow entry
+  points have no changes — reviewer: partial — reason: workflow contents are
+  absent from the diff, so the complete execution chain cannot be independently
+  checked.
+- **partial** — The Playwright and Astral packages go too, if nothing else
+  needs them. — evidence: dependencies remain and the added report identifies
+  surviving consumers — reviewer: partial — reason: those consumers' source is
+  absent from the diff, so their continuing need cannot be independently
+  verified; retention is justified if that audit is accurate.
+- **partial** — Failure detection via `deno-quality.yml`. — evidence: the
+  report claims `quality.sh` passed and says remote CI remains pending —
+  reviewer: partial — reason: neither execution output nor a
+  `deno-quality.yml` result is supplied, so a green quality workflow is
+  unverified.
+- **unrequested** — `version.json` changes from `0.1.160` to `0.1.161`. —
+  evidence: `version.json` diff — reviewer: unrequested — reason: the supplied
+  issue body does not request a version bump; the report attributes it to #700,
+  whose rules were not supplied, so parent authorisation cannot be assessed.
 
 ## Standards Review
 
-Executor self-check only: scoped deletions, preserved evidence and workflow
-scripts, retained dependency protection, Australian English, explicit staging of
-non-hidden paths, and run-id trailers. No independent review provenance is
-claimed; delegation was prohibited by the executor instruction.
+<!-- vibe-standards-review inputs="diff+CODING-STANDARDS.md" -->
+
+- **clean** — The added test at `tests/deno_lock_playwright_test.ts:120`
+  exactly preserves the Playwright pin test removed from
+  `tests/verify_starfield_layout_check_test.ts`; no assertion changes.
+- **clean** — Reviewed changed documentation, version value and deletion scope
+  in the supplied diff; no specific standards violation established.
+- **Unable to assess repository-specific standards** — `CODING-STANDARDS.md`
+  is absent at the repository root. No substitute standards were used, and
+  compliance with unavailable requirements cannot be claimed. The summary's
+  self-check was not used as independent evidence.
 
 ## Test Plan
 
@@ -177,8 +210,9 @@ delivery records, retained as history rather than current commands.
 
 ## Merge verification
 
-Remote CI and independent review are pending the worker's PR process.
+Independent Spec and Standards reviews are recorded above. Remote CI is pending
+the worker's PR process.
 
 Skipped: browser execution (no UI change), optional runtime upgrade (network
-failure), independent reviewer agents (delegation prohibited), push and PR
-creation (not assigned to this executor). Remaining risk: remote CI has not run.
+failure), push and PR creation (not assigned to this executor). Remaining risk:
+remote CI has not run; independent review limitations are recorded above.
