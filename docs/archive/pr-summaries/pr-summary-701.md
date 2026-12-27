@@ -93,29 +93,28 @@ Closes #701
   `docs/archive/pr-summaries/pr-summary-701.md` Caller audit — reviewer: met —
   reason: inventory completeness and search results cannot be independently
   verified from this diff.
-- **met** — Retirement changes delete 23 harnesses, their server helper and
-  four associated test files; the package-pin assertion is preserved unchanged.
-  — evidence: deleted `scripts/lib/serve_docs.ts`, deleted harnesses and tests,
+- **met** — Retirement changes delete 23 harnesses, their server helper and four
+  associated test files; the package-pin assertion is preserved unchanged. —
+  evidence: deleted `scripts/lib/serve_docs.ts`, deleted harnesses and tests,
   and `tests/deno_lock_playwright_test.ts` — reviewer: met — reason: exclusive
   ownership and absence of other callers remain unverified.
-- **met** — Preserve generated evidence. — evidence: no generated evidence
-  files are changed or deleted in the supplied diff; `README.md` links to the
+- **met** — Preserve generated evidence. — evidence: no generated evidence files
+  are changed or deleted in the supplied diff; `README.md` links to the
   historical benchmark report — reviewer: met
 - **partial** — The scripts that the workflows run are untouched. — evidence:
   workflow files and the scripts identified by the added audit as workflow entry
   points have no changes — reviewer: partial — reason: workflow contents are
   absent from the diff, so the complete execution chain cannot be independently
   checked.
-- **partial** — The Playwright and Astral packages go too, if nothing else
-  needs them. — evidence: dependencies remain and the added report identifies
+- **partial** — The Playwright and Astral packages go too, if nothing else needs
+  them. — evidence: dependencies remain and the added report identifies
   surviving consumers — reviewer: partial — reason: those consumers' source is
   absent from the diff, so their continuing need cannot be independently
   verified; retention is justified if that audit is accurate.
-- **partial** — Failure detection via `deno-quality.yml`. — evidence: the
-  report claims `quality.sh` passed and says remote CI remains pending —
-  reviewer: partial — reason: neither execution output nor a
-  `deno-quality.yml` result is supplied, so a green quality workflow is
-  unverified.
+- **partial** — Failure detection via `deno-quality.yml`. — evidence: the report
+  claims `quality.sh` passed and says remote CI remains pending — reviewer:
+  partial — reason: neither execution output nor a `deno-quality.yml` result is
+  supplied, so a green quality workflow is unverified.
 - **unrequested** — `version.json` changes from `0.1.160` to `0.1.161`. —
   evidence: `version.json` diff — reviewer: unrequested — reason: the supplied
   issue body does not request a version bump; the report attributes it to #700,
@@ -125,13 +124,13 @@ Closes #701
 
 <!-- vibe-standards-review inputs="diff+CODING-STANDARDS.md" -->
 
-- **clean** — The added test at `tests/deno_lock_playwright_test.ts:120`
-  exactly preserves the Playwright pin test removed from
+- **clean** — The added test at `tests/deno_lock_playwright_test.ts:120` exactly
+  preserves the Playwright pin test removed from
   `tests/verify_starfield_layout_check_test.ts`; no assertion changes.
 - **clean** — Reviewed changed documentation, version value and deletion scope
   in the supplied diff; no specific standards violation established.
-- **Unable to assess repository-specific standards** — `CODING-STANDARDS.md`
-  is absent at the repository root. No substitute standards were used, and
+- **Unable to assess repository-specific standards** — `CODING-STANDARDS.md` is
+  absent at the repository root. No substitute standards were used, and
   compliance with unavailable requirements cannot be claimed. The summary's
   self-check was not used as independent evidence.
 
