@@ -117,12 +117,12 @@ Deno.test(
 );
 
 Deno.test(
-  "semver-bump 'Commit Version Update' enables pipefail/nounset/errtrace (#557)",
+  "semver-bump 'Update Patch Version' enables pipefail/nounset/errtrace (#557)",
   async () => {
     await assertPrologue(
       "semver-bump.yml",
       "update-version",
-      "Commit Version Update",
+      "Update Patch Version",
     );
   },
 );

@@ -48,6 +48,11 @@ const CASES: Case[] = [
   },
   { workflow: "deploy.yml", job: "build", ref: "#460" },
   { workflow: "semgrep.yml", job: "semgrep", ref: "#462" },
+  {
+    workflow: "semver-bump.yml",
+    job: "update-version",
+    ref: "stSoftwareAU/NEAT-AI-core#1105",
+  },
   { workflow: "shellcheck.yml", job: "shellcheck", ref: "#463" },
 ];
 
@@ -57,11 +62,6 @@ const CASES: Case[] = [
  * survive the checkout step.
  */
 const EXEMPT = new Map<string, string>([
-  [
-    "semver-bump.yml",
-    "checks out with secrets.ACTIONS_PUSH and pushes the version bump back " +
-    "to the PR branch, so the credential must persist",
-  ],
   [
     "upgrade-dependencies.yml",
     "checks out with a push token and commits the weekly dependency bump, " +

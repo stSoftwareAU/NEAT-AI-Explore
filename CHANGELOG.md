@@ -37,6 +37,10 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **A version bump that cannot be pushed now fails its check
+  (NEAT-AI-core#1105).** `semver-bump.yml` pushed with `git push || echo`, so a
+  refused push passed. It now uses the family's shared `bot-push` action from
+  NEAT-AI-core, pinned to a commit, and keeps no credential in the checkout.
 - **Python serves and publishes the site (#702).** The local server, the
   build-ID injection and the version guard are now standard-library Python
   (`helpers/server.py`, `scripts/inject_build_id.py`,
