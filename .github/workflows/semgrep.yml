@@ -1,3 +1,9 @@
+# Semgrep SAST scan on every pull request.
+#
+# The scan and its one pinned Semgrep version are NEAT-AI-core's composite
+# action, shared by the whole family (NEAT-AI-core#1106): what it scans, why it
+# runs without SEMGREP_APP_TOKEN and how a crashed scan fails the job are
+# explained there. A new Semgrep version arrives as a bump of the pin below.
 name: Semgrep
 
 on:
@@ -28,27 +34,5 @@ jobs:
     # Cap the runner so a wedged semgrep scan cannot hold the runner for the
     # GitHub default of 360 minutes (#257).
     timeout-minutes: 15
-    container:
-      # Pinned to semgrep/semgrep 1.163.0 (Issue #256). The multi-arch
-      # manifest digest below is immutable; an unpinned tag resolves at
-      # runtime to whatever the Semgrep Docker Hub account last pushed.
-      #
-      # The tag is carried *alongside* the digest, not instead of it (#612).
-      # The digest is what Docker pulls, so the image stays byte-for-byte
-      # frozen; the tag is the part Renovate's docker manager and Dependabot
-      # resolve a bump from. A tagless digest gives them nothing to compare,
-      # so it never receives an automated bump and drifts silently behind
-      # Semgrep's rule and CVE fixes.
-      image: semgrep/semgrep:1.163.0@sha256:7cad2bc2d1e44f87f0bf4be6d1fa23aa90fb72015bebc89fb91385d813987a03
     steps:
-      # actions/checkout@v6.0.2
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          # This job only scans the checkout; it never pushes back or fetches
-          # private submodules, so the GITHUB_TOKEN must not be written to
-          # .git/config where a later step could read it (#462).
-          persist-credentials: false
-      # No SEMGREP_APP_TOKEN: `semgrep ci` refuses `--config` when it is set.
-      # `--no-suppress-errors` makes the job fail when Semgrep itself fails; by
-      # default `semgrep ci` exits 0 there, so a crashed scan would pass.
-      - run: semgrep ci --config p/default --no-suppress-errors
+      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@02b576d512f8c638f9839d4ab398fdd2267a1e5b # v0.48.5
