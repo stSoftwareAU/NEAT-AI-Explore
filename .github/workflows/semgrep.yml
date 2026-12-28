@@ -35,4 +35,4 @@ jobs:
     # GitHub default of 360 minutes (#257).
     timeout-minutes: 15
     steps:
-      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@02b576d512f8c638f9839d4ab398fdd2267a1e5b  # v0.48.5
+      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/semgrep@02b576d512f8c638f9839d4ab398fdd2267a1e5b # v0.48.5

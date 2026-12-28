@@ -7,6 +7,15 @@
  * This module is DOM-free and testable under Deno.
  */
 
+/** @type {Record<string, string>} */
+const HTML_REFERENCES = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
 /**
  * Escape a string for safe insertion into HTML.
  *
@@ -17,12 +26,7 @@
  * @returns {string}
  */
 export function escapeHtml(s) {
-  return String(s)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  return String(s).replace(/[&<>"']/g, (c) => HTML_REFERENCES[c]);
 }
 
 /**
