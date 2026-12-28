@@ -96,7 +96,7 @@ Deno.test("deployment retains the Develop push path and manual dispatch (#688)",
     JSON.stringify(push.paths),
     JSON.stringify([
       "docs/**",
-      "scripts/inject_build_id.ts",
+      "scripts/inject_build_id.py",
       "version.json",
       ".github/workflows/deploy.yml",
     ]),

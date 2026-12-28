@@ -5,7 +5,7 @@ on:
     branches: [Develop]
     paths:
       - "docs/**"
-      - "scripts/inject_build_id.ts"
+      - "scripts/inject_build_id.py"
       - "version.json"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
         env:
           GITHUB_SHA: ${{ github.sha }}
         run: |
-          deno run --allow-read --allow-write ./scripts/inject_build_id.ts "${GITHUB_SHA::8}"
+          python3 ./scripts/inject_build_id.py "${GITHUB_SHA::8}"
 
       - name: Generate SBOM (CycloneDX) from deno.lock
         # Deno-native, lockfile-aware SBOM for the shipped app (#358). Enumerates

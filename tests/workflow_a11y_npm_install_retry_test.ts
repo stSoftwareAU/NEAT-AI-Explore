@@ -2,7 +2,7 @@
  * Tests that the a11y workflow's npm install step retries on transient network
  * errors (PR #473).
  *
- * The a11y gate installs `pa11y-ci` and `http-server` globally via npm. A single
+ * The a11y gate installs `pa11y-ci` globally via npm. A single
  * transient npm network error (observed as `ECONNRESET` mid-download) failed the
  * whole gate with no retry. This step must retry with backoff and still fail
  * loud — exit non-zero — once all attempts are exhausted, so a genuine install
@@ -58,9 +58,9 @@ Deno.test(
         "npm network error",
     );
     assert(
-      /npm install -g pa11y-ci@\S+ http-server@\S+/.test(run),
-      "install step must install pa11y-ci and http-server (version-pinned " +
-        "since #617; the pins themselves are asserted by " +
+      /npm install -g pa11y-ci@\S+/.test(run),
+      "install step must install pa11y-ci (version-pinned since #617; the " +
+        "pin itself is asserted by " +
         "workflow_npm_install_pinning_test.ts)",
     );
   },

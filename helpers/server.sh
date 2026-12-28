@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Local Server Starter Script for NEAT-AI Explore
 #
-# Uses Deno (JSR Std modules) to serve this repo over HTTP.
+# Uses Python 3 (standard library only) to serve this repo over HTTP.
 #
 # Usage:
 #   ./helpers/server.sh [port] [dir]
@@ -19,10 +19,10 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 # Change to project root directory
 cd "$PROJECT_ROOT"
 
-# Check if Deno is installed
-if ! command -v deno &> /dev/null; then
-  echo "❌ Error: Deno is not installed or not in PATH"
-  echo "Please install Deno from https://deno.com/"
+# Check if Python 3 is installed
+if ! command -v python3 &> /dev/null; then
+  echo "❌ Error: Python 3 is not installed or not in PATH"
+  echo "Please install Python 3 from https://www.python.org/"
   exit 1
 fi
 
@@ -37,5 +37,5 @@ echo "🌐 URL:           http://localhost:$PORT"
 echo "⏹️  Press Ctrl+C to stop the server"
 echo ""
 
-deno run --allow-net --allow-read --allow-env "$SCRIPT_DIR/server.ts" "$PORT" "$DIR"
+exec python3 "$SCRIPT_DIR/server.py" "$PORT" "$DIR"
 

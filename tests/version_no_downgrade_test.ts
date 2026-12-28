@@ -11,20 +11,41 @@
  * and process exit codes.
  */
 
-import {
-  checkVersionNoDowngrade,
-  classifyVersionChange,
-  comparePackageSemver,
-  main,
-  parsePackageSemver,
-  readVersionFromJson,
-} from "../scripts/check_version_no_downgrade.ts";
+import { callPython } from "./python_helpers.ts";
 import { assert, assertEquals } from "./test_helpers.ts";
 
 const REPO_ROOT = new URL("../", import.meta.url).pathname;
 const SCRIPT =
-  new URL("../scripts/check_version_no_downgrade.ts", import.meta.url)
+  new URL("../scripts/check_version_no_downgrade.py", import.meta.url)
     .pathname;
+
+// Thin shims over the Python guard's functions and CLI (#702).
+function parsePackageSemver(version: string): number[] | null {
+  return callPython(SCRIPT, "parse_package_semver", version);
+}
+
+function comparePackageSemver(a: string, b: string): number {
+  return callPython(SCRIPT, "compare_package_semver", a, b);
+}
+
+function classifyVersionChange(current: string, base: string): string {
+  return callPython(SCRIPT, "classify_version_change", current, base);
+}
+
+function checkVersionNoDowngrade(
+  current: string,
+  base: string,
+): { ok: boolean; classification: string; message: string } {
+  return callPython(SCRIPT, "check_version_no_downgrade", current, base);
+}
+
+function readVersionFromJson(text: string): string | null {
+  return callPython(SCRIPT, "read_version_from_json", text);
+}
+
+function main(args: string[], cwd: string): number {
+  return runCli(cwd, ...args).code;
+}
 
 function git(cwd: string, ...args: string[]): void {
   const out = new Deno.Command("git", {
@@ -85,8 +106,8 @@ function runCli(
   cwd: string,
   ...args: string[]
 ): { code: number; output: string } {
-  const out = new Deno.Command(Deno.execPath(), {
-    args: ["run", "--allow-read", "--allow-run=git", SCRIPT, ...args],
+  const out = new Deno.Command("python3", {
+    args: [SCRIPT, ...args],
     cwd,
     stdout: "piped",
     stderr: "piped",
@@ -115,13 +136,16 @@ Deno.test("comparePackageSemver orders numerically, not lexicographically", () =
 });
 
 Deno.test("comparePackageSemver throws loudly on an unparseable token", () => {
-  let threw = false;
+  let message = "";
   try {
     comparePackageSemver("1.2.3-rc1", "1.2.3");
-  } catch {
-    threw = true;
+  } catch (error) {
+    message = String(error);
   }
-  assert(threw, "expected an invalid semver token to throw");
+  assert(
+    message.includes("invalid package semver: 1.2.3-rc1"),
+    `expected an invalid semver token to throw, got: ${message}`,
+  );
 });
 
 Deno.test("classifyVersionChange labels behind / equal / ahead", () => {
@@ -183,6 +207,30 @@ Deno.test("main() fails loudly when the base ref cannot be read", () => {
   const dir = makeRepo("0.1.117", "0.1.117");
   try {
     assertEquals(main(["--base-ref", "origin/NoSuchBranch"], dir), 2);
+  } finally {
+    Deno.removeSync(dir, { recursive: true });
+  }
+});
+
+Deno.test("guard CLI names git's cause when the base ref cannot be read", () => {
+  if (!hasGit()) return;
+  const dir = makeRepo("0.1.117", "0.1.117");
+  try {
+    const { output } = runCli(dir, "--base-ref", "NoSuchBranch");
+    assert(output.includes("NoSuchBranch"), `ref not named: ${output}`);
+    assert(output.includes("fatal:"), `git's reason is missing: ${output}`);
+  } finally {
+    Deno.removeSync(dir, { recursive: true });
+  }
+});
+
+Deno.test("guard CLI refuses an empty --base-ref", () => {
+  if (!hasGit()) return;
+  // Base equals head, so reading the index instead of a ref would pass.
+  const dir = makeRepo("0.1.117", "0.1.117");
+  try {
+    assertEquals(runCli(dir, "--base-ref", "Develop").code, 0);
+    assertEquals(runCli(dir, "--base-ref", "").code, 2);
   } finally {
     Deno.removeSync(dir, { recursive: true });
   }

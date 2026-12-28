@@ -31,14 +31,6 @@ jobs:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
 
-      - name: Setup Deno
-        # denoland/setup-deno@v2.0.4
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
-        with:
-          deno-version-file: .deno-version
-          # Cache DENO_DIR keyed on the deno.lock hash (#653).
-          cache: true
-
       # Refuse a PR whose version.json sits *behind* the base branch (#605).
       # A merge conflict that silently takes Develop's older version looks
       # "already different" to the CURRENT != BASE skip below, so without this
@@ -54,8 +46,7 @@ jobs:
           set -E # errtrace: keep ERR traps in functions/subshells (#557)
 
           git fetch origin "$BASE_REF" || true
-          deno run --allow-read --allow-run=git \
-            scripts/check_version_no_downgrade.ts --base-ref "origin/$BASE_REF"
+          python3 scripts/check_version_no_downgrade.py --base-ref "origin/$BASE_REF"
 
       - name: Check Version Update
         id: check_version
@@ -68,12 +59,20 @@ jobs:
           # Get the base branch version — route BASE_REF via env to defuse
           # GH Actions script-injection (Issue #217).
           git fetch origin "$BASE_REF:$BASE_REF" || true
-          git show "origin/$BASE_REF:version.json" > /tmp/base_version.json 2>/dev/null || echo "{}" > /tmp/base_version.json
+          BASE_FILE="$RUNNER_TEMP/base_version.json"
+          git show "origin/$BASE_REF:version.json" > "$BASE_FILE" 2>/dev/null || echo "{}" > "$BASE_FILE"
 
-          BASE_VERSION=$(deno eval "try { const json = JSON.parse(Deno.readTextFileSync('/tmp/base_version.json')); console.log(json.version || ''); } catch { console.log(''); }")
+          BASE_VERSION=$(python3 -c '
+          import json, sys
+          try:
+              with open(sys.argv[1], encoding="utf-8") as f:
+                  print(json.load(f).get("version") or "")
+          except Exception:
+              print("")
+          ' "$BASE_FILE")
 
           # Get the current PR version
-          CURRENT_VERSION=$(deno eval "const json = JSON.parse(Deno.readTextFileSync('version.json')); console.log(json.version)")
+          CURRENT_VERSION=$(python3 -c 'import json; print(json.load(open("version.json", encoding="utf-8"))["version"])')
 
           echo "Base version: $BASE_VERSION"
           echo "Current version: $CURRENT_VERSION"
@@ -110,13 +109,17 @@ jobs:
 
           echo "Updating version from $BASE_VERSION to $NEW_VERSION"
 
-          # Pass NEW_VERSION to deno via env so it is not concatenated into
+          # Pass NEW_VERSION to python via env so it is not concatenated into
           # the script source (defence in depth, Issue #217).
-          NEW_VERSION="$NEW_VERSION" deno eval "
-            const json = JSON.parse(Deno.readTextFileSync('version.json'));
-            json.version = Deno.env.get('NEW_VERSION');
-            Deno.writeTextFileSync('version.json', JSON.stringify(json, null, 2) + '\n');
-          "
+          NEW_VERSION="$NEW_VERSION" python3 -c '
+          import json, os
+          with open("version.json", encoding="utf-8") as f:
+              data = json.load(f)
+          data["version"] = os.environ["NEW_VERSION"]
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          '
 
           echo "Updated version to: $NEW_VERSION"
 

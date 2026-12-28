@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "./test_helpers.ts";
 import { loadServiceWorker, parseStaticFiles } from "./pwa_sw_harness.ts";
+import { loadWorkflow, type WorkflowStep } from "./workflow_helpers.ts";
 
 /**
  * Issue #549: every entry page under docs/ must be wired into the PWA
@@ -84,6 +85,37 @@ async function discoverPlaceholderFiles(dir = ""): Promise<string[]> {
   return found.sort();
 }
 
+const INJECT_SCRIPT =
+  new URL("../scripts/inject_build_id.py", import.meta.url).pathname;
+
+/** Write `content` to each of `files` (repo-relative) under `root`. */
+async function seedFiles(
+  root: string,
+  files: string[],
+  content: string,
+): Promise<void> {
+  for (const rel of files) {
+    const abs = `${root}/${rel}`;
+    await Deno.mkdir(abs.slice(0, abs.lastIndexOf("/")), { recursive: true });
+    await Deno.writeTextFile(abs, content);
+  }
+}
+
+/** Run the injection script over the fixture tree at `root`. */
+async function inject(root: string, buildId: string): Promise<void> {
+  const { code, stderr } = await new Deno.Command("python3", {
+    args: [INJECT_SCRIPT, buildId],
+    cwd: root,
+  }).output();
+  assertEquals(
+    code,
+    0,
+    `inject_build_id.py should exit 0, stderr: ${
+      new TextDecoder().decode(stderr)
+    }`,
+  );
+}
+
 Deno.test("SW navigation routes every docs/ entry page to its own shell (#549)", async () => {
   const swSource = await Deno.readTextFile(docsPath("sw.js"));
   const sw = loadServiceWorker(swSource);
@@ -147,7 +179,7 @@ Deno.test("SW STATIC_FILES precaches shared modules imported by every entry page
   );
 });
 
-Deno.test("inject_build_id.ts rewrites every docs/ file carrying the placeholder (#549)", async () => {
+Deno.test("inject_build_id.py rewrites every docs/ file carrying the placeholder (#549)", async () => {
   // Seed a fixture tree with exactly the docs/ files that really carry
   // `__BUILD_ID__`, run the real script over it, and assert none survive.
   // A page missing from the script's file list keeps its placeholder; a stale
@@ -158,30 +190,8 @@ Deno.test("inject_build_id.ts rewrites every docs/ file carrying the placeholder
 
   const tmp = await Deno.makeTempDir({ prefix: "entry_page_build_id_" });
   try {
-    for (const rel of expected) {
-      const abs = `${tmp}/${rel}`;
-      await Deno.mkdir(abs.slice(0, abs.lastIndexOf("/")), { recursive: true });
-      await Deno.writeTextFile(abs, `// version: __BUILD_ID__\n`);
-    }
-
-    const command = new Deno.Command(Deno.execPath(), {
-      args: [
-        "run",
-        "--allow-read",
-        "--allow-write",
-        new URL("../scripts/inject_build_id.ts", import.meta.url).pathname,
-        buildId,
-      ],
-      cwd: tmp,
-    });
-    const { code, stderr } = await command.output();
-    assertEquals(
-      code,
-      0,
-      `inject_build_id.ts should exit 0, stderr: ${
-        new TextDecoder().decode(stderr)
-      }`,
-    );
+    await seedFiles(tmp, expected, `// version: __BUILD_ID__\n`);
+    await inject(tmp, buildId);
 
     const stale: string[] = [];
     for (const rel of expected) {
@@ -192,8 +202,87 @@ Deno.test("inject_build_id.ts rewrites every docs/ file carrying the placeholder
       stale.length === 0,
       `these files still contain __BUILD_ID__ after injection: ${
         stale.join(", ")
-      }. Add them to the files[] list in scripts/inject_build_id.ts.`,
+      }. Add them to the files[] list in scripts/inject_build_id.py.`,
     );
+  } finally {
+    await Deno.remove(tmp, { recursive: true });
+  }
+});
+
+Deno.test("injection changes nothing but the placeholder", async () => {
+  const files = await discoverPlaceholderFiles();
+  const before =
+    "<p>é ✓</p>\r\nid: __BUILD_ID__\r\n__BUILD_ID__\nno newline at end";
+  const after = "<p>é ✓</p>\r\nid: abc1234\r\nabc1234\nno newline at end";
+
+  const tmp = await Deno.makeTempDir({ prefix: "build_id_bytes_" });
+  try {
+    await seedFiles(tmp, files, before);
+    await inject(tmp, "abc1234");
+
+    for (const rel of files) {
+      assertEquals(
+        (await Deno.readFile(`${tmp}/${rel}`)).join(","),
+        new TextEncoder().encode(after).join(","),
+        `${rel} bytes differ beyond the build id`,
+      );
+    }
+  } finally {
+    await Deno.remove(tmp, { recursive: true });
+  }
+});
+
+Deno.test("deploy.yml stops before publishing when injection fails", async () => {
+  const steps = (await loadWorkflow("deploy.yml")).jobs?.build?.steps ?? [];
+  const injectIndex = steps.findIndex((step) =>
+    step.run?.includes("inject_build_id")
+  );
+  const uploadIndex = steps.findIndex((step) =>
+    step.uses?.startsWith("actions/upload-pages-artifact@")
+  );
+  assert(injectIndex >= 0, "deploy.yml has no build-ID inject step");
+  assert(
+    injectIndex < uploadIndex,
+    "the inject step must run before the Pages artefact upload",
+  );
+  const step = steps[injectIndex] as WorkflowStep & {
+    "continue-on-error"?: unknown;
+  };
+  assertEquals(step["continue-on-error"], undefined);
+  assertEquals(step.if, undefined);
+
+  const files = await discoverPlaceholderFiles();
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  const runStep = async (root: string) => {
+    const { code, stderr } = await new Deno.Command("bash", {
+      args: ["-e", "-c", step.run!],
+      cwd: root,
+      env: { GITHUB_SHA: sha },
+    }).output();
+    return { code, stderr: new TextDecoder().decode(stderr) };
+  };
+
+  const tmp = await Deno.makeTempDir({ prefix: "deploy_inject_" });
+  try {
+    await Deno.mkdir(`${tmp}/scripts`);
+    await Deno.copyFile(INJECT_SCRIPT, `${tmp}/scripts/inject_build_id.py`);
+
+    await seedFiles(tmp, files, "__BUILD_ID__\n");
+    const passed = await runStep(tmp);
+    assertEquals(passed.code, 0, passed.stderr);
+    for (const rel of files) {
+      assertEquals(
+        await Deno.readTextFile(`${tmp}/${rel}`),
+        `${sha.slice(0, 8)}\n`,
+        rel,
+      );
+    }
+
+    await seedFiles(tmp, files, "__BUILD_ID__\n");
+    await seedFiles(tmp, ["docs/sw.js"], "no placeholder\n");
+    const failed = await runStep(tmp);
+    assert(failed.code !== 0, "a missing placeholder must fail the step");
+    assert(failed.stderr.includes("./docs/sw.js"), failed.stderr);
   } finally {
     await Deno.remove(tmp, { recursive: true });
   }

@@ -7,7 +7,8 @@
  * at "Expected". Instead the triggers stay unfiltered and a `changes` step
  * decides whether the install/serve/scan steps run. These tests execute that
  * step's script in a throwaway git repository and assert on the `scan` output
- * it writes to `$GITHUB_OUTPUT`.
+ * it writes to `$GITHUB_OUTPUT`. The serve step is executed too, to show it
+ * starts `helpers/server.py` and reports why when it cannot (#702).
  */
 
 import { parse as parseYaml } from "@std/yaml";
@@ -130,6 +131,7 @@ for (
     "docs/shared/app.js",
     "pa11yci.json",
     ".github/workflows/a11y.yml",
+    "helpers/server.py",
   ]
 ) {
   Deno.test(`a11y changes step scans when '${file}' changes`, async () => {
@@ -141,7 +143,7 @@ for (
 
 for (
   const file of [
-    "helpers/server.ts",
+    "helpers/server.sh",
     "scripts/verify_csp.ts",
     "tests/pwa_test.ts",
     "README.md",
@@ -175,3 +177,56 @@ for (
     assertEquals(res.output, "scan=true");
   });
 }
+
+const REPO_ROOT = new URL("..", import.meta.url);
+
+/** Runs the real serve step on a free port, with `sleep` shortened. */
+async function runServe(
+  cwd: string | URL,
+  sleep: string,
+): Promise<{ code: number; output: string }> {
+  const step = (await loadSteps()).find((s) =>
+    s.name === "Serve docs/ in the background"
+  );
+  assert(step?.run, "a11y.yml must have a serve step with a run script");
+  const listener = Deno.listen({ port: 0 });
+  const { port } = listener.addr as Deno.NetAddr;
+  listener.close();
+  const temp = await Deno.makeTempDir();
+  try {
+    // The trap stops the background server when the script exits.
+    const prelude = "trap 'kill $(jobs -p) 2>/dev/null' EXIT; " +
+      `sleep() { ${sleep}; }\n`;
+    const res = await new Deno.Command("bash", {
+      args: [
+        "-e",
+        "-c",
+        prelude + step.run.replaceAll("8080", String(port)),
+      ],
+      cwd,
+      stdin: "null",
+      env: { RUNNER_TEMP: temp },
+    }).output();
+    return { code: res.code, output: new TextDecoder().decode(res.stdout) };
+  } finally {
+    await Deno.remove(temp, { recursive: true });
+  }
+}
+
+Deno.test("a11y serve step brings the Python server up (#702)", async () => {
+  const res = await runServe(REPO_ROOT, "command sleep 0.5");
+  assertEquals(res.code, 0, res.output);
+  assert(res.output.includes("server is up"), res.output);
+});
+
+Deno.test("a11y serve step fails with the server's log (#702)", async () => {
+  const empty = await Deno.makeTempDir();
+  try {
+    // A short real wait, so python has written its error before the log is read.
+    const res = await runServe(empty, "command sleep 0.1");
+    assertEquals(res.code, 1, res.output);
+    assert(res.output.includes("can't open file"), res.output);
+  } finally {
+    await Deno.remove(empty, { recursive: true });
+  }
+});

@@ -38,7 +38,7 @@ Most important:
 - the CSP meta tags in each `docs/**/index.html` (`script-src 'self'`).
 
 Lower priority: `scripts/` (evidence capture, asset generation, ruleset and
-quarantine checks run by maintainers or CI), `helpers/server.ts` (local dev
+quarantine checks run by maintainers or CI), `helpers/server.py` (local dev
 server only) and `quality/` shell gates.
 
 ## How to exercise it

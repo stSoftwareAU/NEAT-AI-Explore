@@ -137,7 +137,7 @@ const STATIC_FILES = [
 
 // Directories under docs/ that serve their own index.html app shell. Every new
 // entry page must be listed here (navigation routing) and in STATIC_FILES
-// (precache), and added to scripts/inject_build_id.ts — Issue #549.
+// (precache), and added to scripts/inject_build_id.py — Issue #549.
 // tests/entry_page_pwa_wiring_test.ts fails locally and in CI when a page is
 // missing from any of the three.
 const ENTRY_PAGE_DIRS = [

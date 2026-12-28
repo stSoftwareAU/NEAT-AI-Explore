@@ -38,7 +38,7 @@ jobs:
   a11y:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # Cap the runner so a wedged http-server / pa11y-ci page load cannot hold
+    # Cap the runner so a wedged local server / pa11y-ci page load cannot hold
     # the runner for the GitHub default of 360 minutes (#257).
     timeout-minutes: 15
     steps:
@@ -55,8 +55,9 @@ jobs:
 
       - name: Detect scanned-input changes
         id: changes
-        # The scan serves `docs/` and reads `pa11yci.json`, so a diff that
-        # touches neither (nor this workflow) cannot change the result (#652).
+        # The scan serves `docs/` with `helpers/server.py` and reads
+        # `pa11yci.json`, so a diff that touches none of them (nor this
+        # workflow) cannot change the result (#652).
         # Skip the expensive steps below in that case; the job still reports
         # success so the required `a11y` check is satisfied. When there is no
         # usable base commit, scan rather than guess.
@@ -72,11 +73,11 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "${BASE_SHA}" HEAD)"
-          if grep -qE '^(docs/|pa11yci\.json$|\.github/workflows/a11y\.yml$)' <<< "${changed}"; then
+          if grep -qE '^(docs/|pa11yci\.json$|helpers/server\.py$|\.github/workflows/a11y\.yml$)' <<< "${changed}"; then
             echo "Scanned inputs changed; running the scan."
             echo "scan=true" >> "${GITHUB_OUTPUT}"
           else
-            echo "No change under docs/, pa11yci.json or a11y.yml; skipping the scan."
+            echo "No change under docs/, pa11yci.json, helpers/server.py or a11y.yml; skipping the scan."
             echo "scan=false" >> "${GITHUB_OUTPUT}"
           fi
 
@@ -92,24 +93,24 @@ jobs:
         if: steps.changes.outputs.scan == 'true'
         run: test "$(node --version)" = "v26.15.1"
 
-      - name: Install pa11y-ci and http-server
+      - name: Install pa11y-ci
         if: steps.changes.outputs.scan == 'true'
         # Retry with backoff so a single transient npm network error
         # (e.g. ECONNRESET mid-download) does not fail the whole a11y gate.
         # Fails loud with a non-zero exit only after all attempts are exhausted.
         #
-        # Both tools are pinned to an exact version (#617). An unpinned
+        # pa11y-ci is pinned to an exact version (#617). An unpinned
         # `npm install -g` resolves whatever the registry serves at that
         # moment, so a hijacked release runs on the runner the instant it is
         # published — and a `run:` block is not a manifest, so neither
         # `deno.json`'s `minimumDependencyAge` nor the quarantine gate covers
-        # it. Bump these deliberately, the way NEAT-AI-core's Markdown lint
+        # it. Bump it deliberately, the way NEAT-AI-core's Markdown lint
         # action pins `markdownlint-cli2`.
         run: |
           set -euo pipefail
           set -E # errtrace: keep ERR traps in functions/subshells (#557)
           for attempt in 1 2 3; do
-            if npm install -g pa11y-ci@4.1.1 http-server@14.1.1; then
+            if npm install -g pa11y-ci@4.1.1; then
               exit 0
             fi
             echo "npm install failed (attempt ${attempt}/3); retrying after backoff..."
@@ -137,16 +138,19 @@ jobs:
         run: |
           set -euo pipefail
           set -E # errtrace: keep ERR traps in functions/subshells (#557)
-          http-server ./docs -p 8080 -a 127.0.0.1 --silent &
+          # Log to a file: this step's output pipe may close once it ends, and
+          # a request-log write would then fail.
+          python3 helpers/server.py 8080 docs > "$RUNNER_TEMP/server.log" 2>&1 &
           # Wait briefly for the server to come up; fail fast if it does not.
           for _ in 1 2 3 4 5 6 7 8 9 10; do
             if curl -sf http://127.0.0.1:8080/ > /dev/null; then
-              echo "http-server is up"
+              echo "server is up"
               exit 0
             fi
             sleep 1
           done
-          echo "http-server failed to start"
+          cat "$RUNNER_TEMP/server.log"
+          echo "server failed to start"
           exit 1
 
       - name: Run pa11y-ci against served docs
