@@ -156,3 +156,18 @@ Deno.test("Reject Version Downgrade fails a version behind the base", async () =
     );
   }
 });
+
+Deno.test("the bump is pushed by core's shared action, which fails when the push does", async () => {
+  const wf = await loadWorkflow("semver-bump.yml");
+  const steps = wf.jobs?.["update-version"]?.steps ?? [];
+  const push = steps.find((s) =>
+    s.uses?.startsWith("stSoftwareAU/NEAT-AI-core/.github/actions/bot-push@")
+  );
+  assertEquals(push?.with?.["add-paths"], "version.json");
+  for (const step of steps) {
+    assert(
+      !step.run?.includes("git push"),
+      `"${step.name}" must leave the push to core's bot-push action`,
+    );
+  }
+});
