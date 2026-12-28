@@ -153,7 +153,7 @@ class Handler(BaseHTTPRequestHandler):
             if target is not None and target.is_file():
                 self.serve(target)
                 return
-        self.send_error(404)
+        self.reply(404, "text/plain;charset=UTF-8", b"Not Found")
 
     def redirect(self, canonical: str, query: str) -> None:
         location = quote(canonical) + (f"?{query}" if query else "")
@@ -163,9 +163,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def serve(self, file: Path) -> None:
-        body = file.read_bytes()
-        self.send_response(200)
         content_type = CONTENT_TYPES.get(file.suffix.lower())
+        self.reply(200, content_type, file.read_bytes())
+
+    def reply(self, status: int, content_type: Optional[str], body: bytes) -> None:
+        self.send_response(status)
         if content_type:
             self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))

@@ -219,6 +219,22 @@ Deno.test("server falls back to the entry page for navigations only", async () =
   });
 });
 
+Deno.test("server answers a missing path with a plain-text Not Found", async () => {
+  await withServer("docs", async (port) => {
+    for (const path of ["/nope", "/.env", "/evidence/", "/%zz"]) {
+      for (const [method, body] of [["GET", "Not Found"], ["HEAD", ""]]) {
+        const res = await get(port, path, { method });
+        const label = `${method} ${path}`;
+        assertEquals(res.status, 404, `${label}: status ${res.status}`);
+        const type = res.headers.get("content-type");
+        assertEquals(type, "text/plain;charset=UTF-8", `${label}: ${type}`);
+        assertEquals(res.headers.get("content-length"), "9", label);
+        assertEquals(res.text, body, `${label}: ${res.text}`);
+      }
+    }
+  });
+});
+
 Deno.test("server redirects to the canonical path, never off-site", async () => {
   const graph = await Deno.readTextFile(`${DOCS}/graph/index.html`);
   await withServer("docs", async (port) => {

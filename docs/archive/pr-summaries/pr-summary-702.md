@@ -41,23 +41,33 @@ Closes #702
 - The Deno server also answered `Range` requests, sent `ETag` and
   `Last-Modified`, and gave 405 for `POST`. The Python one ignores `Range`,
   sends neither header and gives 501. Nothing in `docs/` relies on these.
+- A path with a malformed escape (`/%zz`, `/%ff`, `/%`) or an encoded NUL made
+  the Deno server answer 500. The Python one treats it as any missing path: 404,
+  or the entry page for a browser navigation.
+- `/..%2fdeno.json` used to redirect to `/deno.json`, which was then missing. It
+  is now treated as missing directly.
+- Redirects now send a relative `Location` (`/graph/`), not an absolute URL, and
+  `//graph` reaches `/graph/` in one redirect instead of two.
 - CI's `semver-bump.yml` raises the version on this PR, using the new scripts.
 
 ## Evidence
 
 No visual change. Old and new were compared on the base commit's `docs/`:
 
-| Comparison                                     | Result                          |
-| ---------------------------------------------- | ------------------------------- |
-| Every file through both servers                | 438 files, 0 differences        |
-| `diff -r` of both injectors' output            | identical                       |
-| 17 odd paths, with and without an HTML request | same, except `/..%2fdeno.json`  |
-| Explorer and Graph pages in headless Chromium  | no errors from the local server |
-| `semgrep --config p/default` on changed code   | 0 findings                      |
-| `./quality.sh`                                 | passed, 1259 tests, 0 failures  |
+| Comparison                                       | Result                          |
+| ------------------------------------------------ | ------------------------------- |
+| Every file through both servers                  | 438 files, 0 differences        |
+| `diff -r` of both injectors' output              | identical                       |
+| 21 paths, `GET` and `HEAD`, HTML accepted or not | 16 same, 5 differ (below)       |
+| Explorer and Graph pages in headless Chromium    | no errors from the local server |
+| `semgrep --config p/default` on changed code     | 0 findings                      |
+| `./quality.sh`                                   | passed, 1260 tests, 0 failures  |
 
-"Difference" means status, content type or body. `/..%2fdeno.json` used to
-redirect to `/deno.json` and then give 404; it now gives 404 directly.
+"Difference" means status, content type or body. The 21 paths cover missing,
+dot-prefixed, traversal, malformed, directory and redirecting paths. The five
+that differ are `/..%2fdeno.json`, `/index.html%00`, `/%zz`, `/%ff` and `/%`, as
+described above. A plain 404 is the same as before: `text/plain;charset=UTF-8`
+with the body `Not Found`.
 
 ```mermaid
 flowchart LR
@@ -114,9 +124,13 @@ flowchart LR
   fixed in this diff
 - **violation** — the scanner image's list of tools the tests need omitted
   `curl` — evidence: `.oss-scanner/Dockerfile:8` — reason: fixed in this diff
+- **violation** — the check for third-party Python imports asserted only success
+  (a dummy test) — evidence: `tests/deno_lock_playwright_test.ts:113` — reason:
+  fixed in this diff; found by the pre-PR verifier, and the test now compares
+  the import result reported for each script
 - **clean** — path confinement, fail-loud exits, workflow invariants, secrets,
-  superseded code, documentation, Australian English, and the review-enforced
-  test rules (dummy, "how", source-grep and refusal tests)
+  superseded code, documentation, Australian English, and the other
+  review-enforced test rules ("how", source-grep and refusal tests)
 
 ## Test Plan
 
@@ -125,8 +139,10 @@ All passed in the final `./quality.sh` run.
 New:
 
 - `tests/server_test.ts`: types, containment (`..`, encoded, backslash, NUL,
-  symlink), hidden files, no listings, entry-page fallback, redirects, `HEAD`, a
-  taken port, `SERVE_DIR`. All 8 failed before `server.py` existed.
+  symlink), hidden files, no listings, entry-page fallback, the plain-text 404,
+  redirects, `HEAD`, a taken port, `SERVE_DIR`. The 404 test failed against the
+  first `server.py`, which sent an HTML error page; the other 8 failed before
+  `server.py` existed.
 - `tests/workflow_semver_bump_test.ts`: runs the real check, bump and guard
   steps in throwaway repositories.
 - `tests/entry_page_pwa_wiring_test.ts`: byte preservation, and the real
@@ -140,8 +156,9 @@ Changed expectations:
 
 - `tests/deno_lock_playwright_test.ts`: "no Python files remain under scripts/"
   is untrue because the issue asks to replace the scripts "with Python scripts
-  that use only the standard library". It now checks exactly that, with a
-  `playwright` import as the refused case, so the Playwright protection stays.
+  that use only the standard library". It now checks exactly that, by comparing
+  the import result for each script, with a `playwright` import as the refused
+  case, so the Playwright protection stays.
 - `tests/workflow_a11y_npm_install_retry_test.ts` and
   `tests/workflow_npm_install_pinning_test.ts`: `http-server` is no longer
   installed. The `pa11y-ci` pin and retry checks remain.
@@ -157,5 +174,7 @@ Not checked:
 - The changed workflows have not run on GitHub yet; `pa11y-ci` was not run here.
 - Python 3.9 was checked for syntax only. Tests ran on 3.13.
 - The scanner image was not built.
+- The headless Chromium check ran before the 404 body changed to plain text and
+  was not repeated.
 - CodeQL scans only JavaScript/TypeScript and Actions, so it no longer covers
   these three scripts. Semgrep does.

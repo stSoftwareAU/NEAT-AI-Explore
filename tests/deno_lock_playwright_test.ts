@@ -21,7 +21,7 @@
  * regression.
  */
 
-import { fromFileUrl } from "@std/path";
+import { basename, fromFileUrl } from "@std/path";
 import { assert, assertEquals } from "./test_helpers.ts";
 
 const REPO_ROOT = new URL("..", import.meta.url);
@@ -89,23 +89,30 @@ Deno.test("deno.lock playwright specifier matches the deno.json pin", async () =
   );
 });
 
-// -S keeps site-packages off the path, so third-party imports fail. run_path
-// does not use `__main__`, so no script's CLI runs.
-async function importWithStdlibOnly(
-  paths: string[],
-): Promise<{ success: boolean; stderr: string }> {
-  const runner = `import runpy, sys
-for path in sys.argv[1:]: runpy.run_path(path)`;
-  const { success, stderr } = await new Deno.Command("python3", {
-    args: ["-I", "-S", "-c", runner, ...paths],
+// Runs each script and reports `<file name>: <module it could not import>`, or
+// `<file name>: ok`. -S keeps site-packages off the path, so third-party imports
+// fail. run_path does not use `__main__`, so no script's CLI runs.
+const IMPORT_REPORTER = `import os, runpy, sys
+for path in sys.argv[1:]:
+    try:
+        runpy.run_path(path)
+        result = "ok"
+    except ModuleNotFoundError as error:
+        result = error.name
+    print(f"{os.path.basename(path)}: {result}")`;
+
+async function importReport(paths: string[]): Promise<string> {
+  const { stdout, stderr } = await new Deno.Command("python3", {
+    args: ["-I", "-S", "-c", IMPORT_REPORTER, ...paths],
     stdin: "null",
   }).output();
-  return { success, stderr: new TextDecoder().decode(stderr) };
+  // Any other error ends the report early, so its traceback is included.
+  return new TextDecoder().decode(stdout) + new TextDecoder().decode(stderr);
 }
 
 Deno.test("Python scripts import only the standard library (#702)", async () => {
   const paths: string[] = [];
-  for (const dir of ["scripts/", "helpers/"]) {
+  for (const dir of ["helpers/", "scripts/"]) {
     const url = new URL(dir, REPO_ROOT);
     for await (const entry of Deno.readDir(url)) {
       if (entry.isFile && entry.name.endsWith(".py")) {
@@ -113,10 +120,14 @@ Deno.test("Python scripts import only the standard library (#702)", async () => 
       }
     }
   }
-  assert(paths.length > 0, "found no *.py files under scripts/ or helpers/");
-
-  const { success, stderr } = await importWithStdlibOnly(paths);
-  assert(success, stderr);
+  const names = paths.map((path) => basename(path));
+  for (const name of ["server.py", "inject_build_id.py"]) {
+    assert(names.includes(name), `${name} was not checked: ${names}`);
+  }
+  assertEquals(
+    await importReport(paths),
+    names.map((name) => `${name}: ok\n`).join(""),
+  );
 });
 
 Deno.test("a Python script with a third-party import is refused", async () => {
@@ -126,16 +137,10 @@ Deno.test("a Python script with a third-party import is refused", async () => {
     const standard = `${dir}/standard.py`;
     await Deno.writeTextFile(thirdParty, "import playwright\n");
     await Deno.writeTextFile(standard, "import json\n");
-
-    const refused = await importWithStdlibOnly([thirdParty]);
-    assert(!refused.success, "a third-party import must fail");
-    assert(
-      refused.stderr.includes("No module named 'playwright'"),
-      refused.stderr,
+    assertEquals(
+      await importReport([thirdParty, standard]),
+      "third_party.py: playwright\nstandard.py: ok\n",
     );
-
-    const control = await importWithStdlibOnly([standard]);
-    assert(control.success, control.stderr);
   } finally {
     await Deno.remove(dir, { recursive: true });
   }
