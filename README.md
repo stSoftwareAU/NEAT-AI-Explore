@@ -122,13 +122,14 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   incoming change, so it never re-evaluates the standing tree; this scheduled
   scan surfaces a freshly-disclosed advisory against an already-merged (possibly
   transitive) dependency without waiting for the next bump (#355).
-- **SBOM generation**: `.github/workflows/deploy.yml` runs
-  `scripts/generate_sbom.ts` to emit a Deno-native CycloneDX 1.5 Software Bill
-  of Materials (`sbom.cdx.json`) for the shipped PWA and uploads it as a build
-  artefact. The generator reads the resolved dependency closure from `deno.lock`
-  — one component per JSR/npm package, carrying its purl and the integrity hash
-  Deno already pinned — so a later advisory can be matched against exactly what
-  was deployed (#358).
+- **Vendored libraries and SBOM**: `docs/vendor/manifest.json` lists every
+  library in `docs/vendor/` with its version, source, licence, release date and
+  SHA-256. `scripts/vendored_libraries.py check` runs in the `Quality Gate` job
+  and fails when a file is not listed, a listed file is absent or a checksum
+  differs. `.github/workflows/deploy.yml` runs the same check, writes a
+  CycloneDX 1.5 Software Bill of Materials (`sbom.cdx.json`) from the list and
+  uploads it as a build artefact, so a later advisory can be matched against
+  exactly what was deployed (#358, #735).
 - **Deno dependency cache**: every `denoland/setup-deno` step sets
   `cache: true`, so `DENO_DIR` is cached under a key ending in the `deno.lock`
   hash and restored from the `deno-cache-<os>-<arch>` prefix on a miss — PR runs
