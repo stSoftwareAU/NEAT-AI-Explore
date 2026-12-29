@@ -34,11 +34,12 @@ function memoryStore(seed = {}) {
   const map = new Map(Object.entries(seed));
   return {
     map,
-    async get(key) {
-      return map.has(key) ? map.get(key) : null;
+    get(key) {
+      return Promise.resolve(map.has(key) ? map.get(key) : null);
     },
-    async set(key, value) {
+    set(key, value) {
       map.set(key, value);
+      return Promise.resolve();
     },
   };
 }
