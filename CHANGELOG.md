@@ -57,6 +57,9 @@ themselves; minor and major bumps are made manually when warranted.
   checks the folder against it on every pull request and writes the SBOM from it
   in `deploy.yml`, which no longer installs Deno. `fflate.browser.js` is byte
   for byte fflate 0.8.2.
+- **The graph tests run in a real browser (#718).** The tests of the graph view
+  and its modules (10 files, 147 cases) are plain JavaScript under
+  `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
