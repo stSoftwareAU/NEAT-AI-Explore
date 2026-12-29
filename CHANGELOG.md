@@ -45,6 +45,9 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **The diagnostics tests run in a real browser (#724).** The tests of the
+  diagnostics and observation panels (11 files, 219 cases) are plain JavaScript
+  under `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
