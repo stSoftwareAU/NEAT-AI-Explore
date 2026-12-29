@@ -6,7 +6,9 @@
  * GRQ's Tooltips.json bundled at `docs/tooltips.json`.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadText } from "./dom_helpers.js";
 
 import {
   fallbackTooltipsUrl,
@@ -14,19 +16,19 @@ import {
   mergeTooltipMaps,
   needsFallbackTooltips,
   resetFallbackTooltipsCache,
-} from "../docs/shared/tooltips_fallback.js";
+} from "../../docs/shared/tooltips_fallback.js";
 
-const BUNDLED = new URL("../docs/tooltips.json", import.meta.url);
+const BUNDLED = "/docs/tooltips.json";
 
 // --- needsFallbackTooltips ---
 
-Deno.test("needsFallbackTooltips is true when the snapshot carried no descriptions", () => {
+test("needsFallbackTooltips is true when the snapshot carried no descriptions", () => {
   assertEquals(needsFallbackTooltips(null), true);
   assertEquals(needsFallbackTooltips({}), true);
   assertEquals(needsFallbackTooltips({ descriptions: {} }), true);
 });
 
-Deno.test("needsFallbackTooltips is false once a snapshot description exists", () => {
+test("needsFallbackTooltips is false once a snapshot description exists", () => {
   assertEquals(
     needsFallbackTooltips({ descriptions: { "input-0": "Dividend yield" } }),
     false,
@@ -35,7 +37,7 @@ Deno.test("needsFallbackTooltips is false once a snapshot description exists", (
 
 // --- mergeTooltipMaps ---
 
-Deno.test("mergeTooltipMaps lets the snapshot win over the bundled fallback", () => {
+test("mergeTooltipMaps lets the snapshot win over the bundled fallback", () => {
   const merged = mergeTooltipMaps(
     { "input-0": "From snapshot" },
     { "input-0": "From bundle", "input-1": "Bundle only" },
@@ -44,7 +46,7 @@ Deno.test("mergeTooltipMaps lets the snapshot win over the bundled fallback", ()
   assertEquals(merged["input-1"], "Bundle only");
 });
 
-Deno.test("mergeTooltipMaps tolerates missing maps", () => {
+test("mergeTooltipMaps tolerates missing maps", () => {
   // test_helpers.assertEquals is strict (===), so compare serialised shapes.
   assertEquals(JSON.stringify(mergeTooltipMaps(null, { a: "1" })), '{"a":"1"}');
   assertEquals(JSON.stringify(mergeTooltipMaps({ a: "1" }, null)), '{"a":"1"}');
@@ -53,14 +55,14 @@ Deno.test("mergeTooltipMaps tolerates missing maps", () => {
 
 // --- fallbackTooltipsUrl ---
 
-Deno.test("fallbackTooltipsUrl resolves to docs/tooltips.json beside the shared modules", () => {
+test("fallbackTooltipsUrl resolves to docs/tooltips.json beside the shared modules", () => {
   const url = fallbackTooltipsUrl("https://example.test/shared/x.js");
   assertEquals(url, "https://example.test/tooltips.json");
 });
 
 // --- loadFallbackTooltips ---
 
-Deno.test("loadFallbackTooltips returns label/description/group maps", async () => {
+test("loadFallbackTooltips returns label/description/group maps", async () => {
   resetFallbackTooltipsCache();
   const fetchImpl = () =>
     Promise.resolve(
@@ -80,7 +82,7 @@ Deno.test("loadFallbackTooltips returns label/description/group maps", async () 
   resetFallbackTooltipsCache();
 });
 
-Deno.test("loadFallbackTooltips fetches once and reuses the cached result", async () => {
+test("loadFallbackTooltips fetches once and reuses the cached result", async () => {
   resetFallbackTooltipsCache();
   let calls = 0;
   const fetchImpl = () => {
@@ -97,7 +99,7 @@ Deno.test("loadFallbackTooltips fetches once and reuses the cached result", asyn
   resetFallbackTooltipsCache();
 });
 
-Deno.test("loadFallbackTooltips fails loudly on a non-OK response", async () => {
+test("loadFallbackTooltips fails loudly on a non-OK response", async () => {
   resetFallbackTooltipsCache();
   const fetchImpl = () =>
     Promise.resolve(new Response("nope", { status: 404 }));
@@ -115,7 +117,7 @@ Deno.test("loadFallbackTooltips fails loudly on a non-OK response", async () => 
   resetFallbackTooltipsCache();
 });
 
-Deno.test("loadFallbackTooltips does not cache a failed fetch", async () => {
+test("loadFallbackTooltips does not cache a failed fetch", async () => {
   resetFallbackTooltipsCache();
   let calls = 0;
   const failing = () => {
@@ -132,7 +134,7 @@ Deno.test("loadFallbackTooltips does not cache a failed fetch", async () => {
   resetFallbackTooltipsCache();
 });
 
-Deno.test("loadFallbackTooltips rejects a non-object payload", async () => {
+test("loadFallbackTooltips rejects a non-object payload", async () => {
   resetFallbackTooltipsCache();
   const fetchImpl = () =>
     Promise.resolve(new Response(JSON.stringify([1, 2, 3]), { status: 200 }));
@@ -148,12 +150,9 @@ Deno.test("loadFallbackTooltips rejects a non-object payload", async () => {
 
 // --- the bundled data itself ---
 
-Deno.test("bundled docs/tooltips.json parses and carries observation descriptions", async () => {
-  const raw = await Deno.readTextFile(BUNDLED);
-  const parsed = JSON.parse(raw) as Record<
-    string,
-    { label?: string; description?: string }
-  >;
+test("bundled docs/tooltips.json parses and carries observation descriptions", async () => {
+  const raw = await loadText(BUNDLED);
+  const parsed = JSON.parse(raw);
   assert(
     typeof parsed === "object" && !Array.isArray(parsed),
     "bundled tooltips must be a uuid-keyed object",

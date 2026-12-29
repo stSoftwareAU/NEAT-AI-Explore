@@ -7,6 +7,7 @@
  * pattern, and viewBox that tracks the largest dot.
  */
 
+import { test } from "./harness.js";
 import {
   formatDotTooltip,
   formatLinkTooltip,
@@ -17,20 +18,20 @@ import {
   TOPO_MIN_NODE_R,
   topologyLegendHtml,
   topologyToSvgString,
-} from "../docs/shared/topology_diagram.js";
-import { assert, assertEquals } from "./test_helpers.ts";
-import { parseHtml } from "./dom_helpers.ts";
+} from "../../docs/shared/topology_diagram.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { parseHtml } from "./dom_helpers.js";
 
 // ---------------------------------------------------------------------------
 // Small markup helpers.
 // ---------------------------------------------------------------------------
 
 /** Pull every layer circle's r attribute in document order. */
-function nodeRadii(svg: string): number[] {
+function nodeRadii(svg) {
   // Each topoNode group contains exactly one circle; capture them positionally.
-  const out: number[] = [];
+  const out = [];
   const re = /<g class="topoNode"[^>]*>[\s\S]*?<circle[^>]*r="([\d.]+)"/g;
-  let m: RegExpExecArray | null;
+  let m;
   while ((m = re.exec(svg)) !== null) {
     out.push(Number(m[1]));
   }
@@ -38,10 +39,10 @@ function nodeRadii(svg: string): number[] {
 }
 
 /** Pull every adjacent-link stroke-width in document order. */
-function lineStrokeWidths(svg: string): number[] {
-  const out: number[] = [];
+function lineStrokeWidths(svg) {
+  const out = [];
   const re = /<line[^>]*stroke-width="([\d.]+)"/g;
-  let m: RegExpExecArray | null;
+  let m;
   while ((m = re.exec(svg)) !== null) {
     out.push(Number(m[1]));
   }
@@ -49,10 +50,10 @@ function lineStrokeWidths(svg: string): number[] {
 }
 
 /** Pull every adjacent-link stroke colour in document order. */
-function lineStrokeColours(svg: string): string[] {
-  const out: string[] = [];
+function lineStrokeColours(svg) {
+  const out = [];
   const re = /<line[^>]*stroke="([^"]+)"/g;
-  let m: RegExpExecArray | null;
+  let m;
   while ((m = re.exec(svg)) !== null) {
     out.push(m[1]);
   }
@@ -60,10 +61,10 @@ function lineStrokeColours(svg: string): string[] {
 }
 
 /** Pull the viewBox h component. */
-function viewBoxHeight(svg: string): number {
+function viewBoxHeight(svg) {
   const m = svg.match(/viewBox="0 0 [\d.]+ ([\d.]+)"/);
   assert(m, "expected a viewBox attribute");
-  return Number(m![1]);
+  return Number(m[1]);
 }
 
 /**
@@ -73,9 +74,9 @@ function viewBoxHeight(svg: string): number {
  * drawn as a quadratic, cubic, or polyline — we only care where the points
  * land, not which command places them.
  */
-function pathCoords(d: string): { x: number; y: number }[] {
+function pathCoords(d) {
   const nums = (d.match(/-?[\d.]+/g) ?? []).map(Number);
-  const out: { x: number; y: number }[] = [];
+  const out = [];
   for (let i = 0; i + 1 < nums.length; i += 2) {
     out.push({ x: nums[i], y: nums[i + 1] });
   }
@@ -83,10 +84,10 @@ function pathCoords(d: string): { x: number; y: number }[] {
 }
 
 /** Parse `rgb(r, g, b)` into a triple. */
-function parseRgb(s: string): [number, number, number] {
+function parseRgb(s) {
   const m = s.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
   assert(m, `expected rgb(...) colour, got ${s}`);
-  return [Number(m![1]), Number(m![2]), Number(m![3])];
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
 }
 
 // ---------------------------------------------------------------------------
@@ -94,8 +95,8 @@ function parseRgb(s: string): [number, number, number] {
 // ---------------------------------------------------------------------------
 
 function fixture(
-  layers: { type: string; count: number; uuids?: string[] }[],
-  edges: { from: number; to: number; count: number; weightSum: number }[],
+  layers,
+  edges,
 ) {
   return {
     layers: layers.map((l) => ({ ...l, uuids: l.uuids ?? [] })),
@@ -107,7 +108,7 @@ function fixture(
 // Tests.
 // ---------------------------------------------------------------------------
 
-Deno.test("topologyToSvgString: dot radius is log-scaled by neuron count", () => {
+test("topologyToSvgString: dot radius is log-scaled by neuron count", () => {
   // Layers of size {3, 16, 64, 2} — acceptance criterion.
   const topo = fixture(
     [
@@ -146,7 +147,7 @@ Deno.test("topologyToSvgString: dot radius is log-scaled by neuron count", () =>
   }
 });
 
-Deno.test("topologyToSvgString: link thickness is log-scaled by synapse count", () => {
+test("topologyToSvgString: link thickness is log-scaled by synapse count", () => {
   // Edges with counts {5, 200} — acceptance criterion.
   const topo = fixture(
     [
@@ -177,7 +178,7 @@ Deno.test("topologyToSvgString: link thickness is log-scaled by synapse count", 
   }
 });
 
-Deno.test("topologyToSvgString: link colour diverges with weightSum sign", () => {
+test("topologyToSvgString: link colour diverges with weightSum sign", () => {
   // Two adjacent links — one positive, one negative — same magnitude.
   const topo = fixture(
     [
@@ -210,7 +211,7 @@ Deno.test("topologyToSvgString: link colour diverges with weightSum sign", () =>
   assertEquals(pos[1], neg[1]);
 });
 
-Deno.test("topologyToSvgString: skip arc preserves dash pattern", () => {
+test("topologyToSvgString: skip arc preserves dash pattern", () => {
   const topo = fixture(
     [
       { type: "input", count: 2 },
@@ -231,7 +232,7 @@ Deno.test("topologyToSvgString: skip arc preserves dash pattern", () => {
   );
 });
 
-Deno.test("topologyToSvgString: viewBox accommodates largest dot and arc clearance", () => {
+test("topologyToSvgString: viewBox accommodates largest dot and arc clearance", () => {
   // Multi-layer fixture with a long skip arc — the arc has to fit above the
   // dots, and the largest dot has to sit fully inside the viewBox.
   const topo = fixture(
@@ -257,7 +258,7 @@ Deno.test("topologyToSvgString: viewBox accommodates largest dot and arc clearan
   // Parse cy from the first circle (all circles share the same cy).
   const cyMatch = svg.match(/<circle[^>]*cy="([\d.]+)"/);
   assert(cyMatch, "expected a circle cy attribute");
-  const cy = Number(cyMatch![1]);
+  const cy = Number(cyMatch[1]);
 
   // The biggest dot's bottom edge plus its label band must fit in the viewBox.
   assert(
@@ -272,7 +273,7 @@ Deno.test("topologyToSvgString: viewBox accommodates largest dot and arc clearan
   // whether it is drawn as a quadratic Q, a cubic C, or a polyline.
   const arc = parseHtml(svg).querySelector(".topoLinkSkip path");
   assert(arc, "expected a skip-arc <path>");
-  const d = arc!.getAttribute("d") ?? "";
+  const d = arc.getAttribute("d") ?? "";
   const ys = pathCoords(d).map((p) => p.y);
   assert(ys.length > 0, `expected coordinates in path d="${d}"`);
   for (const y of ys) {
@@ -289,7 +290,7 @@ Deno.test("topologyToSvgString: viewBox accommodates largest dot and arc clearan
   );
 });
 
-Deno.test("topologyToSvgString: arrow heads match link colour (diverging)", () => {
+test("topologyToSvgString: arrow heads match link colour (diverging)", () => {
   const topo = fixture(
     [
       { type: "input", count: 2 },
@@ -307,12 +308,12 @@ Deno.test("topologyToSvgString: arrow heads match link colour (diverging)", () =
   assert(polyColour, "polygon should have a fill colour");
   assertEquals(lineColour, polyColour);
   assert(
-    lineColour!.startsWith("rgb("),
+    lineColour.startsWith("rgb("),
     `expected concrete rgb(...) colour, got ${lineColour}`,
   );
 });
 
-Deno.test("topologyToSvgString: empty topology returns empty svg, zero counts", () => {
+test("topologyToSvgString: empty topology returns empty svg, zero counts", () => {
   const out = topologyToSvgString({ layers: [], edges: [] });
   assertEquals(out.svg, "");
   assertEquals(out.skipSynapseCount, 0);
@@ -320,7 +321,7 @@ Deno.test("topologyToSvgString: empty topology returns empty svg, zero counts", 
   assertEquals(out.maxNodeR, 0);
 });
 
-Deno.test("topologyToSvgString: skip summary counts are exposed", () => {
+test("topologyToSvgString: skip summary counts are exposed", () => {
   const topo = fixture(
     [
       { type: "input", count: 1 },
@@ -346,7 +347,7 @@ Deno.test("topologyToSvgString: skip summary counts are exposed", () => {
 // Issue #240 — tooltip helper + inline legend.
 // ---------------------------------------------------------------------------
 
-Deno.test("pluralise: 0/1/N grammar matches spec", () => {
+test("pluralise: 0/1/N grammar matches spec", () => {
   assertEquals(pluralise(0, "neuron"), "0 neurons");
   assertEquals(pluralise(1, "neuron"), "1 neuron");
   assertEquals(pluralise(2, "neuron"), "2 neurons");
@@ -355,7 +356,7 @@ Deno.test("pluralise: 0/1/N grammar matches spec", () => {
   assertEquals(pluralise(2, "synapse"), "2 synapses");
 });
 
-Deno.test("formatDotTooltip: layer index, type, and pluralised count", () => {
+test("formatDotTooltip: layer index, type, and pluralised count", () => {
   assertEquals(
     formatDotTooltip({ type: "input", count: 1 }, 0),
     "Layer 0 (input) · 1 neuron",
@@ -370,7 +371,7 @@ Deno.test("formatDotTooltip: layer index, type, and pluralised count", () => {
   );
 });
 
-Deno.test("formatLinkTooltip: pluralised synapse count and Σw two-decimal", () => {
+test("formatLinkTooltip: pluralised synapse count and Σw two-decimal", () => {
   assertEquals(
     formatLinkTooltip({ count: 1, weightSum: 0.5 }),
     "1 synapse · Σw = 0.50",
@@ -385,7 +386,7 @@ Deno.test("formatLinkTooltip: pluralised synapse count and Σw two-decimal", () 
   );
 });
 
-Deno.test("topologyToSvgString: dot title surfaces layer index and count", () => {
+test("topologyToSvgString: dot title surfaces layer index and count", () => {
   const topo = fixture(
     [
       { type: "input", count: 1 },
@@ -398,9 +399,9 @@ Deno.test("topologyToSvgString: dot title surfaces layer index and count", () =>
     ],
   );
   const { svg } = topologyToSvgString(topo);
-  const titles: string[] = [];
+  const titles = [];
   const re = /<g class="topoNode"[^>]*>\s*<title>([^<]+)<\/title>/g;
-  let m: RegExpExecArray | null;
+  let m;
   while ((m = re.exec(svg)) !== null) titles.push(m[1]);
   assertEquals(titles.length, 3);
   assertEquals(titles[0], "Layer 0 (input) · 1 neuron");
@@ -408,7 +409,7 @@ Deno.test("topologyToSvgString: dot title surfaces layer index and count", () =>
   assertEquals(titles[2], "Layer 2 (output) · 1 neuron");
 });
 
-Deno.test("topologyToSvgString: link title surfaces synapse count and Σw", () => {
+test("topologyToSvgString: link title surfaces synapse count and Σw", () => {
   const topo = fixture(
     [
       { type: "input", count: 2 },
@@ -422,9 +423,9 @@ Deno.test("topologyToSvgString: link title surfaces synapse count and Σw", () =
     ],
   );
   const { svg } = topologyToSvgString(topo);
-  const titles: string[] = [];
+  const titles = [];
   const re = /<g class="topoLink[^"]*"[^>]*>\s*<title>([^<]+)<\/title>/g;
-  let m: RegExpExecArray | null;
+  let m;
   while ((m = re.exec(svg)) !== null) titles.push(m[1]);
   assertEquals(titles.length, 3);
   assertEquals(titles[0], "4 synapses · Σw = 1.57");
@@ -432,7 +433,7 @@ Deno.test("topologyToSvgString: link title surfaces synapse count and Σw", () =
   assertEquals(titles[2], "3 synapses · Σw = 0.10");
 });
 
-Deno.test("topologyToSvgString: arrow-head sits inside the link tooltip group", () => {
+test("topologyToSvgString: arrow-head sits inside the link tooltip group", () => {
   // Observable contract: hovering the arrow surfaces the link tooltip. The
   // browser walks up from the hovered element to the nearest ancestor carrying
   // a <title>, so each link's <polygon> (arrow-head) and its <title> must live
@@ -462,12 +463,12 @@ Deno.test("topologyToSvgString: arrow-head sits inside the link tooltip group", 
     assert(polygon, `link group "${cls}" missing a <polygon> arrow-head`);
     // Both are descendants of the same group — so hovering the arrow surfaces
     // this group's tooltip.
-    assertEquals(title!.parentElement, group);
-    assertEquals(polygon!.parentElement, group);
+    assertEquals(title.parentElement, group);
+    assertEquals(polygon.parentElement, group);
   }
 });
 
-Deno.test("topologyLegendHtml: three labelled rows with swatches", () => {
+test("topologyLegendHtml: three labelled rows with swatches", () => {
   const html = topologyLegendHtml();
   // Top-level container with the documented class.
   assert(
@@ -497,7 +498,7 @@ Deno.test("topologyLegendHtml: three labelled rows with swatches", () => {
   );
 });
 
-Deno.test("topologyToSvgString: layer nodes carry data-layer-index in order", () => {
+test("topologyToSvgString: layer nodes carry data-layer-index in order", () => {
   const topo = fixture(
     [
       { type: "input", count: 2, uuids: ["i-0", "i-1"] },
@@ -506,9 +507,9 @@ Deno.test("topologyToSvgString: layer nodes carry data-layer-index in order", ()
     [{ from: 0, to: 1, count: 2, weightSum: 0 }],
   );
   const { svg } = topologyToSvgString(topo);
-  const indices: number[] = [];
+  const indices = [];
   const re = /data-layer-index="(\d+)"/g;
-  let m: RegExpExecArray | null;
+  let m;
   while ((m = re.exec(svg)) !== null) indices.push(Number(m[1]));
   assertEquals(indices.length, 2);
   assertEquals(indices[0], 0);
