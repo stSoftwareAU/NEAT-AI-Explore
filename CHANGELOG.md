@@ -77,6 +77,11 @@ themselves; minor and major bumps are made manually when warranted.
 - **The widget tests run in a real browser (#725).** The tests of the front
   page's widgets (10 files, 101 cases) are plain JavaScript under
   `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The theme, trace page and module loading tests run in a real browser
+  (#726).** The 9 files (57 cases) are plain JavaScript under `tests/browser/`
+  now, no longer TypeScript in Deno. A new helper, `frame_helpers.js`, gives a
+  test a page of its own. The test that the entry modules load now also fails
+  when a file they import is missing.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the

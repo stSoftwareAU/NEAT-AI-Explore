@@ -1,34 +1,35 @@
-import { assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assertEquals } from "./test_helpers.js";
 import {
   formatTraceScore,
   hasOverflowActions,
   nextOverflowState,
   shouldCollapseTraceOverflow,
-} from "../docs/shared/trace_header.js";
+} from "../../docs/shared/trace_header.js";
 
 // ---------------------------------------------------------------------------
 // formatTraceScore — happy path
 // ---------------------------------------------------------------------------
 
-Deno.test("formatTraceScore trims trailing zeros for compact display", () => {
+test("formatTraceScore trims trailing zeros for compact display", () => {
   assertEquals(formatTraceScore({ totalScore: 1.23 }), "1.23");
   assertEquals(formatTraceScore({ totalScore: 0.5 }), "0.5");
 });
 
-Deno.test("formatTraceScore honours precision argument", () => {
+test("formatTraceScore honours precision argument", () => {
   assertEquals(formatTraceScore({ totalScore: 0.12345678 }, 4), "0.1235");
   assertEquals(formatTraceScore({ totalScore: 0.12345678 }, 6), "0.123457");
 });
 
-Deno.test("formatTraceScore handles zero", () => {
+test("formatTraceScore handles zero", () => {
   assertEquals(formatTraceScore({ totalScore: 0 }), "0");
 });
 
-Deno.test("formatTraceScore handles negative values", () => {
+test("formatTraceScore handles negative values", () => {
   assertEquals(formatTraceScore({ totalScore: -3.14 }), "-3.14");
 });
 
-Deno.test("formatTraceScore preserves exponential form for very small numbers", () => {
+test("formatTraceScore preserves exponential form for very small numbers", () => {
   const out = formatTraceScore({ totalScore: 1.23e-9 });
   // Exponential form should be left untouched (no trailing-zero stripping).
   if (out === null || !/e/i.test(out)) {
@@ -40,16 +41,16 @@ Deno.test("formatTraceScore preserves exponential form for very small numbers", 
 // formatTraceScore — error / edge cases
 // ---------------------------------------------------------------------------
 
-Deno.test("formatTraceScore returns null when allocation is null/undefined", () => {
+test("formatTraceScore returns null when allocation is null/undefined", () => {
   assertEquals(formatTraceScore(null), null);
   assertEquals(formatTraceScore(undefined), null);
 });
 
-Deno.test("formatTraceScore returns null when totalScore is missing", () => {
+test("formatTraceScore returns null when totalScore is missing", () => {
   assertEquals(formatTraceScore({}), null);
 });
 
-Deno.test("formatTraceScore returns null for non-finite or non-numeric scores", () => {
+test("formatTraceScore returns null for non-finite or non-numeric scores", () => {
   assertEquals(formatTraceScore({ totalScore: NaN }), null);
   assertEquals(formatTraceScore({ totalScore: Infinity }), null);
   assertEquals(formatTraceScore({ totalScore: -Infinity }), null);
@@ -57,7 +58,7 @@ Deno.test("formatTraceScore returns null for non-finite or non-numeric scores", 
   assertEquals(formatTraceScore({ totalScore: "1.0" }), null);
 });
 
-Deno.test("formatTraceScore clamps invalid precision values", () => {
+test("formatTraceScore clamps invalid precision values", () => {
   // Negative / zero precision falls back to default (4 sig figs).
   assertEquals(formatTraceScore({ totalScore: 0.12345678 }, 0), "0.1235");
   assertEquals(formatTraceScore({ totalScore: 0.12345678 }, -2), "0.1235");
@@ -69,7 +70,7 @@ Deno.test("formatTraceScore clamps invalid precision values", () => {
 // nextOverflowState
 // ---------------------------------------------------------------------------
 
-Deno.test("nextOverflowState flips boolean state", () => {
+test("nextOverflowState flips boolean state", () => {
   assertEquals(nextOverflowState(false), true);
   assertEquals(nextOverflowState(true), false);
 });
@@ -78,21 +79,21 @@ Deno.test("nextOverflowState flips boolean state", () => {
 // shouldCollapseTraceOverflow — Issue #246
 // ---------------------------------------------------------------------------
 
-Deno.test("shouldCollapseTraceOverflow inline when children fit", () => {
+test("shouldCollapseTraceOverflow inline when children fit", () => {
   assertEquals(
     shouldCollapseTraceOverflow({ barWidth: 800, childrenWidth: 400 }),
     false,
   );
 });
 
-Deno.test("shouldCollapseTraceOverflow collapsed when children overflow", () => {
+test("shouldCollapseTraceOverflow collapsed when children overflow", () => {
   assertEquals(
     shouldCollapseTraceOverflow({ barWidth: 320, childrenWidth: 600 }),
     true,
   );
 });
 
-Deno.test("shouldCollapseTraceOverflow inline when widths are equal", () => {
+test("shouldCollapseTraceOverflow inline when widths are equal", () => {
   // Edge case: childrenWidth === barWidth ⇒ inline (the row exactly fits).
   assertEquals(
     shouldCollapseTraceOverflow({ barWidth: 500, childrenWidth: 500 }),
@@ -100,7 +101,7 @@ Deno.test("shouldCollapseTraceOverflow inline when widths are equal", () => {
   );
 });
 
-Deno.test("shouldCollapseTraceOverflow respects padding", () => {
+test("shouldCollapseTraceOverflow respects padding", () => {
   // 500 - 40 padding = 460 available; children at 480 overflow.
   assertEquals(
     shouldCollapseTraceOverflow({
@@ -117,9 +118,9 @@ Deno.test("shouldCollapseTraceOverflow respects padding", () => {
   );
 });
 
-Deno.test("shouldCollapseTraceOverflow returns false for invalid input", () => {
-  assertEquals(shouldCollapseTraceOverflow(null as never), false);
-  assertEquals(shouldCollapseTraceOverflow(undefined as never), false);
+test("shouldCollapseTraceOverflow returns false for invalid input", () => {
+  assertEquals(shouldCollapseTraceOverflow(null), false);
+  assertEquals(shouldCollapseTraceOverflow(undefined), false);
   assertEquals(shouldCollapseTraceOverflow({}), false);
   assertEquals(
     shouldCollapseTraceOverflow({ barWidth: NaN, childrenWidth: 100 }),
@@ -144,19 +145,19 @@ Deno.test("shouldCollapseTraceOverflow returns false for invalid input", () => {
 // hasOverflowActions — Issue #384
 // ---------------------------------------------------------------------------
 
-Deno.test("hasOverflowActions true when at least one visible action", () => {
+test("hasOverflowActions true when at least one visible action", () => {
   assertEquals(hasOverflowActions({ visibleActionCount: 1 }), true);
   assertEquals(hasOverflowActions({ visibleActionCount: 3 }), true);
 });
 
-Deno.test("hasOverflowActions false when zero visible actions", () => {
+test("hasOverflowActions false when zero visible actions", () => {
   // No actions to reveal ⇒ the "⋯" button must not be shown.
   assertEquals(hasOverflowActions({ visibleActionCount: 0 }), false);
 });
 
-Deno.test("hasOverflowActions false for invalid input", () => {
-  assertEquals(hasOverflowActions(null as never), false);
-  assertEquals(hasOverflowActions(undefined as never), false);
+test("hasOverflowActions false for invalid input", () => {
+  assertEquals(hasOverflowActions(null), false);
+  assertEquals(hasOverflowActions(undefined), false);
   assertEquals(hasOverflowActions({}), false);
   assertEquals(hasOverflowActions({ visibleActionCount: NaN }), false);
   assertEquals(
