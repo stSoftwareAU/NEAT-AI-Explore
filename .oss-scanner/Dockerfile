@@ -23,11 +23,9 @@ WORKDIR /src
 RUN deno install --frozen --lock=deno.lock \
     && deno check helpers/ scripts/ tests/ docs/
 
-# Smoke-run the snapshot loader, CSP and service-worker tests; a failure warns
-# rather than aborting the build. The full suite is
-# `deno test -A --reporter=dot` from /src.
+# Smoke-run the snapshot loader tests; a failure warns rather than aborting the
+# build. The full suite is `deno test -A --reporter=dot` from /src.
 RUN (deno test -A --reporter=dot \
       tests/snapshot_loader_test.ts tests/snapshot_loader_gunzip_test.ts \
-      tests/snapshot_loader_fetch_test.ts tests/csp_meta_test.ts \
-      tests/pwa_test.ts tests/sw_static_files_test.ts \
+      tests/snapshot_loader_fetch_test.ts \
       || echo "WARNING: smoke tests reported failures")

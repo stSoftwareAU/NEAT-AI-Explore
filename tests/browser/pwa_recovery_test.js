@@ -7,46 +7,41 @@
  * reload. A session-storage flag prevents an infinite recovery loop.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 import {
   clearAllCaches,
   markRecoveryAttempted,
   recoverFromFailedAppLoad,
   shouldAttemptRecovery,
   unregisterAllServiceWorkers,
-} from "../docs/shared/pwa_recovery.js";
+} from "../../docs/shared/pwa_recovery.js";
 
-function fakeStorage(): Storage & { _data: Map<string, string> } {
-  const data = new Map<string, string>();
+function fakeStorage() {
+  const data = new Map();
   return {
     _data: data,
-    getItem: (k: string) => (data.has(k) ? data.get(k)! : null),
-    setItem: (k: string, v: string) => {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => {
       data.set(k, v);
     },
-    removeItem: (k: string) => {
+    removeItem: (k) => {
       data.delete(k);
     },
     clear: () => data.clear(),
-    key: (i: number) => Array.from(data.keys())[i] ?? null,
+    key: (i) => Array.from(data.keys())[i] ?? null,
     get length() {
       return data.size;
     },
-  } as Storage & { _data: Map<string, string> };
+  };
 }
 
-interface FakeCache {
-  keys(): Promise<string[]>;
-  delete(key: string): Promise<boolean>;
-  deletedKeys: string[];
-}
-
-function fakeCaches(initialKeys: string[]): FakeCache {
+function fakeCaches(initialKeys) {
   const keys = [...initialKeys];
-  const deletedKeys: string[] = [];
+  const deletedKeys = [];
   return {
     keys: () => Promise.resolve([...keys]),
-    delete: (key: string) => {
+    delete: (key) => {
       deletedKeys.push(key);
       const idx = keys.indexOf(key);
       if (idx >= 0) keys.splice(idx, 1);
@@ -56,13 +51,8 @@ function fakeCaches(initialKeys: string[]): FakeCache {
   };
 }
 
-interface FakeRegistration {
-  unregister(): Promise<boolean>;
-  unregistered: boolean;
-}
-
-function fakeRegistration(): FakeRegistration {
-  const reg: FakeRegistration = {
+function fakeRegistration() {
+  const reg = {
     unregistered: false,
     unregister: () => {
       reg.unregistered = true;
@@ -72,55 +62,50 @@ function fakeRegistration(): FakeRegistration {
   return reg;
 }
 
-interface FakeSwContainer {
-  getRegistrations(): Promise<FakeRegistration[]>;
-}
-
-function fakeSwContainer(regs: FakeRegistration[]): FakeSwContainer {
+function fakeSwContainer(regs) {
   return {
     getRegistrations: () => Promise.resolve(regs),
   };
 }
 
-Deno.test("shouldAttemptRecovery returns true when no flag set", () => {
+test("shouldAttemptRecovery returns true when no flag set", () => {
   const storage = fakeStorage();
   assertEquals(shouldAttemptRecovery(storage), true);
 });
 
-Deno.test("shouldAttemptRecovery returns false after markRecoveryAttempted", () => {
+test("shouldAttemptRecovery returns false after markRecoveryAttempted", () => {
   const storage = fakeStorage();
   markRecoveryAttempted(storage);
   assertEquals(shouldAttemptRecovery(storage), false);
 });
 
-Deno.test("shouldAttemptRecovery handles null storage gracefully", () => {
+test("shouldAttemptRecovery handles null storage gracefully", () => {
   // Some environments (e.g. private browsing) may not expose storage.
   assertEquals(shouldAttemptRecovery(null), false);
 });
 
-Deno.test("shouldAttemptRecovery handles throwing storage gracefully", () => {
+test("shouldAttemptRecovery handles throwing storage gracefully", () => {
   const broken = {
     getItem: () => {
       throw new Error("storage disabled");
     },
-  } as unknown as Storage;
+  };
   assertEquals(shouldAttemptRecovery(broken), false);
 });
 
-Deno.test("markRecoveryAttempted handles throwing storage gracefully", () => {
+test("markRecoveryAttempted handles throwing storage gracefully", () => {
   const broken = {
     setItem: () => {
       throw new Error("storage disabled");
     },
-  } as unknown as Storage;
+  };
   // Should not throw.
   markRecoveryAttempted(broken);
 });
 
-Deno.test("clearAllCaches deletes every cache key", async () => {
+test("clearAllCaches deletes every cache key", async () => {
   const caches = fakeCaches(["v1-static", "v1-runtime", "snapshots"]);
-  // deno-lint-ignore no-explicit-any
-  const deleted = await clearAllCaches(caches as any);
+  const deleted = await clearAllCaches(caches);
   assertEquals(deleted.length, 3);
   assert(deleted.includes("v1-static"));
   assert(deleted.includes("v1-runtime"));
@@ -128,12 +113,12 @@ Deno.test("clearAllCaches deletes every cache key", async () => {
   assertEquals(caches.deletedKeys.length, 3);
 });
 
-Deno.test("clearAllCaches with no caches API returns empty list", async () => {
+test("clearAllCaches with no caches API returns empty list", async () => {
   const deleted = await clearAllCaches(null);
   assertEquals(deleted.length, 0);
 });
 
-Deno.test("unregisterAllServiceWorkers unregisters every registration", async () => {
+test("unregisterAllServiceWorkers unregisters every registration", async () => {
   const r1 = fakeRegistration();
   const r2 = fakeRegistration();
   const container = fakeSwContainer([r1, r2]);
@@ -143,12 +128,12 @@ Deno.test("unregisterAllServiceWorkers unregisters every registration", async ()
   assert(r2.unregistered);
 });
 
-Deno.test("unregisterAllServiceWorkers handles missing container", async () => {
+test("unregisterAllServiceWorkers handles missing container", async () => {
   const count = await unregisterAllServiceWorkers(null);
   assertEquals(count, 0);
 });
 
-Deno.test("recoverFromFailedAppLoad clears caches, unregisters SW, reloads", async () => {
+test("recoverFromFailedAppLoad clears caches, unregisters SW, reloads", async () => {
   const storage = fakeStorage();
   const caches = fakeCaches(["v1-static", "snapshots"]);
   const reg = fakeRegistration();
@@ -157,8 +142,7 @@ Deno.test("recoverFromFailedAppLoad clears caches, unregisters SW, reloads", asy
 
   const result = await recoverFromFailedAppLoad({
     storage,
-    // deno-lint-ignore no-explicit-any
-    cachesApi: caches as any,
+    cachesApi: caches,
     swContainer,
     reload: () => {
       reloaded = true;
@@ -174,7 +158,7 @@ Deno.test("recoverFromFailedAppLoad clears caches, unregisters SW, reloads", asy
   assertEquals(shouldAttemptRecovery(storage), false);
 });
 
-Deno.test("recoverFromFailedAppLoad refuses second attempt", async () => {
+test("recoverFromFailedAppLoad refuses second attempt", async () => {
   const storage = fakeStorage();
   markRecoveryAttempted(storage);
   const caches = fakeCaches(["v1-static"]);
@@ -184,8 +168,7 @@ Deno.test("recoverFromFailedAppLoad refuses second attempt", async () => {
 
   const result = await recoverFromFailedAppLoad({
     storage,
-    // deno-lint-ignore no-explicit-any
-    cachesApi: caches as any,
+    cachesApi: caches,
     swContainer,
     reload: () => {
       reloaded = true;
@@ -199,15 +182,14 @@ Deno.test("recoverFromFailedAppLoad refuses second attempt", async () => {
   assertEquals(reloaded, false);
 });
 
-Deno.test("recoverFromFailedAppLoad with no storage still refuses (cannot guard against loop)", async () => {
+test("recoverFromFailedAppLoad with no storage still refuses (cannot guard against loop)", async () => {
   const caches = fakeCaches(["v1-static"]);
   const swContainer = fakeSwContainer([fakeRegistration()]);
   let reloaded = false;
 
   const result = await recoverFromFailedAppLoad({
     storage: null,
-    // deno-lint-ignore no-explicit-any
-    cachesApi: caches as any,
+    cachesApi: caches,
     swContainer,
     reload: () => {
       reloaded = true;

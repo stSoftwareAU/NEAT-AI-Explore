@@ -1,6 +1,7 @@
-import { assert } from "./test_helpers.ts";
-import { loadDocument } from "./dom_helpers.ts";
-import { parseStaticFiles } from "./pwa_sw_harness.ts";
+import { test } from "./harness.js";
+import { assert } from "./test_helpers.js";
+import { loadDocument, loadText } from "./dom_helpers.js";
+import { parseStaticFiles } from "./pwa_sw_harness.js";
 
 /**
  * Issue #126: Verify that every shared JS module imported by app.js and
@@ -11,16 +12,9 @@ import { parseStaticFiles } from "./pwa_sw_harness.ts";
  * doesn't export a newly-added constant).
  */
 
-function repoPath(...parts: string[]): string {
-  const url = new URL(import.meta.url);
-  const here = url.pathname;
-  const root = here.replace(/\/tests\/sw_static_files_test\.ts$/, "");
-  return [root, ...parts].join("/");
-}
-
 /** Extract relative import paths from an ES module source file. */
-function extractRelativeImports(source: string): string[] {
-  const imports: string[] = [];
+function extractRelativeImports(source) {
+  const imports = [];
   const re = /\bfrom\s+["'](\.[^"']+)["']/g;
   let m;
   while ((m = re.exec(source)) !== null) {
@@ -29,12 +23,12 @@ function extractRelativeImports(source: string): string[] {
   return imports;
 }
 
-// parseStaticFiles lives in ./pwa_sw_harness.ts so both this suite and
-// pwa_test.ts share one structural parser (Issue #330).
+// parseStaticFiles lives in ./pwa_sw_harness.js so both this suite and
+// pwa_test.js share one structural parser (Issue #330).
 
-Deno.test("SW STATIC_FILES includes all shared modules imported by app.js", async () => {
-  const appSource = await Deno.readTextFile(repoPath("docs", "app.js"));
-  const swSource = await Deno.readTextFile(repoPath("docs", "sw.js"));
+test("SW STATIC_FILES includes all shared modules imported by app.js", async () => {
+  const appSource = await loadText("/docs/app.js");
+  const swSource = await loadText("/docs/sw.js");
 
   const appImports = extractRelativeImports(appSource);
   const staticFiles = parseStaticFiles(swSource);
@@ -44,7 +38,7 @@ Deno.test("SW STATIC_FILES includes all shared modules imported by app.js", asyn
   // ones most commonly missed.
   const sharedImports = appImports.filter((p) => p.startsWith("./shared/"));
 
-  const missing: string[] = [];
+  const missing = [];
   for (const imp of sharedImports) {
     if (!staticFiles.includes(imp)) {
       missing.push(imp);
@@ -59,11 +53,11 @@ Deno.test("SW STATIC_FILES includes all shared modules imported by app.js", asyn
   );
 });
 
-Deno.test("SW STATIC_FILES includes all shared modules imported by graph.js", async () => {
-  const graphSource = await Deno.readTextFile(
-    repoPath("docs", "graph", "graph.js"),
+test("SW STATIC_FILES includes all shared modules imported by graph.js", async () => {
+  const graphSource = await loadText(
+    "/docs/graph/graph.js",
   );
-  const swSource = await Deno.readTextFile(repoPath("docs", "sw.js"));
+  const swSource = await loadText("/docs/sw.js");
 
   const graphImports = extractRelativeImports(graphSource);
   const staticFiles = parseStaticFiles(swSource);
@@ -74,7 +68,7 @@ Deno.test("SW STATIC_FILES includes all shared modules imported by graph.js", as
     .filter((p) => p.startsWith("../shared/"))
     .map((p) => p.replace("../shared/", "./shared/"));
 
-  const missing: string[] = [];
+  const missing = [];
   for (const imp of sharedImports) {
     if (!staticFiles.includes(imp)) {
       missing.push(imp);
@@ -102,12 +96,12 @@ Deno.test("SW STATIC_FILES includes all shared modules imported by graph.js", as
 // elsewhere:
 //   - The recovery path (clear caches, unregister the SW, reload, and the
 //     loop guard) is exercised end-to-end against the real helper in
-//     tests/pwa_recovery_test.ts.
+//     tests/browser/pwa_recovery_test.js.
 //   - Offline reachability of the recovery helper is asserted structurally by
 //     the "SW STATIC_FILES caches pwa_recovery.js" case below.
 
-Deno.test("SW STATIC_FILES caches pwa_recovery.js (Issue #194)", async () => {
-  const swSource = await Deno.readTextFile(repoPath("docs", "sw.js"));
+test("SW STATIC_FILES caches pwa_recovery.js (Issue #194)", async () => {
+  const swSource = await loadText("/docs/sw.js");
   const staticFiles = parseStaticFiles(swSource);
   assert(
     staticFiles.includes("./shared/pwa_recovery.js"),
@@ -123,14 +117,14 @@ Deno.test("SW STATIC_FILES caches pwa_recovery.js (Issue #194)", async () => {
 // and whitespace changes while still catching a genuinely empty status.
 for (
   const page of [
-    { label: "index.html", parts: ["docs", "index.html"] },
-    { label: "graph/index.html", parts: ["docs", "graph", "index.html"] },
+    { label: "index.html", path: "/docs/index.html" },
+    { label: "graph/index.html", path: "/docs/graph/index.html" },
   ]
 ) {
-  Deno.test(
+  test(
     `${page.label} renders a visible loading status before JS runs (Issue #126)`,
     async () => {
-      const doc = await loadDocument(repoPath(...page.parts));
+      const doc = await loadDocument(page.path);
       const status = doc.getElementById("status");
       assert(
         status,

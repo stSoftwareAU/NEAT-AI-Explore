@@ -4,7 +4,7 @@
  * `docs/compare/` shipped as a public entry point — linked from the Trace
  * explorer, precached by the service worker — while the README never told a
  * reader it existed. This gate discovers the entry pages from the filesystem
- * (the same way `tests/entry_page_pwa_wiring_test.ts` does), so a page added
+ * (the same way `tests/entry_page_pwa_wiring_test.py` does), so a page added
  * in future without a README section fails here rather than silently becoming
  * an undocumented public surface.
  *

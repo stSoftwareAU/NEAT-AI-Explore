@@ -2,7 +2,7 @@
  * Tests for Issue #419: the hand-authored evidence page served on GitHub Pages
  * must declare a complete document head.
  *
- * Unlike the three app-shell pages (covered by `csp_meta_test.ts` and
+ * Unlike the three app-shell pages (covered by `csp_meta_test.js` and
  * `pa11yci.json`), `docs/evidence/loading-fix-evidence.html` is not exercised
  * by CI's accessibility run. These tests pin the baseline head metadata so the
  * page cannot silently regress:

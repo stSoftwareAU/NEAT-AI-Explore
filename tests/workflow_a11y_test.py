@@ -78,7 +78,7 @@ class WhenToScan(ScriptTest):
             [
                 "helpers/server.sh",
                 "scripts/verify_csp.ts",
-                "tests/pwa_test.ts",
+                "tests/browser/pwa_test.js",
                 "README.md",
                 "notdocs/index.html",
                 "pa11yci.json.bak",

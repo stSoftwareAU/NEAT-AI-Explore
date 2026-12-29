@@ -151,12 +151,14 @@ be registered in three places or it deploys broken (#549):
 3. The `files` list in `scripts/inject_build_id.py` — otherwise the literal
    `__BUILD_ID__` placeholder ships to production.
 
-`tests/entry_page_pwa_wiring_test.ts` discovers the entry pages from the
-filesystem and fails `./quality.sh` (and CI) when any of the three is missing.
+`tests/entry_page_pwa_wiring_test.py` discovers the entry pages from the
+filesystem and fails `./quality.sh` (and CI) when the last two are missing. It
+also asks for the page's name in `tests/browser/entry_pages.json`, which is what
+`tests/browser/entry_page_pwa_wiring_test.js` checks the routing with.
 
 ```mermaid
 flowchart LR
-    new["docs/&lt;page&gt;/index.html"] --> gate{{"entry_page_pwa_wiring_test.ts"}}
+    new["docs/&lt;page&gt;/index.html"] --> gate{{"entry_page_pwa_wiring_test<br/>(.py and .js)"}}
     gate --> nav["sw.js ENTRY_PAGE_DIRS<br/>(navigation routing)"]
     gate --> pre["sw.js STATIC_FILES<br/>(precache)"]
     gate --> bid["inject_build_id.py<br/>(__BUILD_ID__)"]
