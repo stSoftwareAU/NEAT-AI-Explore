@@ -41,8 +41,7 @@ above), not on the internal `keydown` listener count.
 ## Test Plan
 
 - Rewrote
-  `tests/topo_modal_test.ts::"createTopoModalController: focus trap is
-  engaged on open, released on close"`
+  `tests/topo_modal_test.ts::"createTopoModalController: focus trap is engaged on open, released on close"`
   to inject a stub `installFocusTrap` with a cleanup spy and assert
   `installs == 1` after `open()` and `cleanups == 1` after `close()`.
 - No tests were deleted; the test count for the file is unchanged (9 tests).

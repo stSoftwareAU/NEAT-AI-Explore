@@ -168,18 +168,18 @@ export function buildObservationContributionsRow(row, lookups = {}) {
 
   return `
       <div class="impactBreakdownRow observationContributionsRow${topClass}" data-uuid="${
-    escapeHtml(uuid)
-  }"${topAttr}>
+        escapeHtml(uuid)
+      }"${topAttr}>
         <div class="observationContributionsLabelWrap">
           <div class="impactBreakdownOut" title="${escapeHtml(hoverTitle)}">${
-    escapeHtml(label)
-  }</div>
+            escapeHtml(label)
+          }</div>
           ${subtitle}
         </div>
         <div class="impactBreakdownStats">
           <span class="stat" title="Effective share after downstream gating (normalised across shown inputs)">${
-    escapeHtml(pct)
-  }</span>
+            escapeHtml(pct)
+          }</span>
           ${preGateBadge}
         </div>
       </div>
@@ -315,8 +315,8 @@ export function buildObservationContributionsHtml(params) {
 
   return `
     <details class="observationContributionsDetails" data-uuid="${
-    escapeHtml(uuid)
-  }"${openAttr}>
+      escapeHtml(uuid)
+    }"${openAttr}>
       <summary class="impactBreakdownHeader observationContributionsSummary">
         <span class="impactBreakdownTitle">${escapeHtml(summaryLabel)}</span>
         ${stepperHtml}

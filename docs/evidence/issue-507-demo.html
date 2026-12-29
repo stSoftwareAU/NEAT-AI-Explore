@@ -22,9 +22,12 @@
     </style>
   </head>
   <body>
-    <h1>Issues tab — hidden neuron with an all-null <code>value</code> series</h1>
+    <h1>
+      Issues tab — hidden neuron with an all-null <code>value</code> series
+    </h1>
     <p class="note">
-      Rendered from the real <code>computeNonFiniteIssues</code> output. The null
+      Rendered from the real <code>computeNonFiniteIssues</code> output. The
+      null
       <code>value</code> entries (error walk did not traverse) are now reported
       as a plain fact, not as NaN/Infinity.
     </p>
@@ -92,8 +95,8 @@
       <div class="issueRow">
         <div class="issueRowTitle">Values not recorded</div>
         <div class="synapseStats">${
-      dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
-    }<span class="stat">error walk did not traverse</span></div>
+          dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
+        }<span class="stat">error walk did not traverse</span></div>
       </div>
     `);
     pieces.push(`</div>`);

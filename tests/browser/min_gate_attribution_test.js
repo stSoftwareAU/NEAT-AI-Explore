@@ -62,13 +62,16 @@ function makeSnapshot(
 // ---------------------------------------------------------------------------
 
 test("loadConsumerContract reads an embedded creature.consumerContract", () => {
-  const snap = makeSnapshot({ "input-a": [1, 2, 3], "input-b": [4, 5, 6] }, {
-    gates: [{
-      kind: "min",
-      inputs: ["input-a", "input-b"],
-      regimeQuantile: "p05",
-    }],
-  });
+  const snap = makeSnapshot(
+    { "input-a": [1, 2, 3], "input-b": [4, 5, 6] },
+    {
+      gates: [{
+        kind: "min",
+        inputs: ["input-a", "input-b"],
+        regimeQuantile: "p05",
+      }],
+    },
+  );
   const contract = loadConsumerContract(snap);
   assert(contract !== null, "expected an embedded contract to load");
   assertEquals(contract.gates.length, 1);

@@ -44,8 +44,7 @@ Added `tests/workflow_gitleaks_node24_test.ts` (mirrors the established
 
 - `at least one workflow uses gitleaks/gitleaks-action (#298)` — guards against
   the reference disappearing.
-- `no workflow pins the deprecated Node 20 gitleaks/gitleaks-action build
-  (#298)`
+- `no workflow pins the deprecated Node 20 gitleaks/gitleaks-action build (#298)`
   — fails on the old v2.3.9 SHA. Confirmed it failed against the unfixed
   workflow and passes after the bump.
 - `every gitleaks/gitleaks-action reference pins the Node 24 build (#298)` —

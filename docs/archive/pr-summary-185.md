@@ -26,8 +26,7 @@ Concretely:
 
 This is a backend / pure-module change with no UI surface. Verified via the test
 suite (see Test Plan). Behaviour for non-output callers is explicitly pinned by
-`observation contributions: default behaviour is
-unchanged for non-output callers`.
+`observation contributions: default behaviour is unchanged for non-output callers`.
 
 ```mermaid
 flowchart LR

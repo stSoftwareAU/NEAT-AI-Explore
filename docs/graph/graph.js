@@ -3742,9 +3742,8 @@ async function loadSnapshot(source, label) {
     renderer.setFocus(focusIdx);
     setFocusBadge(focusUuid);
 
-    const neuronCount = (graph.creature.neurons ?? []).filter((n) =>
-      n.type !== "input"
-    ).length;
+    const neuronCount =
+      (graph.creature.neurons ?? []).filter((n) => n.type !== "input").length;
     const inputCount = graph.creature.input ?? 0;
     setStatus(
       `Observations: ${formatInteger(inputCount)}, Neurons: ${

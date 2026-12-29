@@ -33,8 +33,7 @@ This PR closes that path:
   _before age-checking a single package_ — the scheduled gate has never actually
   verified anything (it failed closed, so the weekly bump simply never ran).
   Reproduced locally:
-  `deno run --allow-read scripts/jsr_quarantine_check.ts
-  deno.json` →
+  `deno run --allow-read scripts/jsr_quarantine_check.ts deno.json` →
   `Requires env access to "VIBE_BUMP_QUARANTINE_HOURS"`, exit 2.
 
 Closes #616.
@@ -65,8 +64,7 @@ are cached across versions of the same package); the whole run completes in
 seconds.
 
 Full gate: `./quality.sh < /dev/null` → **1189 passed, 0 failed**,
-`deno fmt
---check`, `deno lint`, `deno check`, bash syntax and ShellCheck all
+`deno fmt --check`, `deno lint`, `deno check`, bash syntax and ShellCheck all
 clean. `actionlint .github/workflows/dependency-quarantine.yml` exits 0.
 
 Where the check now sits:

@@ -22,8 +22,7 @@ Closes #355.
 
 This is a CI/workflow change with no web interface to screenshot. Evidence is
 the new test suite plus a local `deno audit` run
-(`No known vulnerabilities
-found`, exit 0) and `actionlint` passing on the new
+(`No known vulnerabilities found`, exit 0) and `actionlint` passing on the new
 workflow.
 
 Where the new scanner sits relative to the existing PR-time gate:

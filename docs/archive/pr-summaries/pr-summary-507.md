@@ -64,8 +64,7 @@ green — 824 tests):
   (updated from the prior test that asserted `null` was non-finite — the old
   assertion encoded the bug) — a string stays non-finite, a `null` becomes
   not-recorded.
-- `computeNonFiniteIssues reports null value entries as not recorded, not
-  non-finite`
+- `computeNonFiniteIssues reports null value entries as not recorded, not non-finite`
   — `total === 0`, `notRecordedTotal === 1`, `value.n === 3`.
 - `computeNonFiniteIssues separates non-finite numbers from not-recorded nulls`
   — mixed NaN/Infinity + nulls counted into the correct buckets.

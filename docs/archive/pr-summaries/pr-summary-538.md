@@ -71,15 +71,13 @@ New tests in `tests/sankey_view_test.ts` (DOM-free helper):
 
 - `the folded 'other' node carries its folded members for inspection` — one
   entry per folded node, `foldedNodes.length === otherCount`.
-- `rankFoldedTail ranks folded members weakest-first with their share of the
-  Score`
+- `rankFoldedTail ranks folded members weakest-first with their share of the Score`
   — ascending order, entry count equals `otherCount` (folded members cannot be
   silently lost), and the shares sum back to the band's throughput.
 - `zero-flow folded members are identifiable as dead, not merely minor` — the
   six zero-weight families are flagged `isDead`, rank first, and every live
   member keeps a positive share.
-- `rankFoldedTail is deterministic and fails loudly on a node that is not a
-  fold`.
+- `rankFoldedTail is deterministic and fails loudly on a node that is not a fold`.
 - `pageFoldedTail pages a large fold so the list never renders it all at once` —
   a 2,128-member fold pages at 50, first/last page flags, offset clamping.
 

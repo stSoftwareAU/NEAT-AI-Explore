@@ -42,8 +42,7 @@ Playwright MCP was not available in this environment, so visual capture was not
 possible. Instead the fix was verified **end-to-end** by driving the real
 `computeTopContributingInputs` walk (the exact module the panel uses) against a
 minimal snapshot reproducing the issue —
-`output-0 = MINIMUM(priceRecommend,
-volumeRecommend)`, where `price` binds the
+`output-0 = MINIMUM(priceRecommend, volumeRecommend)`, where `price` binds the
 min on 9 of 10 observations and the larger-magnitude `volume` binds it on 1:
 
 | Operand         | Before (additive) | After (win fraction) |

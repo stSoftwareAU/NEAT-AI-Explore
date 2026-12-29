@@ -83,12 +83,10 @@ Reproduce: `deno run -A scripts/verify_csp.ts`.
   meta-delivered policy.
 - `tests/pwa_test.ts::docs PWA files exist` extended to require the three new
   boot scripts.
-- `tests/pwa_test.ts::sw.js STATIC_FILES precaches the per-page boot.js
-  scripts (#218)`
+- `tests/pwa_test.ts::sw.js STATIC_FILES precaches the per-page boot.js scripts (#218)`
   ensures the SW continues to precache the boot scripts so the PWA boots
   offline.
-- `tests/pwa_test.ts::inject_build_id.ts substitutes __BUILD_ID__ in every
-  entry HTML and boot.js (#218)`
+- `tests/pwa_test.ts::inject_build_id.ts substitutes __BUILD_ID__ in every entry HTML and boot.js (#218)`
   guards the cache-busting story for the newly-extracted files.
 - `tests/sw_static_files_test.ts` two tests previously checked inline-script
   behaviour in `docs/index.html`; updated to check the new boot scripts instead.

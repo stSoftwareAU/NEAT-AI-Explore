@@ -45,6 +45,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **dprint checks the formatting of everything but TypeScript (#730).**
+  `quality/format.sh` formats JavaScript, JSON, Markdown, CSS, HTML and YAML,
+  and its `--check` step replaces most of `deno fmt --check`. dprint and its
+  plugins are pinned in `quality/tools.json`. The files are reformatted once:
+  layout only.
 - **The entry page and service worker tests run in a real browser (#720).** The
   8 files are plain JavaScript under `tests/browser/` now, no longer TypeScript
   in Deno. The cases that list folders or run the build ID script are in
@@ -189,8 +194,7 @@ themselves; minor and major bumps are made manually when warranted.
   `update-version`, `a11y`, `gitleaks`, `markdownlint`, `dependency-review`,
   `semgrep`, `shellcheck` and `Quality Gate`. Both mirrors are now exported from
   live (new `milestone.json`), and `ruleset-drift.yml` /
-  `deno task
-  rulesets:check` fails on any future drift. A test also requires
+  `deno task rulesets:check` fails on any future drift. A test also requires
   every required context to be an unfiltered `pull_request` job (#658).
 - The `actions/checkout` + `denoland/setup-deno` preamble, copy-pasted across
   six workflows, can no longer drift apart unnoticed (#623). The pair itself

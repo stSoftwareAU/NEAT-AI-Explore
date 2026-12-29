@@ -45,8 +45,7 @@ flowchart LR
 ## Test Plan
 
 - Rewrote `NEAR_ZERO_THRESHOLD is 1e-6` →
-  `NEAR_ZERO_THRESHOLD counts tiny
-  derivatives as near-zero` in
+  `NEAR_ZERO_THRESHOLD counts tiny derivatives as near-zero` in
   `tests/impact_diagnostics_constants_test.ts`, asserting `fracNearZero`
   classification via `computeSquashDerivativeStats`.
 - Deleted `EXP_CLAMP_MAX is 50` and `GAUSSIAN_CLAMP_MAX is 100`; their

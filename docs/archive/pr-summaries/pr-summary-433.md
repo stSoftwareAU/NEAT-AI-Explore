@@ -47,8 +47,7 @@ OK.
 ## Test Plan
 
 - Removed the now-obsolete
-  `tests/pwa_recovery_test.ts::"clearRecoveryFlag
-  removes the flag"` test and
+  `tests/pwa_recovery_test.ts::"clearRecoveryFlag removes the flag"` test and
   the `clearRecoveryFlag` import (business-logic change: the export it exercised
   no longer exists).
 - Retained all other `pwa_recovery_test.ts` cases, which continue to verify the

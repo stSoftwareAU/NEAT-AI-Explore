@@ -37,9 +37,8 @@ flowchart LR
 - Added `tests/pr_summary_archive_test.ts` with two tests:
   - `docs/ root contains no pr-summary-*.md files` — fails if any
     `pr-summary-NNN.md` is committed to `docs/` root.
-  - `docs/archive/ contains pr-summary entries (convention is
-    established)`
-    — guards against the archive itself being emptied.
+  - `docs/archive/ contains pr-summary entries (convention is established)` —
+    guards against the archive itself being emptied.
 - Verified TDD: ran the new test on `Develop`'s state before the move and
   confirmed it failed listing all 23 offending files, then re-ran after `git mv`
   and confirmed it passes.

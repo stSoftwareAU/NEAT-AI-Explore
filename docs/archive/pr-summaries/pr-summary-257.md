@@ -56,8 +56,7 @@ ok | 730 passed | 0 failed (3s)
 ## Test Plan
 
 - Added
-  `tests/workflow_job_timeout_test.ts::every workflow job declares
-  timeout-minutes (#257)`
+  `tests/workflow_job_timeout_test.ts::every workflow job declares timeout-minutes (#257)`
   — walks every `.yml`/`.yaml` file in `.github/workflows/`, parses each as
   YAML, and asserts every job has a positive-integer `timeout-minutes` no
   greater than 60 minutes. Fails against the pre-fix workflow set; passes after.

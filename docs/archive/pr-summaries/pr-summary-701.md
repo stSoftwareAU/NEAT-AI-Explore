@@ -61,13 +61,11 @@ Closes #701
 ## Evidence
 
 - Tooling removal only; no visual surface changed. No new screenshot is needed.
-- `git diff --exit-code origin/Develop -- .github/workflows docs/evidence
-  docs/screenshots deno.json deno.lock quality.sh`
+- `git diff --exit-code origin/Develop -- .github/workflows docs/evidence docs/screenshots deno.json deno.lock quality.sh`
   passed. Existing evidence, workflow definitions, dependencies and quality
   entry point are unchanged.
 - Workflow execution audit:
-  `git grep -n -E 'deno (run|task)|quality.sh|scripts/'
-  -- .github/workflows`,
+  `git grep -n -E 'deno (run|task)|quality.sh|scripts/' -- .github/workflows`,
   followed by reading `deno.json` and `quality.sh`. Workflows run
   `inject_build_id.ts`, `generate_sbom.ts`, `jsr_quarantine_check.ts` and
   `check_version_no_downgrade.ts`; the local gate also runs `check-deno-pin.sh`.
@@ -164,8 +162,7 @@ that nothing runs, with the helpers and tests that only they use.”
   failed**, including the surviving product and workflow regression tests. Bash
   syntax, ShellCheck, Deno pin, format, lint and type checks passed. The gate's
   optional Deno upgrade failed with
-  `client error (Connect):
-  unsuccessful tunnel`; its documented best-effort
+  `client error (Connect): unsuccessful tunnel`; its documented best-effort
   branch continued on Deno 2.9.9. No required stage was skipped.
 - Repeated the documentation search for removed script stems and the server
   helper after deletion. Hits are historical records, this retirement record and

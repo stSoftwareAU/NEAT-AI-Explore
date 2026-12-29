@@ -504,12 +504,15 @@ test("describeSubgraphPath renders the observation summary, share and hops", () 
 });
 
 test("describeSubgraphPath degrades to the uuid when no summary is known", () => {
-  const text = describeSubgraphPath({
-    inputUuid: "input-9",
-    score: 0.25,
-    path: ["input-9", "output-0"],
-    hops: 1,
-  }, {});
+  const text = describeSubgraphPath(
+    {
+      inputUuid: "input-9",
+      score: 0.25,
+      path: ["input-9", "output-0"],
+      hops: 1,
+    },
+    {},
+  );
   assert(text.includes("input-9"), "should still name the observation");
   assert(text.includes("25.0%"), "should still report the share");
 });

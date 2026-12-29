@@ -34,8 +34,7 @@ the ruleset mirrors disagree. Closes #674.
 
 - Live state observed this run:
   `gh api repos/stSoftwareAU/NEAT-AI-Explore/rulesets/11243690` lists
-  `update-version, a11y, gitleaks, markdownlint, dependency-review, semgrep,
-  shellcheck, Quality Gate, dependency-quarantine`;
+  `update-version, a11y, gitleaks, markdownlint, dependency-review, semgrep, shellcheck, Quality Gate, dependency-quarantine`;
   ruleset 21880683 lists the same set without `update-version`.
   `gh issue view 661` shows it is `CLOSED`.
 

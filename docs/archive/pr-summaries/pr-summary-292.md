@@ -26,9 +26,8 @@ group (#258).
 Backend/CI change — no web interface to screenshot. Verified by:
 
 - The new workflow passes actionlint locally
-  (`actionlint -color
-  .github/workflows/actionlint.yml` → no findings — it
-  lints itself cleanly).
+  (`actionlint -color .github/workflows/actionlint.yml` → no findings — it lints
+  itself cleanly).
 - New tests pass and all existing workflow-policy tests stay green.
 - Full quality gate passes: **713 passed | 0 failed**.
 

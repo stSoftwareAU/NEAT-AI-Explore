@@ -910,9 +910,8 @@ async function loadSnapshot(source, label) {
     const creature = normaliseCreature(obj);
     clearTopInputCache();
 
-    const neuronCount = (creature.neurons ?? []).filter((n) =>
-      n.type !== "input"
-    ).length;
+    const neuronCount =
+      (creature.neurons ?? []).filter((n) => n.type !== "input").length;
     const inputCount = creature.input ?? 0;
 
     const baseStatus = `Observations: ${formatInteger(inputCount)}, Neurons: ${
@@ -1167,29 +1166,31 @@ function renderObsModal() {
   const summary = `
     <div class="obsSummary">
       <span class="stat" title="Total observations (inputs)">inputs: ${
-    escapeHtml(String(total))
-  }</span>
+        escapeHtml(String(total))
+      }</span>
       <span class="stat" title="Inputs that cannot reach any output via synapses">unused: ${
-    escapeHtml(String(unused))
-  }</span>
+        escapeHtml(String(unused))
+      }</span>
       <span class="stat" title="Inputs with near-zero variance across samples">near-constant: ${
-    escapeHtml(String(constant))
-  }</span>
+        escapeHtml(String(constant))
+      }</span>
       <span class="stat" title="After search/filters">shown: ${
-    escapeHtml(String(filtered.length))
-  }</span>
+        escapeHtml(String(filtered.length))
+      }</span>
     </div>
     ${
-    topGroups.length
-      ? `<div class="obsSummary">${
-        topGroups.map(([g, d]) =>
-          `<span class="stat" title="Group: total (unused)">${escapeHtml(g)}: ${
-            escapeHtml(String(d.total))
-          } (${escapeHtml(String(d.unused))})</span>`
-        ).join("")
-      }</div>`
-      : ""
-  }
+      topGroups.length
+        ? `<div class="obsSummary">${
+          topGroups.map(([g, d]) =>
+            `<span class="stat" title="Group: total (unused)">${
+              escapeHtml(g)
+            }: ${escapeHtml(String(d.total))} (${
+              escapeHtml(String(d.unused))
+            })</span>`
+          ).join("")
+        }</div>`
+        : ""
+    }
   `;
 
   const controls = `
@@ -1197,33 +1198,33 @@ function renderObsModal() {
       <label class="filterItem">
         <span>Search</span>
         <input id="obsSearch" class="input inputSmall" placeholder="uuid / label" value="${
-    escapeHtml(obsFilter.search)
-  }" />
+          escapeHtml(obsFilter.search)
+        }" />
       </label>
       <label class="filterItem">
         <span>Sort</span>
         <select id="obsSort" class="select selectSmall">
           <option value="proxyDesc"${
-    obsFilter.sort === "proxyDesc" ? " selected" : ""
-  }>Proxy influence ↓</option>
+            obsFilter.sort === "proxyDesc" ? " selected" : ""
+          }>Proxy influence ↓</option>
           <option value="unusedFirst"${
-    obsFilter.sort === "unusedFirst" ? " selected" : ""
-  }>Unused first</option>
+            obsFilter.sort === "unusedFirst" ? " selected" : ""
+          }>Unused first</option>
           <option value="uuid"${
-    obsFilter.sort === "uuid" ? " selected" : ""
-  }>UUID</option>
+            obsFilter.sort === "uuid" ? " selected" : ""
+          }>UUID</option>
         </select>
       </label>
       <label class="filterItem filterCheckbox">
         <input id="obsUnusedOnly" type="checkbox"${
-    obsFilter.showUnusedOnly ? " checked" : ""
-  } />
+          obsFilter.showUnusedOnly ? " checked" : ""
+        } />
         <span>Unused only</span>
       </label>
       <label class="filterItem filterCheckbox">
         <input id="obsConstantOnly" type="checkbox"${
-    obsFilter.showConstantOnly ? " checked" : ""
-  } />
+          obsFilter.showConstantOnly ? " checked" : ""
+        } />
         <span>Near-constant only</span>
       </label>
     </div>
@@ -1285,8 +1286,8 @@ function renderObsModal() {
 
     return `
       <div class="obsRow" data-obs-uuid="${escapeHtml(r.uuid)}" title="${
-      escapeHtml(rowTitle)
-    }">
+        escapeHtml(rowTitle)
+      }">
         <div class="obsRowTitle">${alias}${uuid}</div>
         <div class="synapseStats">${chips.join("")}</div>
         ${desc}
@@ -2313,22 +2314,22 @@ function renderImpactDiagnosticsPanel(uuid, neuronType) {
     return `
       <div class="impactBreakdownRow">
         <div class="impactBreakdownOut" title="${
-      escapeHtml(fullNeuronName(t.toUuid))
-    }">${escapeHtml(toLabel)}</div>
+          escapeHtml(fullNeuronName(t.toUuid))
+        }">${escapeHtml(toLabel)}</div>
         <div class="impactBreakdownStats">
           <span class="stat" title="Downstream squash">${
-      escapeHtml(warn)
-    }</span>
+            escapeHtml(warn)
+          }</span>
           <span class="stat" title="Weight">w: ${escapeHtml(w)}</span>
           <span class="stat" title="mean |d(squash)| at downstream node">${
-      escapeHtml("d: " + d)
-    }</span>
+            escapeHtml("d: " + d)
+          }</span>
           <span class="stat" title="Downstream sensitivity">${
-      escapeHtml("sens: " + sens)
-    }</span>
+            escapeHtml("sens: " + sens)
+          }</span>
           <span class="stat" title="term = sens × |w| × d">${
-      escapeHtml("term: " + term)
-    }</span>
+            escapeHtml("term: " + term)
+          }</span>
         </div>
       </div>
     `;
@@ -2409,18 +2410,18 @@ function renderImpactBreakdown(uuid, neuronImpact) {
     return `
       <div class="impactBreakdownRow">
         <div class="impactBreakdownOut" title="${
-      escapeHtml(fullNeuronName(r.fromUuid))
-    }">${escapeHtml(fromLabel)}</div>
+          escapeHtml(fullNeuronName(r.fromUuid))
+        }">${escapeHtml(fromLabel)}</div>
         <div class="impactBreakdownStats">
           <span class="stat" title="Allocated impact from this inbound synapse">${
-      escapeHtml(alloc)
-    }</span>
+            escapeHtml(alloc)
+          }</span>
           <span class="stat" title="Share of this neuron's impact">${
-      escapeHtml(sharePct)
-    }</span>
+            escapeHtml(sharePct)
+          }</span>
           <span class="stat" title="Mean contribution (activation × weight)">${
-      escapeHtml("c: " + mc)
-    }</span>
+            escapeHtml("c: " + mc)
+          }</span>
         </div>
       </div>
     `;
@@ -2515,28 +2516,30 @@ function renderInboundModalPage() {
       <details class="pathItem">
         <summary>
           <span class="pathSummaryPath">${
-      escapeHtml(`${truncateUuid(r.fromUuid)} → ${truncateUuid(r.toUuid)}`)
-    }</span>
+            escapeHtml(
+              `${truncateUuid(r.fromUuid)} → ${truncateUuid(r.toUuid)}`,
+            )
+          }</span>
           <span class="pathSummaryScore">${
-      escapeHtml(formatSig(alloc ?? 0, 6))
-    }</span>
+            escapeHtml(formatSig(alloc ?? 0, 6))
+          }</span>
         </summary>
         <div class="pathDetails">
           <div>Weight: <span class="pathEquation">${
-      escapeHtml(formatSig(r.weight, 6))
-    }</span></div>
+            escapeHtml(formatSig(r.weight, 6))
+          }</span></div>
           <div>Mean contribution: <span class="pathEquation">${
-      escapeHtml(mc != null ? formatSig(mc, 6) : "N/A")
-    }</span></div>
+            escapeHtml(mc != null ? formatSig(mc, 6) : "N/A")
+          }</span></div>
           <div>Score: <span class="pathEquation">${
-      escapeHtml(formatSig(score, 6))
-    }</span></div>
+            escapeHtml(formatSig(score, 6))
+          }</span></div>
           <div>Share: <span class="pathEquation">${
-      escapeHtml(formatSig(share, 6))
-    } (=${escapeHtml(formatSig(share * 100, 4))}%)</span></div>
+            escapeHtml(formatSig(share, 6))
+          } (=${escapeHtml(formatSig(share * 100, 4))}%)</span></div>
           <div>Allocated impact: <span class="pathEquation">${
-      escapeHtml(eq)
-    }</span></div>
+            escapeHtml(eq)
+          }</span></div>
         </div>
       </details>
     `;
@@ -2597,10 +2600,10 @@ function renderSynapseList(toUuid, { animate = false } = {}) {
     el.synapseListContainer.innerHTML = `
       <div class="emptyState">
         ${
-      toUuid.startsWith("input-")
-        ? "This is an observation (no inbound synapses)"
-        : "No inbound synapses found"
-    }
+          toUuid.startsWith("input-")
+            ? "This is an observation (no inbound synapses)"
+            : "No inbound synapses found"
+        }
       </div>
     `;
     return;
@@ -2730,20 +2733,20 @@ function renderSynapseList(toUuid, { animate = false } = {}) {
     "Synapse weight colour scale: red for negative, blue for positive, grey near zero (signed weight).";
   legend.innerHTML = `<div class="legendItems">
       <span><span class="legendSwatch" style="background:${
-    synapseWeightColourCss(-maxAbsWeight, maxAbsWeight)
-  }"></span>Strong −</span>
+        synapseWeightColourCss(-maxAbsWeight, maxAbsWeight)
+      }"></span>Strong −</span>
       <span><span class="legendSwatch" style="background:${
-    synapseWeightColourCss(-maxAbsWeight * 0.3, maxAbsWeight)
-  }"></span>Weak −</span>
+        synapseWeightColourCss(-maxAbsWeight * 0.3, maxAbsWeight)
+      }"></span>Weak −</span>
       <span><span class="legendSwatch" style="background:${
-    synapseWeightColourCss(0, maxAbsWeight)
-  }"></span>≈ 0</span>
+        synapseWeightColourCss(0, maxAbsWeight)
+      }"></span>≈ 0</span>
       <span><span class="legendSwatch" style="background:${
-    synapseWeightColourCss(maxAbsWeight * 0.3, maxAbsWeight)
-  }"></span>Weak +</span>
+        synapseWeightColourCss(maxAbsWeight * 0.3, maxAbsWeight)
+      }"></span>Weak +</span>
       <span><span class="legendSwatch" style="background:${
-    synapseWeightColourCss(maxAbsWeight, maxAbsWeight)
-  }"></span>Strong +</span>
+        synapseWeightColourCss(maxAbsWeight, maxAbsWeight)
+      }"></span>Strong +</span>
     </div>`;
   el.synapseListContainer.appendChild(legend);
 
@@ -2793,8 +2796,8 @@ function renderSynapseList(toUuid, { animate = false } = {}) {
     if (syn.alias) {
       nameHtml = `
         <span class="neuronAlias" title="${
-        escapeHtml(getInputDescription(syn.fromUuid) ?? "")
-      }">${escapeHtml(syn.alias)}</span>
+          escapeHtml(getInputDescription(syn.fromUuid) ?? "")
+        }">${escapeHtml(syn.alias)}</span>
         <span class="neuronUuidSmall">${escapeHtml(syn.fromUuid)}</span>
       `;
     } else {
@@ -3525,8 +3528,8 @@ function renderIssuesPanel(currentUuid, neuronType) {
         <div class="issueRow">
           <div class="issueRowTitle">Saturation & dead zones</div>
           <div class="synapseStats">${
-        dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
-      }</div>
+            dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
+          }</div>
         </div>
       `);
     }
@@ -3574,9 +3577,9 @@ function renderIssuesPanel(currentUuid, neuronType) {
       <div class="issueRow">
         <div class="issueRowTitle">NaN/Infinity (non-finite numbers)</div>
         <div class="synapseStats">${
-        nf.map((x) => `<span class="stat error">${escapeHtml(x)}</span>`)
-          .join("")
-      }</div>
+          nf.map((x) => `<span class="stat error">${escapeHtml(x)}</span>`)
+            .join("")
+        }</div>
       </div>
     `);
     }
@@ -3600,8 +3603,8 @@ function renderIssuesPanel(currentUuid, neuronType) {
       <div class="issueRow">
         <div class="issueRowTitle">Not recorded</div>
         <div class="synapseStats">${
-        nr.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
-      }</div>
+          nr.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
+        }</div>
       </div>
     `);
     }
@@ -3633,8 +3636,8 @@ function renderIssuesPanel(currentUuid, neuronType) {
         <div class="issueRow">
           <div class="issueRowTitle">Values not recorded</div>
           <div class="synapseStats">${
-        dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
-      }</div>
+            dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
+          }</div>
         </div>
       `);
     }
@@ -3655,10 +3658,12 @@ function renderIssuesPanel(currentUuid, neuronType) {
       <div class="issueRow">
         <div class="issueRowTitle">Error concentration</div>
         <div class="synapseStats">${
-      dd.length
-        ? dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join("")
-        : `<span class="stat">No per-observation error data</span>`
-    }</div>
+          dd.length
+            ? dd.map((x) => `<span class="stat">${escapeHtml(x)}</span>`).join(
+              "",
+            )
+            : `<span class="stat">No per-observation error data</span>`
+        }</div>
       </div>
     `);
   }
@@ -3714,8 +3719,8 @@ function renderIssuesPanel(currentUuid, neuronType) {
       return `
         <div class="issueRow" data-jump-uuid="${escapeHtml(uuid)}">
           <div class="issueRowTitle">${
-        escapeHtml(truncateNeuronName(uuid))
-      }</div>
+            escapeHtml(truncateNeuronName(uuid))
+          }</div>
           <div class="synapseStats">${stats}</div>
         </div>
       `;
@@ -3892,8 +3897,8 @@ function renderCandidatesPanel(currentUuid) {
     }
     return `
       <div class="candidateRow ${
-      isSelected ? "isSelected" : ""
-    }" data-cand-key="${escapeHtml(c.key)}">
+        isSelected ? "isSelected" : ""
+      }" data-cand-key="${escapeHtml(c.key)}">
         <div class="candidateRowTitle">${escapeHtml(title)}</div>
         <div class="synapseStats">${stats.join("")}</div>
       </div>
@@ -3907,9 +3912,9 @@ function renderCandidatesPanel(currentUuid) {
   el.neuronTabPanelCandidates.innerHTML = `
     <div class="panelSectionTitle">${escapeHtml(listTitle)}</div>
     <div class="candidateList">${
-    rows ||
-    `<div class="emptyState">No discovery candidates in this snapshot.</div>`
-  }</div>
+      rows ||
+      `<div class="emptyState">No discovery candidates in this snapshot.</div>`
+    }</div>
     <div class="panelSectionTitle">Candidate details</div>
     ${detail}
   `;
@@ -4057,18 +4062,18 @@ function renderCandidateDiagramSvg(c) {
       <!-- Old edge (to be replaced) -->
       <line x1="60" y1="60" x2="300" y2="60" class="candidateDiagramOldEdge" marker-end="url(#arrowOld)"></line>
       <text x="180" y="48" text-anchor="middle" class="candidateDiagramText">old w=${
-    escapeHtml(oldW)
-  }</text>
+        escapeHtml(oldW)
+      }</text>
 
       <!-- New edges (proposed) -->
       <line x1="60" y1="80" x2="170" y2="80" class="candidateDiagramNewEdge" marker-end="url(#arrowNew)"></line>
       <line x1="190" y1="80" x2="300" y2="80" class="candidateDiagramNewEdge" marker-end="url(#arrowNew)"></line>
       <text x="115" y="100" text-anchor="middle" class="candidateDiagramText">w1=${
-    escapeHtml(w1)
-  }</text>
+        escapeHtml(w1)
+      }</text>
       <text x="245" y="100" text-anchor="middle" class="candidateDiagramText">w2=${
-    escapeHtml(w2)
-  }</text>
+        escapeHtml(w2)
+      }</text>
 
       <!-- Nodes -->
       <circle cx="50" cy="60" r="18" class="candidateDiagramNode"></circle>
@@ -4082,15 +4087,15 @@ function renderCandidateDiagramSvg(c) {
       <text x="310" y="65" text-anchor="middle" class="candidateDiagramText">to</text>
 
       <text x="50" y="18" text-anchor="middle" class="candidateDiagramText">${
-    escapeHtml(from)
-  }</text>
+        escapeHtml(from)
+      }</text>
       <text x="310" y="18" text-anchor="middle" class="candidateDiagramText">${
-    escapeHtml(to)
-  }</text>
+        escapeHtml(to)
+      }</text>
 
       <text x="180" y="70" text-anchor="middle" class="candidateDiagramText">squash=${
-    escapeHtml(midSquash)
-  } bias=${escapeHtml(midBias)}</text>
+        escapeHtml(midSquash)
+      } bias=${escapeHtml(midBias)}</text>
     </svg>
   `;
 }
@@ -4134,8 +4139,8 @@ function renderOverviewDashboard() {
       <dd>${formatInteger(breakdown.total)}</dd>
       <dt>Breakdown</dt>
       <dd>${breakdown.input} input · ${breakdown.hidden} hidden · ${breakdown.output} output${
-      breakdown.constant > 0 ? ` · ${breakdown.constant} constant` : ""
-    }</dd>
+        breakdown.constant > 0 ? ` · ${breakdown.constant} constant` : ""
+      }</dd>
       <dt>Synapses</dt>
       <dd>${formatInteger(synStats.total)}</dd>
       <dt>Avg connectivity</dt>

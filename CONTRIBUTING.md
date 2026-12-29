@@ -90,8 +90,9 @@ Run locally (always redirect stdin on unattended machines):
 ```
 
 If a check fails, fix the underlying issue rather than excluding files or
-loosening the rule. The exclusions in `deno.json` and `dprint.json` are intentionally
-narrow (vendor bundles and a small set of browser-only entry points).
+loosening the rule. The exclusions in `deno.json` and `dprint.json` are
+intentionally narrow (vendor bundles and a small set of browser-only entry
+points).
 
 ---
 
