@@ -15,10 +15,11 @@
  * the observable open/closed state.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { parseHtml } from "./dom_helpers.ts";
-import type { Element } from "@b-fuze/deno-dom";
-import { wireTraceOverflowMenu } from "../docs/shared/trace_overflow_menu.js";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { parseHtml } from "./dom_helpers.js";
+
+import { wireTraceOverflowMenu } from "../../docs/shared/trace_overflow_menu.js";
 
 /** Markup mirroring the collapsed `.traceOverflow` block in docs/index.html. */
 const OVERFLOW_MARKUP = `
@@ -36,15 +37,15 @@ function buildWrapper() {
   const doc = parseHtml(OVERFLOW_MARKUP);
   const wrapper = doc.querySelector(".traceOverflow");
   assert(wrapper, "fixture must contain a .traceOverflow wrapper");
-  return { doc, wrapper: wrapper! };
+  return { doc, wrapper: wrapper };
 }
 
-function clickSummary(wrapper: Element) {
-  const summary = wrapper.querySelector(".traceOverflowSummary")!;
+function clickSummary(wrapper) {
+  const summary = wrapper.querySelector(".traceOverflowSummary");
   summary.dispatchEvent(new Event("click"));
 }
 
-Deno.test("a single tap opens the overflow popover (Issue #383)", () => {
+test("a single tap opens the overflow popover (Issue #383)", () => {
   const { doc, wrapper } = buildWrapper();
   wireTraceOverflowMenu(wrapper, doc);
 
@@ -56,14 +57,14 @@ Deno.test("a single tap opens the overflow popover (Issue #383)", () => {
     "one tap must reveal the popover",
   );
   assertEquals(
-    wrapper.querySelector(".traceOverflowSummary")!.getAttribute(
+    wrapper.querySelector(".traceOverflowSummary").getAttribute(
       "aria-expanded",
     ),
     "true",
   );
 });
 
-Deno.test("a second tap closes the overflow popover (Issue #383)", () => {
+test("a second tap closes the overflow popover (Issue #383)", () => {
   const { doc, wrapper } = buildWrapper();
   wireTraceOverflowMenu(wrapper, doc);
 
@@ -77,7 +78,7 @@ Deno.test("a second tap closes the overflow popover (Issue #383)", () => {
   );
 });
 
-Deno.test("wiring is idempotent — double init still opens on first tap (Issue #383)", () => {
+test("wiring is idempotent — double init still opens on first tap (Issue #383)", () => {
   const { doc, wrapper } = buildWrapper();
   // Simulate the historical double-call (standalone + via initCompactTraceNav).
   const first = wireTraceOverflowMenu(wrapper, doc);
@@ -95,14 +96,14 @@ Deno.test("wiring is idempotent — double init still opens on first tap (Issue 
   );
 });
 
-Deno.test("selecting a menu item closes the popover (Issue #383)", () => {
+test("selecting a menu item closes the popover (Issue #383)", () => {
   const { doc, wrapper } = buildWrapper();
   wireTraceOverflowMenu(wrapper, doc);
 
   clickSummary(wrapper); // open
   assertEquals(wrapper.getAttribute("data-overflow-open"), "true");
 
-  wrapper.querySelector("#obsBtn")!.dispatchEvent(new Event("click"));
+  wrapper.querySelector("#obsBtn").dispatchEvent(new Event("click"));
 
   assertEquals(
     wrapper.getAttribute("data-overflow-open"),
@@ -111,7 +112,7 @@ Deno.test("selecting a menu item closes the popover (Issue #383)", () => {
   );
 });
 
-Deno.test("missing wrapper or summary is handled gracefully (Issue #383)", () => {
+test("missing wrapper or summary is handled gracefully (Issue #383)", () => {
   assertEquals(wireTraceOverflowMenu(null), false);
   const doc = parseHtml(`<div class="traceOverflow"></div>`);
   // No .traceOverflowSummary inside — nothing to wire.
