@@ -47,7 +47,7 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   `Develop`. Pushes matching its path filters deploy automatically; manual
   `workflow_dispatch` runs must also target `Develop`. Pages authentication
   retains `contents: read`, `pages: write` and `id-token: write`.
-  `tests/workflow_deploy_environment_test.ts` validates the Environment binding,
+  `tests/workflow_deploy_environment_test.py` validates the Environment binding,
   Develop push trigger, path filters, manual trigger and authentication
   permissions.
 - **Workflow lint gate**: `.github/workflows/actionlint.yml` runs
@@ -1041,7 +1041,7 @@ Because a required workflow that GitHub skips never reports its check, a
 workflow that produces a required context **must not** set a workflow-level
 `paths:` or `paths-ignore:` filter — the PR would wait on "Expected" forever.
 Any check may become required, so
-`tests/workflow_pull_request_paths_filter_test.ts` forbids a `paths:` or
+`tests/workflow_pull_request_paths_filter_test.py` forbids a `paths:` or
 `paths-ignore:` filter on every workflow's `pull_request` trigger; a workflow
 that only needs to act on some files skips the work inside the job instead (as
 `a11y.yml` does).
