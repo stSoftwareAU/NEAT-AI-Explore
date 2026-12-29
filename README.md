@@ -994,7 +994,7 @@ graph LR
 
     subgraph pipeline["Quality Gate Pipeline"]
         direction LR
-        fmt["📐 deno fmt<br/>--check"]
+        fmt["📐 quality/format.sh<br/>--check"]
         lint["🔍 deno lint"]
         test["🧪 deno test -A --reporter=dot"]
         fmt -->|"pass"| lint
@@ -1034,7 +1034,8 @@ block merge when they fail or never report:
 | `shellcheck`            | [`shellcheck.yml`](.github/workflows/shellcheck.yml)                       | ✅      | ✅        |
 | `update-version`        | [`semver-bump.yml`](.github/workflows/semver-bump.yml)                     | ✅      | —         |
 
-`Quality Gate` runs `deno fmt --check`, `deno lint`, `deno check` (repo-wide,
+`Quality Gate` runs `quality/format.sh --check` (dprint, for everything but
+TypeScript), `deno fmt --check` (TypeScript), `deno lint`, `deno check` (repo-wide,
 including `docs/`), the Python and browser tests, and
 `deno test -A --reporter=dot` with coverage. A failing `deno check` — for
 example, the duplicate top-level identifier regression fixed in #201 — turns it

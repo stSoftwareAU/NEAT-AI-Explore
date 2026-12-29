@@ -1,0 +1,33 @@
+{
+  "lineWidth": 80,
+  "indentWidth": 2,
+  "newLineKind": "lf",
+  "typescript": {
+    "deno": true
+  },
+  "json": {
+    "deno": true
+  },
+  "markdown": {
+    "deno": true,
+    "textWrap": "always",
+    "wrapCodeSpans": false
+  },
+  "malva": {
+    "hexCase": "ignore",
+    "singleLineTopLevelDeclarations": true
+  },
+  "markup": {
+    "scriptIndent": false,
+    "styleIndent": false,
+    "html.void.selfClosing": true,
+    "closingTagLineBreakForEmpty": "never"
+  },
+  "yaml": {},
+  "includes": [
+    "**/*.{js,mjs,cjs,json,jsonc,md,css,html,yml,yaml}"
+  ],
+  "excludes": [
+    "docs/vendor/**"
+  ]
+}

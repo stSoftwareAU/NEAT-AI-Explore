@@ -59,6 +59,8 @@ echo "==> Deno pin"
 
 echo ""
 echo "==> Format (check)"
+# dprint checks everything but TypeScript, which stays with Deno for now (#730).
+"$ROOT_DIR/quality/format.sh" --check
 deno fmt --check
 
 echo ""

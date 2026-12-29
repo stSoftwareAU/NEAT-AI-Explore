@@ -44,7 +44,11 @@ jobs:
           deno-version-file: .deno-version
           # Cache DENO_DIR keyed on the deno.lock hash (#653).
           cache: true
+      # dprint, pinned in quality/tools.json, checks everything but TypeScript
+      # (#730).
       - name: Format check
+        run: quality/format.sh --check
+      - name: Format check (TypeScript)
         run: deno fmt --check
       - name: Lint
         run: deno lint
