@@ -8,27 +8,21 @@
  * direct-input case correctly.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { computeTopContributingInputs } from "../docs/shared/graph_analysis.js";
-
-type Edge = {
-  fromUuid: string;
-  toUuid: string;
-  weight: number;
-  meanContribution: number;
-};
+import { computeTopContributingInputs } from "../../docs/shared/graph_analysis.js";
 
 function inboundLookup(
-  inbound: Record<string, Edge[]>,
-): (toUuid: string) => Edge[] {
-  return (toUuid: string) => inbound[toUuid] ?? [];
+  inbound,
+) {
+  return (toUuid) => inbound[toUuid] ?? [];
 }
 
-Deno.test("observation contributions: multiple paths to the same input sum correctly", () => {
+test("observation contributions: multiple paths to the same input sum correctly", () => {
   // Two hidden neurons each reach the same input. Their attributions must
   // accumulate rather than being treated as a single path.
-  const inbound: Record<string, Edge[]> = {
+  const inbound = {
     "output-0": [
       {
         fromUuid: "hidden-A",
@@ -75,10 +69,10 @@ Deno.test("observation contributions: multiple paths to the same input sum corre
   approx(only.score, 1, 1e-9, "single input must receive the full share");
 });
 
-Deno.test("observation contributions: cycles are finite and deterministic", () => {
+test("observation contributions: cycles are finite and deterministic", () => {
   // hidden-A <-> hidden-B form a back-edge; without cycle handling the walk
   // would otherwise loop on the recurrent connection.
-  const inbound: Record<string, Edge[]> = {
+  const inbound = {
     "output-0": [
       {
         fromUuid: "hidden-A",
@@ -111,7 +105,7 @@ Deno.test("observation contributions: cycles are finite and deterministic", () =
     ],
   };
 
-  // Termination is enforced by the Deno test runner's own timeout — a real
+  // Termination is enforced by the test runner's own timeout — a real
   // infinite loop would never reach the assertions below. Wall-clock timing
   // budgets belong in a benchmark, not in a unit test (see issue #264).
   const res = computeTopContributingInputs({
@@ -139,9 +133,9 @@ Deno.test("observation contributions: cycles are finite and deterministic", () =
   );
 });
 
-Deno.test("observation contributions: deep chains still reach the input", () => {
+test("observation contributions: deep chains still reach the input", () => {
   // Chain length 5: output -> h1 -> h2 -> h3 -> h4 -> input-deep
-  const inbound: Record<string, Edge[]> = {
+  const inbound = {
     "output-0": [{
       fromUuid: "h1",
       toUuid: "output-0",
@@ -199,8 +193,8 @@ Deno.test("observation contributions: deep chains still reach the input", () => 
   );
 });
 
-Deno.test("observation contributions: output with only direct input edges attributes 100% across them", () => {
-  const inbound: Record<string, Edge[]> = {
+test("observation contributions: output with only direct input edges attributes 100% across them", () => {
+  const inbound = {
     "output-0": [
       {
         fromUuid: "input-0",
@@ -238,10 +232,10 @@ Deno.test("observation contributions: output with only direct input edges attrib
   }
 });
 
-Deno.test("observation contributions: exhaustive mode reaches wide fan-out that default bounds would truncate", () => {
+test("observation contributions: exhaustive mode reaches wide fan-out that default bounds would truncate", () => {
   // Build an output with 60 direct inputs. The default maxInboundPerNode is
   // 40, so without exhaustive mode 20 inputs would silently be dropped.
-  const directEdges: Edge[] = [];
+  const directEdges = [];
   for (let i = 0; i < 60; i++) {
     directEdges.push({
       fromUuid: `input-${i}`,
@@ -250,7 +244,7 @@ Deno.test("observation contributions: exhaustive mode reaches wide fan-out that 
       meanContribution: 1,
     });
   }
-  const inbound: Record<string, Edge[]> = { "output-0": directEdges };
+  const inbound = { "output-0": directEdges };
 
   const defaultRes = computeTopContributingInputs({
     focusUuid: "output-0",
@@ -276,10 +270,10 @@ Deno.test("observation contributions: exhaustive mode reaches wide fan-out that 
   approx(total, 1, 1e-9, "exhaustive shares must sum to 1");
 });
 
-Deno.test("observation contributions: default behaviour is unchanged for non-output callers", () => {
+test("observation contributions: default behaviour is unchanged for non-output callers", () => {
   // Same toy graph as the original attribution_walk test, called without
   // `exhaustive` — focus is a hidden neuron, so defaults must be unchanged.
-  const inbound: Record<string, Edge[]> = {
+  const inbound = {
     "hidden-A": [
       {
         fromUuid: "input-0",
@@ -306,12 +300,12 @@ Deno.test("observation contributions: default behaviour is unchanged for non-out
   approx(total, 1, 1e-9);
 });
 
-Deno.test("observation contributions: squash-aware walk threads toNeuronSquash without changing normalised shares", () => {
+test("observation contributions: squash-aware walk threads toNeuronSquash without changing normalised shares", () => {
   // Threading getNeuronSquash through the walk should leave normalised shares
   // unchanged (the share is already a per-neuron fraction). The cap only
   // bounds reported allocatedImpact magnitudes inside the allocation step;
   // the walk's accumulated shares still sum to 1.
-  const inbound: Record<string, Edge[]> = {
+  const inbound = {
     "output-0": [
       {
         fromUuid: "hidden-A",
@@ -340,7 +334,7 @@ Deno.test("observation contributions: squash-aware walk threads toNeuronSquash w
     }],
   };
 
-  const squashByUuid: Record<string, string> = {
+  const squashByUuid = {
     "output-0": "TANH",
     "hidden-A": "TANH",
     "hidden-B": "SIGMOID",
@@ -362,10 +356,10 @@ Deno.test("observation contributions: squash-aware walk threads toNeuronSquash w
   }
 });
 
-Deno.test("observation contributions: unknown squash callback returns null and walk falls back gracefully", () => {
+test("observation contributions: unknown squash callback returns null and walk falls back gracefully", () => {
   // If the squash callback returns null/undefined, the cap is skipped and the
   // walk produces the same result as without the callback.
-  const inbound: Record<string, Edge[]> = {
+  const inbound = {
     "output-0": [
       {
         fromUuid: "input-0",
