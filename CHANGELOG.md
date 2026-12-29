@@ -62,6 +62,9 @@ themselves; minor and major bumps are made manually when warranted.
   TypeScript. The credential test now covers every checkout, not a list of them,
   and the `pa11y-ci` install step is run against a failing `npm` rather than
   read.
+- **The tests of the shell gates and of the repository's documents are in Python
+  (#729).** So is the check that the Python scripts import only the standard
+  library.
 - **A version bump that cannot be pushed now fails its check
   (NEAT-AI-core#1105).** `semver-bump.yml` pushed with `git push || echo`, so a
   refused push passed. It now uses the family's shared `bot-push` action from
