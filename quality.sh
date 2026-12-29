@@ -77,6 +77,11 @@ echo "==> Python tests"
 "$ROOT_DIR/quality/python_tests.sh"
 
 echo ""
+echo "==> Browser tests"
+# Plain JavaScript in the Chromium pinned in quality/tools.json (#717).
+python3 "$ROOT_DIR/scripts/browser_tests.py"
+
+echo ""
 echo "==> Tests"
 deno test -A --reporter=dot
 

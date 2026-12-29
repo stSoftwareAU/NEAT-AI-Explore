@@ -18,6 +18,9 @@ model, and the conventions every PR is expected to follow.
 - A POSIX shell (`bash`) for running `quality.sh`.
 - Python 3 (3.9 or later, standard library only) for the local server and the
   publishing scripts, which the tests run.
+- `curl` and `unzip`, which install the headless Chromium that the browser tests
+  run in. It is kept in `~/.cache/neat-ai-explore`. It is built for Linux x64;
+  on another host, set `BROWSER_TESTS_CHROMIUM` to your own Chrome or Chromium.
 - (Optional) Playwright's Chromium binary if you want to regenerate PWA icons
   and screenshots via `scripts/generate_pwa_assets.ts`. Install it once with
   `deno run -A --node-modules-dir=none npm:playwright install chromium`.
@@ -72,7 +75,9 @@ Every PR must pass `./quality.sh` cleanly before review. The script runs:
 3. `deno check helpers/ scripts/ tests/` — TypeScript type checking.
 4. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
    when a test fails and when it finds no tests.
-5. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
+5. `python3 scripts/browser_tests.py` — the browser tests
+   (`tests/browser/*_test.js`) in the pinned Chromium.
+6. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
    reporter hides per-test pass lines but prints every failure in full.
 
 Run locally (always redirect stdin on unattended machines):
@@ -89,26 +94,31 @@ narrow (vendor bundles and a small set of browser-only entry points).
 
 ## 🧪 Tests
 
-- Tests live in `tests/`. The suite is moving from Deno TypeScript to Python
-  (#704), so both kinds are there for now. Tests of the Python scripts are
-  `tests/<name>_test.py`, written with the standard library's `unittest` and
-  nothing else. The rest are Deno TypeScript, `tests/<name>_test.ts`.
+- Tests live in `tests/`. The suite is moving from Deno TypeScript to Python and
+  plain JavaScript (#704), so all three are there for now.
+  - Tests of browser code are `tests/browser/<name>_test.js`. See
+    [Browser tests](#browser-tests).
+  - Tests of the Python scripts are `tests/<name>_test.py`, written with the
+    standard library's `unittest` and nothing else.
+  - The rest are Deno TypeScript, `tests/<name>_test.ts`.
 - Write **"what" tests**: import a module, call a function with known inputs,
   and assert on the result. Do **not** write tests that read source files as
   text and grep for implementation patterns — those break on any refactor and
   verify nothing useful.
-- Browser-only code (DOM, WebGL, Service Worker) cannot be exercised in Deno;
-  skip it rather than faking it.
+- Test browser-only code (DOM, WebGL, Service Worker) in the browser. Never fake
+  it in Deno.
 - See the README's [Testable Modules](README.md#what-can-be-unit-tested) table
   for the canonical list of pure, DOM-free modules.
 
 ```bash
 # Run all tests
 quality/python_tests.sh
+python3 scripts/browser_tests.py
 deno test -A
 
 # Run a single test file
 python3 tests/server_test.py
+python3 scripts/browser_tests.py tests/browser/number_format_test.js
 deno test -A tests/snapshot_loader_test.ts
 
 # Run a single Python test
@@ -117,6 +127,36 @@ python3 tests/server_test.py Server.test_takes_the_directory_from_serve_dir
 # Auto-fix formatting before committing
 deno fmt
 ```
+
+### Browser tests
+
+`scripts/browser_tests.py` serves the repository on a free local port and opens
+every `tests/browser/**/*_test.js` in a page of its own. A new file is found by
+its name; there is no list to edit. A file looks like this:
+
+```js
+import { test } from "./harness.js";
+import { assertEquals } from "./test_helpers.js";
+import { loadIndexDocument } from "./dom_helpers.js";
+import { formatInteger } from "../../docs/shared/number_format.js";
+
+test("formatInteger groups thousands", () => {
+  assertEquals(formatInteger(12345), "12,345");
+});
+
+test("the published page has a title", async () => {
+  assertEquals((await loadIndexDocument()).title !== "", true);
+});
+```
+
+- A case fails when it throws, when a promise it returns rejects, and when it
+  leaves an error or a rejection that nothing handles.
+- A file fails when it does not load, registers no case, or does not report
+  within 30 seconds (`--timeout SECONDS`).
+- The page can load only what the repository serves. No other host resolves.
+- `quality/tools.json` pins the browser: version, address, SHA-256 and release
+  date. `quality/install_tool.sh chromium` installs it and refuses any other
+  file. To move to a new release, change those four fields together.
 
 ---
 

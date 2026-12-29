@@ -226,6 +226,10 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Added
 
+- **Browser code can be tested in a real browser (#717).**
+  `scripts/browser_tests.py` runs `tests/browser/*_test.js` in a headless
+  Chromium whose version and checksum are pinned in `quality/tools.json`. It
+  runs in the quality gate. The number format tests are the first to move.
 - Recorded the Rust build artefact audit for NEAT-AI #4212: Explore currently
   owns no Rust build outputs and needs no cleanup implementation.
 

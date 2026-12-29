@@ -55,6 +55,9 @@ jobs:
       # Fails when a test fails and when there are no tests (#716).
       - name: Python tests
         run: quality/python_tests.sh
+      # Plain JavaScript in the Chromium pinned in quality/tools.json (#717).
+      - name: Browser tests
+        run: python3 scripts/browser_tests.py
       # Run tests with coverage and upload to Codecov (Issue #1636).
       # The codecov-action is a no-op when no test files are found.
       - name: Tests with coverage
