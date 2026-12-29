@@ -65,13 +65,6 @@ const CASES: Case[] = [
     ref: "#297",
   },
   {
-    action: "gitleaks/gitleaks-action",
-    deprecatedSha: "ff98106e4c7b2bc287b24eaf42907196329070c7", // v2.3.9
-    node24Sha: "e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e",
-    node24Version: "v3.0.0",
-    ref: "#298",
-  },
-  {
     action: "actions/dependency-review-action",
     deprecatedSha: "2031cfc080254a8a887f58cffee85186f0e49e48", // v4.9.0
     node24Sha: "a1d282b36b6f3519aa1f3fc636f609c47dddb294",

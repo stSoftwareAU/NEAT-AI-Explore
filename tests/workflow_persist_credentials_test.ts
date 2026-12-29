@@ -66,11 +66,6 @@ const EXEMPT = new Map<string, string>([
     "checks out with a push token and commits the weekly dependency bump, " +
     "so the credential must persist",
   ],
-  [
-    "gitleaks.yml",
-    "checks out with fetch-depth: 0 for the secret scan and has never been " +
-    "part of this policy; unchanged by the #588 consolidation",
-  ],
 ]);
 
 /**
@@ -91,6 +86,12 @@ const CORE_ACTION_CASES = [
     job: "semgrep",
     action: "semgrep",
     ref: "#462, NEAT-AI-core#1106",
+  },
+  {
+    workflow: "gitleaks.yml",
+    job: "gitleaks",
+    action: "gitleaks",
+    ref: "NEAT-AI-core#1116",
   },
 ];
 

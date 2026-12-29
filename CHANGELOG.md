@@ -19,6 +19,10 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Security
 
+- **The secret scan is now NEAT-AI-core's shared one (NEAT-AI-core#1116).**
+  `gitleaks.yml` calls core's action, so the whole family runs one pinned
+  gitleaks version (now 8.30.1) and Dependabot moves it. Every pull request gets
+  the same free scan, with no licence. `quality/gitleaks_scan.sh` is gone.
 - **The Semgrep scan is now NEAT-AI-core's shared one (NEAT-AI-core#1106).**
   `semgrep.yml` calls core's action, so the whole family runs one pinned Semgrep
   version (now 1.175.0) and Dependabot moves it. A Docker Hub outage no longer
