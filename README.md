@@ -748,7 +748,7 @@ removed as too heavy on phones (Issue #554); the launcher cards remain.
   flow** `/sankey/`, **Top-impact subgraph** `/subgraph/`), each stating its
   tagline and which of the three #522 goals it serves best. The candidate list
   and link-building live in the DOM-free `docs/shared/candidate_views.js`,
-  unit-tested by `tests/candidate_comparison_test.ts`.
+  unit-tested by `tests/browser/candidate_comparison_test.js`.
 - **Evaluation** — the recorded comparison and recommended winner live in
   `docs/archive/candidate-view-evaluation-528.md`.
 
