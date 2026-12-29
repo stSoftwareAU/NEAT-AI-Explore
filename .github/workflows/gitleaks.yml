@@ -1,12 +1,10 @@
-name: Gitleaks
-
-# Detect secrets in pull request diffs using gitleaks-action, or the
-# open-source gitleaks CLI when no licence is available (#609, #651).
+# Secret scan of every pull request's commits.
 #
-# Mirrors the canonical NEAT-AI pattern at
-# stSoftwareAU/NEAT-AI/.github/workflows/quality.yml. Third-party
-# actions are pinned to 40-character commit SHAs (Issue #1756) so a
-# hijacked tag cannot exfiltrate CI secrets.
+# The scan and its one pinned gitleaks are NEAT-AI-core's composite action,
+# shared by the whole family (NEAT-AI-core#1116). A secret fails the job, and so
+# does a scan that could not run. A new gitleaks arrives as a bump of the pin
+# below.
+name: Gitleaks
 
 on:
   pull_request:
@@ -32,52 +30,5 @@ jobs:
     # Cap the runner so a wedged gitleaks scan cannot hold the runner for the
     # GitHub default of 360 minutes (#257).
     timeout-minutes: 10
-    # Dependabot-authored PRs receive no Actions secrets, so the licence
-    # arrives empty and gitleaks-action exits with ErrLicense before scanning
-    # anything — green over an unscanned diff (#609). The `secrets` context is
-    # not available in a step-level `if:`, so expose the licence at job level
-    # and branch on `env` (#651).
-    env:
-      GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
     steps:
-      # actions/checkout@v6.0.2
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 0
-      # Fetch the PR base branch so gitleaks-action's computed commit
-      # range (`<base_sha>^..<head_sha>`) resolves on the runner.
-      # Without this step the action fails with
-      # "fatal: Invalid revision range" because the base ref's parent
-      # is not in the shallow checkout (Issue #1756). Mirrors the
-      # NEAT-AI quality.yml pattern.
-      - name: Fetch base branch
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: git fetch origin "$BASE_REF:$BASE_REF" || true
-      # gitleaks/gitleaks-action@v3.0.0 (runs on the supported Node 24
-      # runtime; v2.3.9 ran on the deprecated Node 20 — Issue #298). Needs the
-      # org-level Gitleaks Pro licence (Issue #1636), read from the job env.
-      - name: Detect secrets with gitleaks (licensed action)
-        if: env.GITLEAKS_LICENSE != ''
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # The free, open-source CLI needs no licence. `quality/gitleaks_scan.sh
-      # --install` fetches it at a pinned version and verifies its published
-      # SHA-256 checksum before it lands on PATH (#609, #651).
-      - name: Detect secrets with gitleaks (open-source CLI fallback)
-        if: env.GITLEAKS_LICENSE == ''
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          ./quality/gitleaks_scan.sh --install "$RUNNER_TEMP/gitleaks-cli"
-          export PATH="$RUNNER_TEMP/gitleaks-cli:$PATH"
-          # `gitleaks git --log-opts` exits 0 on a range git cannot resolve,
-          # so refuse one rather than report green over an unscanned diff.
-          git cat-file -e "${BASE_SHA}^{commit}"
-          git cat-file -e "${HEAD_SHA}^{commit}"
-          gitleaks git --redact --no-banner --exit-code 1 \
-            --log-opts="${BASE_SHA}..${HEAD_SHA}" .
+      - uses: stSoftwareAU/NEAT-AI-core/.github/actions/gitleaks@b5dda65a4b072547b12a7beb50cd154adf21f489  # v0.50.14

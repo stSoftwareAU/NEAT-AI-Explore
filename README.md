@@ -72,20 +72,12 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   — unquoted expansions, undefined variables — would otherwise slip through;
   this gate fails the build (at `warning` severity) the moment a finding
   appears. `quality.sh` runs the same gate locally for parity (#480).
-- **Secret-scan gate**: `.github/workflows/gitleaks.yml` scans every pull
-  request diff for committed secrets. The licensed `gitleaks/gitleaks-action`
-  needs an organisation licence, and Dependabot-authored PRs receive no Actions
-  secrets — so on those the action would exit with `ErrLicense` before scanning
-  and report green over an unscanned diff. The workflow therefore exposes the
-  licence as a job-level `env` and gates each step on it: with a licence the
-  action runs; without one, the committed gate script
-  `quality/gitleaks_scan.sh --install` fetches the free, open-source CLI at a
-  pinned version, verifies it against its published SHA-256 checksum, and the
-  step then runs `gitleaks git` over the PR commit range. A range the checkout
-  cannot resolve fails the step rather than scanning nothing, so neither branch
-  can pass over an unscanned diff (#609, #651). Run
-  `quality/gitleaks_scan.sh [DIR]` locally for the same scan; it falls back to a
-  whole-tree scan when no commit range is reachable.
+- **Secret-scan gate**: `.github/workflows/gitleaks.yml` scans the commits of
+  every pull request for secrets, through NEAT-AI-core's shared action pinned to
+  a core commit SHA (NEAT-AI-core#1116). The one gitleaks version the family
+  runs lives there. It is the free, open-source program and needs no licence or
+  secret, so Dependabot's pull requests are scanned the same way. A scan that
+  cannot see the pull request's commits fails the step.
 - **Accessibility workflow**: `.github/workflows/a11y.yml` runs
   [`pa11y-ci`](https://github.com/pa11y/pa11y-ci) against the Explorer, Graph
   and Starfield pages on every pull request, with `docs/` served by
