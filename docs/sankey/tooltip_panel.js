@@ -9,7 +9,7 @@
  * The panel text is always a string built elsewhere (`buildNodeTooltip` in
  * `docs/shared/sankey_flow.js`), so there is only ever one tooltip source of
  * truth. Everything here is DOM-shaped but framework-free, which keeps the
- * state transitions unit-testable (`tests/sankey_tooltip_panel_test.ts`).
+ * state transitions unit-testable (`tests/browser/sankey_tooltip_panel_test.js`).
  */
 
 const VISIBLE_CLASS = "isVisible";
