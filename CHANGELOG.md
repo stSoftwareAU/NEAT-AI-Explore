@@ -66,6 +66,9 @@ themselves; minor and major bumps are made manually when warranted.
 - **The subgraph tests run in a real browser (#721).** The tests of the subgraph
   view and its cache (2 files, 40 cases) are plain JavaScript under
   `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The compare tests run in a real browser (#722).** The tests of the compare
+  page (2 files, 11 cases) are plain JavaScript under `tests/browser/` now, no
+  longer TypeScript in Deno. No case was dropped.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
