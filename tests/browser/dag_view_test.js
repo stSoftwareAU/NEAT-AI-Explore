@@ -14,16 +14,17 @@
  *  - tooltip content comes from `extractTooltips` in `docs/shared/ui_helpers.js`.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { buildAggregatedGraphModel } from "../docs/shared/aggregated_graph_model.js";
-import { extractTooltips } from "../docs/shared/ui_helpers.js";
+import { buildAggregatedGraphModel } from "../../docs/shared/aggregated_graph_model.js";
+import { extractTooltips } from "../../docs/shared/ui_helpers.js";
 import {
   TOPO_MAX_LINK_W,
   TOPO_MAX_NODE_R,
   TOPO_MIN_LINK_W,
   TOPO_MIN_NODE_R,
-} from "../docs/shared/topology_diagram.js";
+} from "../../docs/shared/topology_diagram.js";
 import {
   assignDagColumns,
   buildDagNodeTooltip,
@@ -31,17 +32,14 @@ import {
   dagLayoutToSvgString,
   dagLinkWidth,
   dagNodeRadius,
-} from "../docs/shared/dag_layout.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/shared/dag_layout.js";
 
 /**
  * Three observation families feeding three hidden neurons and one output.
  * `hidden-C` is deliberately near-zero impact so the collapse threshold has
  * something to fold away.
  */
-function fixtureSnapshot(): Any {
+function fixtureSnapshot() {
   return {
     tooltips: {
       "input-0": {
@@ -90,7 +88,7 @@ function fixtureSnapshot(): Any {
   };
 }
 
-function buildLayout(options: Record<string, unknown> = {}): Any {
+function buildLayout(options = {}) {
   const snapshot = fixtureSnapshot();
   const model = buildAggregatedGraphModel(snapshot, {
     collapseThreshold: 0,
@@ -102,15 +100,15 @@ function buildLayout(options: Record<string, unknown> = {}): Any {
 // (a) Layering — families leftmost, output rightmost.
 // ---------------------------------------------------------------------------
 
-Deno.test("DAG layout puts every observation family in the leftmost column", () => {
+test("DAG layout puts every observation family in the leftmost column", () => {
   const layout = buildLayout();
   const familyIds = layout.nodes
-    .filter((n: Any) => n.kind === "family")
-    .map((n: Any) => n.id)
+    .filter((n) => n.kind === "family")
+    .map((n) => n.id)
     .sort();
 
   assert(familyIds.length >= 2, "fixture should produce ≥2 families");
-  for (const node of layout.nodes as Any[]) {
+  for (const node of layout.nodes) {
     if (node.kind !== "family") continue;
     assertEquals(
       node.column,
@@ -125,9 +123,9 @@ Deno.test("DAG layout puts every observation family in the leftmost column", () 
   );
 });
 
-Deno.test("DAG layout puts the output node in the rightmost column", () => {
+test("DAG layout puts the output node in the rightmost column", () => {
   const layout = buildLayout();
-  const output = layout.nodes.find((n: Any) => n.isOutput);
+  const output = layout.nodes.find((n) => n.isOutput);
   assert(output, "layout should contain an output node");
   assertEquals(
     output.column,
@@ -135,22 +133,20 @@ Deno.test("DAG layout puts the output node in the rightmost column", () => {
     "output must sit in the final column",
   );
 
-  const maxX = Math.max(...layout.nodes.map((n: Any) => n.x));
+  const maxX = Math.max(...layout.nodes.map((n) => n.x));
   assertEquals(output.x, maxX, "output must be the right-most node");
 
-  const minX = Math.min(...layout.nodes.map((n: Any) => n.x));
-  for (const node of layout.nodes as Any[]) {
+  const minX = Math.min(...layout.nodes.map((n) => n.x));
+  for (const node of layout.nodes) {
     if (node.kind === "family") assertEquals(node.x, minX);
   }
 });
 
-Deno.test("DAG layout keeps hidden neurons strictly between families and output", () => {
+test("DAG layout keeps hidden neurons strictly between families and output", () => {
   const layout = buildLayout();
-  const hidden = layout.nodes.filter((n: Any) =>
-    n.kind !== "family" && !n.isOutput
-  );
+  const hidden = layout.nodes.filter((n) => n.kind !== "family" && !n.isOutput);
   assert(hidden.length > 0, "fixture should keep hidden neurons");
-  for (const node of hidden as Any[]) {
+  for (const node of hidden) {
     assert(
       node.column > 0 && node.column < layout.columnCount - 1,
       `${node.id} should sit between the family and output columns, got column ${node.column}`,
@@ -158,7 +154,7 @@ Deno.test("DAG layout keeps hidden neurons strictly between families and output"
   }
 });
 
-Deno.test("assignDagColumns still separates families and output in a degenerate 2-layer model", () => {
+test("assignDagColumns still separates families and output in a degenerate 2-layer model", () => {
   // A model whose topological layer count is smaller than the number of
   // visual columns the view needs: families and the output would otherwise
   // collide in one column.
@@ -179,7 +175,7 @@ Deno.test("assignDagColumns still separates families and output in a degenerate 
   assertEquals(columnCount, 3);
 });
 
-Deno.test("DAG layout column labels name the observation and output columns", () => {
+test("DAG layout column labels name the observation and output columns", () => {
   const layout = buildLayout();
   assertEquals(layout.columns[0].label, "Observations");
   assertEquals(layout.columns[layout.columnCount - 1].label, "Output");
@@ -189,8 +185,8 @@ Deno.test("DAG layout column labels name the observation and output columns", ()
 // (b) Impact encodings stay clamped to the shared topology bounds.
 // ---------------------------------------------------------------------------
 
-Deno.test("dagNodeRadius clamps extreme impact values to the topology bounds", () => {
-  const cases: Array<[number, number]> = [
+test("dagNodeRadius clamps extreme impact values to the topology bounds", () => {
+  const cases = [
     [1e18, 1],
     [Number.MAX_VALUE, 0.001],
     [-1e18, 1],
@@ -210,8 +206,8 @@ Deno.test("dagNodeRadius clamps extreme impact values to the topology bounds", (
   assertEquals(dagNodeRadius(0, 5), TOPO_MIN_NODE_R);
 });
 
-Deno.test("dagLinkWidth clamps extreme contribution values to the topology bounds", () => {
-  const cases: Array<[number, number]> = [
+test("dagLinkWidth clamps extreme contribution values to the topology bounds", () => {
+  const cases = [
     [1e18, 1],
     [-1e18, 1],
     [Number.NaN, 1],
@@ -229,8 +225,8 @@ Deno.test("dagLinkWidth clamps extreme contribution values to the topology bound
   assertEquals(dagLinkWidth(0, 3), TOPO_MIN_LINK_W);
 });
 
-Deno.test("DAG layout radii and link widths stay clamped for an extreme-impact model", () => {
-  const snapshot = fixtureSnapshot() as Any;
+test("DAG layout radii and link widths stay clamped for an extreme-impact model", () => {
+  const snapshot = fixtureSnapshot();
   snapshot.derived.impactsByNeuronUuid = {
     "output-0": 1,
     "hidden-A": 1e18,
@@ -240,7 +236,7 @@ Deno.test("DAG layout radii and link widths stay clamped for an extreme-impact m
   const model = buildAggregatedGraphModel(snapshot, { collapseThreshold: 0 });
   const layout = computeDagLayout(model, { snapshot });
 
-  for (const node of layout.nodes as Any[]) {
+  for (const node of layout.nodes) {
     assert(
       node.r >= TOPO_MIN_NODE_R && node.r <= TOPO_MAX_NODE_R,
       `${node.id} radius ${node.r} out of bounds`,
@@ -250,7 +246,7 @@ Deno.test("DAG layout radii and link widths stay clamped for an extreme-impact m
       `${node.id} fill opacity ${node.fillOpacity} out of bounds`,
     );
   }
-  for (const edge of layout.edges as Any[]) {
+  for (const edge of layout.edges) {
     assert(
       edge.width >= TOPO_MIN_LINK_W && edge.width <= TOPO_MAX_LINK_W,
       `${edge.id} width ${edge.width} out of bounds`,
@@ -258,11 +254,11 @@ Deno.test("DAG layout radii and link widths stay clamped for an extreme-impact m
   }
 });
 
-Deno.test("DAG layout encodes larger impact as a larger node", () => {
+test("DAG layout encodes larger impact as a larger node", () => {
   const layout = buildLayout();
-  const byId = new Map(layout.nodes.map((n: Any) => [n.id, n]));
-  const strong = byId.get("neuron:hidden-A") as Any;
-  const weak = byId.get("neuron:hidden-C") as Any;
+  const byId = new Map(layout.nodes.map((n) => [n.id, n]));
+  const strong = byId.get("neuron:hidden-A");
+  const weak = byId.get("neuron:hidden-C");
   assert(strong && weak, "fixture should keep hidden-A and hidden-C");
   assert(
     strong.r > weak.r,
@@ -274,13 +270,13 @@ Deno.test("DAG layout encodes larger impact as a larger node", () => {
   );
 });
 
-Deno.test("DAG layout column shares sum to 1 within each populated column", () => {
+test("DAG layout column shares sum to 1 within each populated column", () => {
   const layout = buildLayout();
-  for (const column of layout.columns as Any[]) {
+  for (const column of layout.columns) {
     if (column.nodeIds.length === 0) continue;
     const total = layout.nodes
-      .filter((n: Any) => n.column === column.index)
-      .reduce((acc: number, n: Any) => acc + n.columnShare, 0);
+      .filter((n) => n.column === column.index)
+      .reduce((acc, n) => acc + n.columnShare, 0);
     approx(total, 1, 1e-9, `column ${column.index} shares should sum to 1`);
   }
 });
@@ -289,12 +285,12 @@ Deno.test("DAG layout column shares sum to 1 within each populated column", () =
 // (c) Tooltips come from extractTooltips.
 // ---------------------------------------------------------------------------
 
-Deno.test("DAG node tooltips carry the observation summaries from extractTooltips", () => {
+test("DAG node tooltips carry the observation summaries from extractTooltips", () => {
   const snapshot = fixtureSnapshot();
   const { labels, descriptions } = extractTooltips(snapshot);
   const layout = buildLayout();
 
-  const rates = layout.nodes.find((n: Any) => n.id === "family:rates") as Any;
+  const rates = layout.nodes.find((n) => n.id === "family:rates");
   assert(rates, "fixture should produce a 'rates' family node");
   assert(
     rates.tooltip.includes(descriptions["input-0"]),
@@ -306,7 +302,7 @@ Deno.test("DAG node tooltips carry the observation summaries from extractTooltip
   );
 });
 
-Deno.test("buildDagNodeTooltip renders label — description for each member", () => {
+test("buildDagNodeTooltip renders label — description for each member", () => {
   const { labels, descriptions } = extractTooltips(fixtureSnapshot());
   const tooltip = buildDagNodeTooltip({
     node: {
@@ -333,7 +329,7 @@ Deno.test("buildDagNodeTooltip renders label — description for each member", (
   assert(tooltip.includes("25.0%"), "tooltip should report the column share");
 });
 
-Deno.test("buildDagNodeTooltip degrades to the label when no summary is known", () => {
+test("buildDagNodeTooltip degrades to the label when no summary is known", () => {
   const tooltip = buildDagNodeTooltip({
     node: {
       id: "neuron:hidden-A",
@@ -355,7 +351,7 @@ Deno.test("buildDagNodeTooltip degrades to the label when no summary is known", 
 // SVG rendering.
 // ---------------------------------------------------------------------------
 
-Deno.test("dagLayoutToSvgString renders one group per node and per edge", () => {
+test("dagLayoutToSvgString renders one group per node and per edge", () => {
   const layout = buildLayout();
   const svg = dagLayoutToSvgString(layout);
 
@@ -375,8 +371,8 @@ Deno.test("dagLayoutToSvgString renders one group per node and per edge", () => 
   );
 });
 
-Deno.test("dagLayoutToSvgString escapes markup in labels and tooltips", () => {
-  const snapshot = fixtureSnapshot() as Any;
+test("dagLayoutToSvgString escapes markup in labels and tooltips", () => {
+  const snapshot = fixtureSnapshot();
   snapshot.tooltips["input-2"] = {
     label: "<script>alert(1)</script>",
     group: "<img src=x onerror=alert(1)>",
@@ -394,22 +390,22 @@ Deno.test("dagLayoutToSvgString escapes markup in labels and tooltips", () => {
   );
 });
 
-Deno.test("computeDagLayout is deterministic for the same model", () => {
+test("computeDagLayout is deterministic for the same model", () => {
   const a = dagLayoutToSvgString(buildLayout());
   const b = dagLayoutToSvgString(buildLayout());
   assertEquals(a, b, "the same model must render identical SVG");
 });
 
-Deno.test("computeDagLayout renders collapsed low-impact aggregates", () => {
+test("computeDagLayout renders collapsed low-impact aggregates", () => {
   const snapshot = fixtureSnapshot();
   const model = buildAggregatedGraphModel(snapshot, { collapseThreshold: 0.5 });
   const layout = computeDagLayout(model, { snapshot });
-  const collapsed = layout.nodes.filter((n: Any) => n.kind === "collapsed");
+  const collapsed = layout.nodes.filter((n) => n.kind === "collapsed");
   assert(
     collapsed.length > 0,
     "a 50% collapse threshold should fold the weak neurons into an aggregate",
   );
-  for (const node of collapsed as Any[]) {
+  for (const node of collapsed) {
     assert(
       node.tooltip.includes("low-impact"),
       `collapsed tooltip should explain the fold, got: ${node.tooltip}`,
@@ -422,8 +418,8 @@ Deno.test("computeDagLayout renders collapsed low-impact aggregates", () => {
 // ---------------------------------------------------------------------------
 
 /** A model with `count` sibling nodes in one column, all feeding the output. */
-function wideModel(count: number): Any {
-  const nodes: Any[] = [{
+function wideModel(count) {
+  const nodes = [{
     id: "family:rates",
     kind: "family",
     label: "rates",
@@ -432,7 +428,7 @@ function wideModel(count: number): Any {
     memberCount: 1,
     impact: 1,
   }];
-  const edges: Any[] = [];
+  const edges = [];
   for (let i = 0; i < count; i++) {
     const id = `neuron:hidden-${i}`;
     nodes.push({
@@ -483,14 +479,14 @@ function wideModel(count: number): Any {
   };
 }
 
-Deno.test("computeDagLayout folds a wide column down to the row budget", () => {
-  const layout: Any = computeDagLayout(wideModel(120), {
+test("computeDagLayout folds a wide column down to the row budget", () => {
+  const layout = computeDagLayout(wideModel(120), {
     maxNodesPerColumn: 8,
   });
-  const column = layout.nodes.filter((n: Any) => n.column === 1);
+  const column = layout.nodes.filter((n) => n.column === 1);
   assertEquals(column.length, 8, "column should be capped at the row budget");
 
-  const fold = column.find((n: Any) => n.id.startsWith("overflow:"));
+  const fold = column.find((n) => n.id.startsWith("overflow:"));
   assert(fold, "the folded remainder should render as one aggregate node");
   assertEquals(fold.kind, "collapsed");
   assertEquals(fold.memberCount, 113, "fold should keep every folded member");
@@ -501,17 +497,17 @@ Deno.test("computeDagLayout folds a wide column down to the row budget", () => {
   );
 });
 
-Deno.test("computeDagLayout re-points edges of folded nodes onto the aggregate", () => {
-  const layout: Any = computeDagLayout(wideModel(120), {
+test("computeDagLayout re-points edges of folded nodes onto the aggregate", () => {
+  const layout = computeDagLayout(wideModel(120), {
     maxNodesPerColumn: 8,
   });
-  const rendered = new Set(layout.nodes.map((n: Any) => n.id));
-  for (const edge of layout.edges as Any[]) {
+  const rendered = new Set(layout.nodes.map((n) => n.id));
+  for (const edge of layout.edges) {
     assert(rendered.has(edge.from), `dangling edge source ${edge.from}`);
     assert(rendered.has(edge.to), `dangling edge target ${edge.to}`);
   }
-  const foldId = layout.nodes.find((n: Any) => n.id.startsWith("overflow:")).id;
-  const intoFold = layout.edges.filter((e: Any) => e.to === foldId);
+  const foldId = layout.nodes.find((n) => n.id.startsWith("overflow:")).id;
+  const intoFold = layout.edges.filter((e) => e.to === foldId);
   assertEquals(intoFold.length, 1, "merged edges must not duplicate");
   assertEquals(
     intoFold[0].memberCount,
@@ -520,16 +516,16 @@ Deno.test("computeDagLayout re-points edges of folded nodes onto the aggregate",
   );
 });
 
-Deno.test("computeDagLayout leaves a column under the row budget untouched", () => {
-  const layout: Any = computeDagLayout(wideModel(4), { maxNodesPerColumn: 8 });
+test("computeDagLayout leaves a column under the row budget untouched", () => {
+  const layout = computeDagLayout(wideModel(4), { maxNodesPerColumn: 8 });
   assertEquals(
-    layout.nodes.filter((n: Any) => n.id.startsWith("overflow:")).length,
+    layout.nodes.filter((n) => n.id.startsWith("overflow:")).length,
     0,
   );
   assertEquals(layout.meta.foldedNodeCount, 0);
 });
 
-Deno.test("computeDagLayout throws when the model has no nodes", () => {
+test("computeDagLayout throws when the model has no nodes", () => {
   let threw = false;
   try {
     computeDagLayout({ nodes: [], edges: [], layers: [], meta: {} });

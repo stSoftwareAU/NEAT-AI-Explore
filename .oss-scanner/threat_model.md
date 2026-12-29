@@ -45,7 +45,7 @@ server only) and `quality/` shell gates.
 
 From `/src`: `deno test -A --reporter=dot` runs the suite (about 130 files under
 `tests/`, mostly DOM-free module tests with `@b-fuze/deno-dom`);
-`tests/snapshot_loader*_test.ts`, `tests/browser/csp_meta_test.js` and
+`tests/browser/snapshot_loader*_test.js`, `tests/browser/csp_meta_test.js` and
 `tests/browser/pwa_test.js` are the closest to the trust boundary.
 `deno check helpers/
 scripts/ tests/ docs/` type-checks everything. No browser

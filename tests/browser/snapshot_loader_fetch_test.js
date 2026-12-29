@@ -1,6 +1,7 @@
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
-import { fetchSnapshotJson } from "../docs/shared/snapshot_loader.js";
+import { fetchSnapshotJson } from "../../docs/shared/snapshot_loader.js";
 
 // --- fetchSnapshotJson ---
 //
@@ -12,10 +13,10 @@ import { fetchSnapshotJson } from "../docs/shared/snapshot_loader.js";
  * Run `fn` with `globalThis.fetch` temporarily replaced by `stub`, restoring
  * the original afterwards regardless of outcome.
  */
-async function withFetch<T>(
-  stub: typeof globalThis.fetch,
-  fn: () => Promise<T>,
-): Promise<T> {
+async function withFetch(
+  stub,
+  fn,
+) {
   const original = globalThis.fetch;
   globalThis.fetch = stub;
   try {
@@ -30,12 +31,12 @@ async function withFetch<T>(
  * the exponential-backoff retry path does not actually wait. Restores the
  * original afterwards.
  */
-async function withoutDelay<T>(fn: () => Promise<T>): Promise<T> {
+async function withoutDelay(fn) {
   const original = globalThis.setTimeout;
-  globalThis.setTimeout = ((cb: (...a: unknown[]) => void) => {
+  globalThis.setTimeout = (cb) => {
     cb();
     return 0;
-  }) as unknown as typeof globalThis.setTimeout;
+  };
   try {
     return await fn();
   } finally {
@@ -45,10 +46,10 @@ async function withoutDelay<T>(fn: () => Promise<T>): Promise<T> {
 
 /** Build a streaming Response that emits `chunks` and reports content-length. */
 function streamingResponse(
-  chunks: Uint8Array[],
-  headers: Record<string, string>,
-): Response {
-  const body = new ReadableStream<Uint8Array>({
+  chunks,
+  headers,
+) {
+  const body = new ReadableStream({
     start(controller) {
       for (const chunk of chunks) controller.enqueue(chunk);
       controller.close();
@@ -57,7 +58,7 @@ function streamingResponse(
   return new Response(body, { status: 200, headers });
 }
 
-Deno.test("fetchSnapshotJson happy path returns parsed JSON", async () => {
+test("fetchSnapshotJson happy path returns parsed JSON", async () => {
   const payload = { meta: { version: "1.0" }, nodes: [1, 2, 3] };
   const stub = () =>
     Promise.resolve(
@@ -67,13 +68,13 @@ Deno.test("fetchSnapshotJson happy path returns parsed JSON", async () => {
       }),
     );
   const result = await withFetch(
-    stub as typeof globalThis.fetch,
+    stub,
     () => fetchSnapshotJson("snapshot.json"),
   );
   assertEquals(JSON.stringify(result), JSON.stringify(payload));
 });
 
-Deno.test("fetchSnapshotJson absorbs a transient failure then succeeds", async () => {
+test("fetchSnapshotJson absorbs a transient failure then succeeds", async () => {
   const payload = { ok: true };
   let calls = 0;
   const stub = () => {
@@ -85,7 +86,7 @@ Deno.test("fetchSnapshotJson absorbs a transient failure then succeeds", async (
   };
   const result = await withoutDelay(() =>
     withFetch(
-      stub as typeof globalThis.fetch,
+      stub,
       () => fetchSnapshotJson("snapshot.json"),
     )
   );
@@ -93,23 +94,23 @@ Deno.test("fetchSnapshotJson absorbs a transient failure then succeeds", async (
   assert(calls >= 2, "fetch should have been retried after the first failure");
 });
 
-Deno.test("fetchSnapshotJson throws on HTTP error status", async () => {
+test("fetchSnapshotJson throws on HTTP error status", async () => {
   const stub = () => Promise.resolve(new Response(null, { status: 503 }));
   let threw = false;
   try {
     await withFetch(
-      stub as typeof globalThis.fetch,
+      stub,
       () => fetchSnapshotJson("snapshot.json"),
     );
   } catch (e) {
     threw = true;
     assert(e instanceof Error, "should throw an Error");
-    assertEquals((e as Error).message, "HTTP 503");
+    assertEquals(e.message, "HTTP 503");
   }
   assert(threw, "expected fetchSnapshotJson to throw on a 503 response");
 });
 
-Deno.test("fetchSnapshotJson client-side decompresses a .gz response", async () => {
+test("fetchSnapshotJson client-side decompresses a .gz response", async () => {
   const payload = { meta: { compressed: true } };
   const encoded = new TextEncoder().encode(JSON.stringify(payload));
   const compressedStream = new Blob([encoded]).stream().pipeThrough(
@@ -126,13 +127,13 @@ Deno.test("fetchSnapshotJson client-side decompresses a .gz response", async () 
       }),
     );
   const result = await withFetch(
-    stub as typeof globalThis.fetch,
+    stub,
     () => fetchSnapshotJson("snapshot.json.gz"),
   );
   assertEquals(JSON.stringify(result), JSON.stringify(payload));
 });
 
-Deno.test("fetchSnapshotJson reports monotonically increasing progress", async () => {
+test("fetchSnapshotJson reports monotonically increasing progress", async () => {
   const payload = { values: [1, 2, 3, 4, 5] };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   const mid = Math.floor(bytes.length / 2);
@@ -146,9 +147,9 @@ Deno.test("fetchSnapshotJson reports monotonically increasing progress", async (
       }),
     );
 
-  const received: number[] = [];
+  const received = [];
   const result = await withFetch(
-    stub as typeof globalThis.fetch,
+    stub,
     () =>
       fetchSnapshotJson("snapshot.json", {
         onProgress: (p) => received.push(p.receivedBytes),

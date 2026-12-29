@@ -69,6 +69,9 @@ themselves; minor and major bumps are made manually when warranted.
 - **The compare tests run in a real browser (#722).** The tests of the compare
   page (2 files, 11 cases) are plain JavaScript under `tests/browser/` now, no
   longer TypeScript in Deno. No case was dropped.
+- **The model tests run in a real browser (#723).** The tests of the snapshot
+  loader, the model and its analysis (15 files, 155 cases) are plain JavaScript
+  under `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
