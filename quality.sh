@@ -72,6 +72,11 @@ echo "==> Type check"
 deno check helpers/ scripts/ tests/ docs/
 
 echo ""
+echo "==> Python tests"
+# Tests move from Deno to Python's standard library one group at a time (#704).
+"$ROOT_DIR/quality/python_tests.sh"
+
+echo ""
 echo "==> Tests"
 deno test -A --reporter=dot
 

@@ -70,8 +70,10 @@ Every PR must pass `./quality.sh` cleanly before review. The script runs:
 1. `deno fmt --check` — formatting (Deno is strict; run `deno fmt` to fix).
 2. `deno lint` — linting (config in [`deno.json`](deno.json)).
 3. `deno check helpers/ scripts/ tests/` — TypeScript type checking.
-4. `deno test -A --reporter=dot` — full test suite (Deno tests in `tests/`); the
-   dot reporter hides per-test pass lines but prints every failure in full.
+4. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
+   when a test fails and when it finds no tests.
+5. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
+   reporter hides per-test pass lines but prints every failure in full.
 
 Run locally (always redirect stdin on unattended machines):
 
@@ -87,7 +89,10 @@ narrow (vendor bundles and a small set of browser-only entry points).
 
 ## 🧪 Tests
 
-- Tests live in `tests/` and are written in Deno TypeScript.
+- Tests live in `tests/`. The suite is moving from Deno TypeScript to Python
+  (#704), so both kinds are there for now. Tests of the Python scripts are
+  `tests/<name>_test.py`, written with the standard library's `unittest` and
+  nothing else. The rest are Deno TypeScript, `tests/<name>_test.ts`.
 - Write **"what" tests**: import a module, call a function with known inputs,
   and assert on the result. Do **not** write tests that read source files as
   text and grep for implementation patterns — those break on any refactor and
@@ -99,10 +104,15 @@ narrow (vendor bundles and a small set of browser-only entry points).
 
 ```bash
 # Run all tests
+quality/python_tests.sh
 deno test -A
 
 # Run a single test file
+python3 tests/server_test.py
 deno test -A tests/snapshot_loader_test.ts
+
+# Run a single Python test
+python3 tests/server_test.py Server.test_takes_the_directory_from_serve_dir
 
 # Auto-fix formatting before committing
 deno fmt
