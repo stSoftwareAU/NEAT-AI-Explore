@@ -52,6 +52,11 @@ themselves; minor and major bumps are made manually when warranted.
 - **The tests of the workflows' triggers, gates and runtimes are in Python
   (#727).** They read the workflows with PyYAML, which GitHub's runners carry. A
   key given twice in a workflow is now an error, as it is on GitHub.
+- **The tests of the workflows' pins, credentials and scripts are in Python
+  (#728).** Only the workflow tests that describe Deno itself are left in
+  TypeScript. The credential test now covers every checkout, not a list of them,
+  and the `pa11y-ci` install step is run against a failing `npm` rather than
+  read.
 - **A version bump that cannot be pushed now fails its check
   (NEAT-AI-core#1105).** `semver-bump.yml` pushed with `git push || echo`, so a
   refused push passed. It now uses the family's shared `bot-push` action from

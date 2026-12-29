@@ -47,7 +47,7 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   `Develop`. Pushes matching its path filters deploy automatically; manual
   `workflow_dispatch` runs must also target `Develop`. Pages authentication
   retains `contents: read`, `pages: write` and `id-token: write`.
-  `tests/workflow_deploy_environment_test.ts` validates the Environment binding,
+  `tests/workflow_deploy_environment_test.py` validates the Environment binding,
   Develop push trigger, path filters, manual trigger and authentication
   permissions.
 - **Workflow lint gate**: `.github/workflows/actionlint.yml` runs
