@@ -53,11 +53,6 @@ themselves; minor and major bumps are made manually when warranted.
 - **Broken links between the published scripts are caught (#732).**
   `quality/link.sh` bundles the JavaScript with an esbuild pinned in
   `quality/tools.json`, and fails on a missing export, an import of a file that
-  is not there and a syntax error. The bundles are thrown away. `deno check` now
-  covers only the TypeScript that is left.
-- **Broken links between the published scripts are caught (#732).**
-  `quality/link.sh` bundles the JavaScript with an esbuild pinned in
-  `quality/tools.json`, and fails on a missing export, an import of a file that
   is not there, a page whose view is not there, an import from another site and
   a syntax error. The bundles are thrown away. `deno check` now covers only the
   TypeScript that is left.
