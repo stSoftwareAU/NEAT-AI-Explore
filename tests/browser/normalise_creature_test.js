@@ -1,8 +1,9 @@
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
-import { normaliseCreature } from "../docs/shared/snapshot_loader.js";
+import { normaliseCreature } from "../../docs/shared/snapshot_loader.js";
 
-Deno.test("normaliseCreature extracts creature from snapshot.creature", () => {
+test("normaliseCreature extracts creature from snapshot.creature", () => {
   const snapshot = {
     creature: {
       neurons: [{
@@ -24,7 +25,7 @@ Deno.test("normaliseCreature extracts creature from snapshot.creature", () => {
   assertEquals(result.synapses[0].toUuid, "output-0");
 });
 
-Deno.test("normaliseCreature falls back to creatureJson", () => {
+test("normaliseCreature falls back to creatureJson", () => {
   const snapshot = {
     creatureJson: {
       neurons: [],
@@ -37,18 +38,18 @@ Deno.test("normaliseCreature falls back to creatureJson", () => {
   assertEquals(result.creature, snapshot.creatureJson);
 });
 
-Deno.test("normaliseCreature throws when no creature found", () => {
+test("normaliseCreature throws when no creature found", () => {
   let threw = false;
   try {
     normaliseCreature({});
   } catch (e) {
     threw = true;
-    assert((e as Error).message.includes("No creature"));
+    assert(e.message.includes("No creature"));
   }
   assert(threw);
 });
 
-Deno.test("normaliseCreature normalises synapse UUID field names", () => {
+test("normaliseCreature normalises synapse UUID field names", () => {
   const snapshot = {
     creature: {
       neurons: [{
@@ -71,7 +72,7 @@ Deno.test("normaliseCreature normalises synapse UUID field names", () => {
   assertEquals(result.synapses[1].fromUuid, "input-1");
 });
 
-Deno.test("normaliseCreature filters out invalid synapses", () => {
+test("normaliseCreature filters out invalid synapses", () => {
   const snapshot = {
     creature: {
       neurons: [],
@@ -88,7 +89,7 @@ Deno.test("normaliseCreature filters out invalid synapses", () => {
   assertEquals(result.synapses.length, 1);
 });
 
-Deno.test("normaliseCreature creates synthetic input neurons", () => {
+test("normaliseCreature creates synthetic input neurons", () => {
   const snapshot = {
     creature: {
       neurons: [{
@@ -106,13 +107,12 @@ Deno.test("normaliseCreature creates synthetic input neurons", () => {
   assert(result.neuronsByUuid.has("input-0"));
   assert(result.neuronsByUuid.has("input-1"));
   assert(result.neuronsByUuid.has("input-2"));
-  // deno-lint-ignore no-explicit-any
-  const n0 = result.neuronsByUuid.get("input-0") as any;
+  const n0 = result.neuronsByUuid.get("input-0");
   assertEquals(n0.type, "input");
   assertEquals(n0.squash, "IDENTITY");
 });
 
-Deno.test(
+test(
   "normaliseCreature does not overwrite existing input neurons",
   () => {
     const snapshot = {
@@ -131,13 +131,12 @@ Deno.test(
       },
     };
     const result = normaliseCreature(snapshot);
-    // deno-lint-ignore no-explicit-any
-    const n0 = result.neuronsByUuid.get("input-0") as any;
+    const n0 = result.neuronsByUuid.get("input-0");
     assertEquals(n0.squash, "RELU");
   },
 );
 
-Deno.test("normaliseCreature builds inboundByTo index", () => {
+test("normaliseCreature builds inboundByTo index", () => {
   const snapshot = {
     creature: {
       neurons: [
@@ -157,7 +156,7 @@ Deno.test("normaliseCreature builds inboundByTo index", () => {
   assertEquals(inbound.length, 2);
 });
 
-Deno.test("normaliseCreature handles missing synapses array", () => {
+test("normaliseCreature handles missing synapses array", () => {
   const snapshot = {
     creature: {
       neurons: [],

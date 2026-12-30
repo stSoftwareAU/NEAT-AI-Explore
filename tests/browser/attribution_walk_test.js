@@ -1,16 +1,10 @@
-import { approx, assert } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert } from "./test_helpers.js";
 
-import { computeTopContributingInputs } from "../docs/shared/graph_analysis.js";
+import { computeTopContributingInputs } from "../../docs/shared/graph_analysis.js";
 
-Deno.test("attribution walk: top contributing inputs are derived from inbound shares", () => {
-  type Edge = {
-    fromUuid: string;
-    toUuid: string;
-    weight: number;
-    meanContribution: number;
-  };
-
-  const inbound: Record<string, Edge[]> = {
+test("attribution walk: top contributing inputs are derived from inbound shares", () => {
+  const inbound = {
     "output-0": [
       {
         fromUuid: "hidden-A",
