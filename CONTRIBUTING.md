@@ -19,8 +19,8 @@ model, and the conventions every PR is expected to follow.
 - Python 3 (3.9 or later, standard library only) for the local server and the
   publishing scripts, which the tests run. The tests of the workflows also need
   PyYAML (`python3 -m pip install pyyaml`).
-- (Optional) Playwright's Chromium binary if you want to regenerate PWA icons
-  and screenshots via `scripts/generate_pwa_assets.ts`. Install it once with
+- (Optional) Playwright's Chromium binary if you want to regenerate the PWA
+  screenshots via `scripts/generate_pwa_assets.ts`. Install it once with
   `deno run -A --node-modules-dir=none npm:playwright install chromium`.
 
 No `node_modules`, no build step — the app is plain HTML/JS/CSS served from
