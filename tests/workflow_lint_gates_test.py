@@ -7,7 +7,7 @@ branch red for a check that has passed (#453, #454).
 
 Their job timeouts, concurrency groups and checkout credentials are checked with
 those of every other workflow, in `workflow_job_timeout_test.py`,
-`workflow_concurrency_test.py` and `workflow_persist_credentials_test.ts`.
+`workflow_concurrency_test.py` and `workflow_persist_credentials_test.py`.
 """
 
 import unittest
