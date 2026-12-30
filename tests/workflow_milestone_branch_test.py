@@ -13,6 +13,25 @@ from workflow_helpers import list_workflow_files, load_workflow, triggers
 MILESTONES = ("milestone/foo", "milestone/issue-497-fix")
 BASES = ("Develop", "main", "feature-x")
 
+# Every workflow that checks pull requests. One that loses its `pull_request`
+# trigger, or goes, fails here until its line does too.
+GATES = {
+    "a11y.yml",
+    "actionlint.yml",
+    "bash-syntax.yml",
+    "codeql.yml",
+    "deno-pin-sync.yml",
+    "deno-quality.yml",
+    "dependency-audit.yml",
+    "dependency-quarantine.yml",
+    "dependency-review.yml",
+    "gitleaks.yml",
+    "markdown-lint.yml",
+    "semgrep.yml",
+    "semver-bump.yml",
+    "shellcheck.yml",
+}
+
 # Workflows that run on fewer pull requests, with the bases they must run on.
 FEWER = {
     # Scans PRs into Develop and into milestones (NEAT-AI-Discovery#2651).
@@ -35,12 +54,12 @@ def matches(pattern, branch):
 
 class MilestoneBranches(unittest.TestCase):
     def test_every_gate_runs_on_them_and_on_ordinary_branches(self):
-        gates = []
+        gates = set()
         for file in list_workflow_files():
             events = triggers(load_workflow(file))
             if "pull_request" not in events:
                 continue
-            gates.append(file)
+            gates.add(file)
             patterns = events["pull_request"]["branches"]
             for branch in FEWER.get(file, BASES + MILESTONES):
                 with self.subTest(workflow=file, branch=branch):
@@ -48,7 +67,7 @@ class MilestoneBranches(unittest.TestCase):
                         any(matches(pattern, branch) for pattern in patterns),
                         f"no match in {patterns}",
                     )
-        self.assertLessEqual(set(FEWER), set(gates), "a workflow in FEWER is gone")
+        self.assertEqual(gates, GATES)
 
     def test_a_star_stops_at_a_slash_and_two_do_not(self):
         for pattern, branch, expected in (
