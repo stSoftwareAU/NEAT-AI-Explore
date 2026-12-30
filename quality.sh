@@ -65,6 +65,8 @@ deno fmt --check
 
 echo ""
 echo "==> Lint"
+# Biome lints the JavaScript. TypeScript stays with Deno for now (#731).
+"$ROOT_DIR/quality/lint.sh"
 deno lint
 
 echo ""

@@ -14,14 +14,14 @@ import {
 function parseRgb(css) {
   const m = css.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
   if (!m) throw new Error(`unparseable rgb(): ${css}`);
-  return [parseInt(m[1]), parseInt(m[2]), parseInt(m[3])];
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
 }
 
 // Relative luminance per WCAG 2.x.
 function relativeLuminance([r, g, b]) {
   const toLin = (c) => {
     const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
 }

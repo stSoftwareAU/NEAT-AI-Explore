@@ -18,16 +18,8 @@
     ]
   },
   "lint": {
-    "exclude": [
-      "docs/app.js",
-      "docs/graph/graph.js",
-      "docs/starfield/starfield.js",
-      "docs/sankey/sankey.js",
-      "docs/sw.js",
-      "docs/shared/theme.js",
-      "docs/vendor/**",
-      "docs/evidence/**"
-    ]
+    "include": ["**/*.ts"],
+    "exclude": ["docs/vendor/**", "docs/evidence/**"]
   },
   "fmt": {
     "include": ["**/*.ts"],
@@ -37,7 +29,7 @@
     "exclude": ["tests/browser/"]
   },
   "tasks": {
-    "lint": "deno lint",
+    "lint": "deno lint && quality/lint.sh",
     "fmt": "deno fmt && quality/format.sh",
     "test": "deno test --allow-read --reporter=dot"
   }

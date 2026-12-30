@@ -16,8 +16,7 @@ import { parseStaticFiles } from "./pwa_sw_harness.js";
 function extractRelativeImports(source) {
   const imports = [];
   const re = /\bfrom\s+["'](\.[^"']+)["']/g;
-  let m;
-  while ((m = re.exec(source)) !== null) {
+  for (const m of source.matchAll(re)) {
     imports.push(m[1]);
   }
   return imports;

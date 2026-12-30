@@ -994,7 +994,7 @@ graph LR
     subgraph pipeline["Quality Gate Pipeline"]
         direction LR
         fmt["📐 quality/format.sh<br/>--check"]
-        lint["🔍 deno lint"]
+        lint["🔍 quality/lint.sh"]
         test["🧪 deno test -A --reporter=dot"]
         fmt -->|"pass"| lint
         lint -->|"pass"| test
@@ -1034,11 +1034,12 @@ block merge when they fail or never report:
 | `update-version`        | [`semver-bump.yml`](.github/workflows/semver-bump.yml)                     | ✅      | —         |
 
 `Quality Gate` runs `quality/format.sh --check` (dprint, for everything but
-TypeScript), `deno fmt --check` (TypeScript), `deno lint`, `deno check`
-(repo-wide, including `docs/`), the Python and browser tests, and
-`deno test -A --reporter=dot` with coverage. A failing `deno check` — for
-example, the duplicate top-level identifier regression fixed in #201 — turns it
-red and disables the **Merge** button (#211).
+TypeScript), `deno fmt --check` (TypeScript), `quality/lint.sh` (Biome, for
+JavaScript), `deno lint` (TypeScript), `deno check` (repo-wide, including
+`docs/`), the Python and browser tests, and `deno test -A --reporter=dot` with
+coverage. A failing `deno check` — for example, the duplicate top-level
+identifier regression fixed in #201 — turns it red and disables the **Merge**
+button (#211).
 
 Because a required workflow that GitHub skips never reports its check, a
 workflow that produces a required context **must not** set a workflow-level

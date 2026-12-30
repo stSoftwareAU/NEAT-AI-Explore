@@ -562,7 +562,8 @@ class FakeWorker {
   }
 
   addEventListener(type, fn) {
-    (this.listeners[type] ??= []).push(fn);
+    this.listeners[type] ??= [];
+    this.listeners[type].push(fn);
   }
   removeEventListener(type, fn) {
     this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn);

@@ -31,8 +31,7 @@ function nodeRadii(svg) {
   // Each topoNode group contains exactly one circle; capture them positionally.
   const out = [];
   const re = /<g class="topoNode"[^>]*>[\s\S]*?<circle[^>]*r="([\d.]+)"/g;
-  let m;
-  while ((m = re.exec(svg)) !== null) {
+  for (const m of svg.matchAll(re)) {
     out.push(Number(m[1]));
   }
   return out;
@@ -42,8 +41,7 @@ function nodeRadii(svg) {
 function lineStrokeWidths(svg) {
   const out = [];
   const re = /<line[^>]*stroke-width="([\d.]+)"/g;
-  let m;
-  while ((m = re.exec(svg)) !== null) {
+  for (const m of svg.matchAll(re)) {
     out.push(Number(m[1]));
   }
   return out;
@@ -53,8 +51,7 @@ function lineStrokeWidths(svg) {
 function lineStrokeColours(svg) {
   const out = [];
   const re = /<line[^>]*stroke="([^"]+)"/g;
-  let m;
-  while ((m = re.exec(svg)) !== null) {
+  for (const m of svg.matchAll(re)) {
     out.push(m[1]);
   }
   return out;
@@ -401,8 +398,7 @@ test("topologyToSvgString: dot title surfaces layer index and count", () => {
   const { svg } = topologyToSvgString(topo);
   const titles = [];
   const re = /<g class="topoNode"[^>]*>\s*<title>([^<]+)<\/title>/g;
-  let m;
-  while ((m = re.exec(svg)) !== null) titles.push(m[1]);
+  for (const m of svg.matchAll(re)) titles.push(m[1]);
   assertEquals(titles.length, 3);
   assertEquals(titles[0], "Layer 0 (input) · 1 neuron");
   assertEquals(titles[1], "Layer 1 (hidden) · 7 neurons");
@@ -425,8 +421,7 @@ test("topologyToSvgString: link title surfaces synapse count and Σw", () => {
   const { svg } = topologyToSvgString(topo);
   const titles = [];
   const re = /<g class="topoLink[^"]*"[^>]*>\s*<title>([^<]+)<\/title>/g;
-  let m;
-  while ((m = re.exec(svg)) !== null) titles.push(m[1]);
+  for (const m of svg.matchAll(re)) titles.push(m[1]);
   assertEquals(titles.length, 3);
   assertEquals(titles[0], "4 synapses · Σw = 1.57");
   assertEquals(titles[1], "1 synapse · Σw = -0.50");
@@ -509,8 +504,7 @@ test("topologyToSvgString: layer nodes carry data-layer-index in order", () => {
   const { svg } = topologyToSvgString(topo);
   const indices = [];
   const re = /data-layer-index="(\d+)"/g;
-  let m;
-  while ((m = re.exec(svg)) !== null) indices.push(Number(m[1]));
+  for (const m of svg.matchAll(re)) indices.push(Number(m[1]));
   assertEquals(indices.length, 2);
   assertEquals(indices[0], 0);
   assertEquals(indices[1], 1);

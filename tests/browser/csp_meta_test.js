@@ -185,8 +185,7 @@ for (const htmlPath of ENTRY_HTMLS) {
     // closing tags. Self-closing or src-only tags are fine.
     const inlineScriptRe = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
     const violations = [];
-    let m;
-    while ((m = inlineScriptRe.exec(html)) !== null) {
+    for (const m of html.matchAll(inlineScriptRe)) {
       const body = m[1].trim();
       if (body.length > 0) {
         violations.push(body.slice(0, 80));

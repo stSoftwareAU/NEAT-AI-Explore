@@ -354,7 +354,7 @@ async function autoLoadWithRetry(url) {
     await loadSnapshot(url, url);
     if (snapshot) return;
     if (attempt < AUTO_LOAD_MAX_RETRIES) {
-      const delay = AUTO_LOAD_RETRY_DELAY_MS * Math.pow(2, attempt);
+      const delay = AUTO_LOAD_RETRY_DELAY_MS * 2 ** attempt;
       setStatus(
         `Load failed — retrying in ${Math.round(delay / 1000)}s…`,
         "warn",

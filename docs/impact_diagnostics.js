@@ -55,7 +55,7 @@ export const GAUSSIAN_CLAMP_MAX = 100;
  */
 function isNumberArray(x) {
   return Array.isArray(x) &&
-    x.every((v) => typeof v === "number" && isFinite(v));
+    x.every((v) => typeof v === "number" && Number.isFinite(v));
 }
 
 /**
@@ -131,7 +131,7 @@ export function summariseSeriesStats(arr, options = {}) {
   let maxAbs = 0;
 
   for (const v of arr) {
-    if (typeof v !== "number" || !isFinite(v)) continue;
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
     n += 1;
     const delta = v - mean;
     mean += delta / n;
@@ -154,14 +154,14 @@ export function summariseSeriesStats(arr, options = {}) {
   const sample = [];
   if (take === arr.length) {
     for (const v of arr) {
-      if (typeof v === "number" && isFinite(v)) sample.push(v);
+      if (typeof v === "number" && Number.isFinite(v)) sample.push(v);
     }
   } else {
     const step = arr.length / take;
     for (let i = 0; i < take; i++) {
       const idx = Math.min(arr.length - 1, Math.floor(i * step));
       const v = arr[idx];
-      if (typeof v === "number" && isFinite(v)) sample.push(v);
+      if (typeof v === "number" && Number.isFinite(v)) sample.push(v);
     }
   }
   sample.sort((a, b) => a - b);
@@ -185,8 +185,8 @@ export function summariseSeriesStats(arr, options = {}) {
     n,
     mean,
     std,
-    min: isFinite(min) ? min : 0,
-    max: isFinite(max) ? max : 0,
+    min: Number.isFinite(min) ? min : 0,
+    max: Number.isFinite(max) ? max : 0,
     meanAbs,
     maxAbs,
     p01,
@@ -229,7 +229,7 @@ export function summariseDeadZoneStats(squash, preActs) {
 
   for (let i = 0; i < arr.length; i++) {
     const v = arr[i];
-    if (typeof v !== "number" || !isFinite(v)) {
+    if (typeof v !== "number" || !Number.isFinite(v)) {
       nonFiniteCount += 1;
       if (firstNonFiniteIndex == null) firstNonFiniteIndex = i;
       continue;
@@ -298,7 +298,7 @@ export function summariseErrorConcentration(contributions, options = {}) {
 
   for (let i = 0; i < arr.length; i++) {
     const v = arr[i];
-    if (typeof v !== "number" || !isFinite(v) || v < 0) continue;
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) continue;
     total += v;
     if (top.length < k || v > top[0].value) insertTop({ index: i, value: v });
   }
@@ -466,7 +466,7 @@ export function squashDerivative(squash, x) {
     case "ISRU": {
       // f(x)= x / sqrt(1 + αx^2) ; f'(x) = (1 + αx^2)^(-3/2), α=1
       const denom = 1 + x * x;
-      return { d: Math.pow(denom, -1.5), nonSmooth: false };
+      return { d: denom ** -1.5, nonSmooth: false };
     }
     case "SWISH": {
       // Swish (SiLU): f(x)=x*sigmoid(x) ; f'(x) = sigmoid(x) + x*sigmoid(x)*(1-sigmoid(x))
@@ -478,7 +478,7 @@ export function squashDerivative(squash, x) {
       // f(x) = 0.5*x*(1+tanh(√(2/π) * (x + GELU_APPROX_COEFF*x^3)))
       // f'(x) = cdf + pdf (see NEAT-AI GELU.derivative)
       const inner = Math.sqrt(2 / Math.PI) *
-        (x + GELU_APPROX_COEFF * Math.pow(x, 3));
+        (x + GELU_APPROX_COEFF * x ** 3);
       const tanhInner = Math.tanh(inner);
       const cdf = 0.5 * (1 + tanhInner);
       const pdf = (0.5 * x * (1 - tanhInner * tanhInner)) *
@@ -622,7 +622,9 @@ export function computePreActivations(input) {
     if (!uuid || typeof uuid !== "string") continue;
     const type = (n?.type ?? "").toString();
     if (type === "input") continue;
-    const bias = typeof n?.bias === "number" && isFinite(n.bias) ? n.bias : 0;
+    const bias = typeof n?.bias === "number" && Number.isFinite(n.bias)
+      ? n.bias
+      : 0;
     pre.set(uuid, Array(sampleCount).fill(bias));
   }
 
@@ -665,7 +667,7 @@ export function computeSquashDerivativeStats(input) {
     /** @type {number[]} */
     const ds = [];
     let nonSmooth = false;
-    let note = undefined;
+    let note;
 
     for (const x of pre) {
       const r = squashDerivative(squash, x);
@@ -673,7 +675,7 @@ export function computeSquashDerivativeStats(input) {
         nonSmooth = true;
         note = note ?? r.note;
       }
-      if (typeof r.d === "number" && isFinite(r.d)) ds.push(r.d);
+      if (typeof r.d === "number" && Number.isFinite(r.d)) ds.push(r.d);
       else ds.push(0); // treat unknown derivative as 0 for saturation proxy
     }
 

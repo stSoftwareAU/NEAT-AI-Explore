@@ -129,7 +129,7 @@ test("GELU derivative uses GELU_APPROX_COEFF in tanh approximation", () => {
   // formula using GELU_APPROX_COEFF.
   const x = 1;
   const inner = Math.sqrt(2 / Math.PI) *
-    (x + GELU_APPROX_COEFF * Math.pow(x, 3));
+    (x + GELU_APPROX_COEFF * x ** 3);
   const tanhInner = Math.tanh(inner);
   const cdf = 0.5 * (1 + tanhInner);
   const pdf = (0.5 * x * (1 - tanhInner * tanhInner)) *

@@ -51,7 +51,7 @@ function touchEvent(points) {
 }
 
 function keyEvent(key) {
-  return { key, preventDefault: () => {} };
+  return { key, preventDefault: () => {/* nothing to prevent */} };
 }
 
 test("attaching sets the viewBox to the whole diagram", () => {
@@ -265,7 +265,7 @@ test("the wheel zooms about the pointer", () => {
     deltaY: -100,
     clientX: 0,
     clientY: 0,
-    preventDefault: () => {},
+    preventDefault: () => {/* nothing to prevent */},
   });
   const view = f.controller.window();
   assert(f.controller.zoom() > 1, "scrolling up must zoom in");

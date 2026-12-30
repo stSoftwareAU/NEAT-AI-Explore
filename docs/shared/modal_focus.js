@@ -44,7 +44,7 @@ export function getInitialFocusTarget(modalPanel) {
  * @returns {() => void} cleanup function
  */
 export function installFocusTrap(container) {
-  if (!container) return () => {};
+  if (!container) return () => {/* nothing to undo */};
 
   function handler(e) {
     if (e.key !== "Tab") return;

@@ -21,8 +21,7 @@ export function parseStaticFiles(swSource) {
   const endIdx = swSource.indexOf("];", startIdx);
   if (startIdx < 0 || endIdx < 0) return paths;
   const block = swSource.slice(startIdx, endIdx + 2);
-  let m;
-  while ((m = re.exec(block)) !== null) {
+  for (const m of block.matchAll(re)) {
     paths.push(m[1]);
   }
   return paths;
@@ -57,7 +56,7 @@ export function loadServiceWorker(swSource, origin = "https://neat.test") {
       ),
     open: () =>
       Promise.resolve({
-        put: () => {},
+        put: () => {/* not recorded */},
         add: () => Promise.resolve(),
         match: () => Promise.resolve(undefined),
       }),

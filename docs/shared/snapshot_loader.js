@@ -197,7 +197,7 @@ export async function fetchSnapshotJson(url, opts = {}) {
       _lastError = e;
       // If this wasn't our last attempt, wait before retrying (exponential backoff).
       if (attempt < FETCH_MAX_RETRIES) {
-        const delay = FETCH_RETRY_DELAY_MS * Math.pow(2, attempt);
+        const delay = FETCH_RETRY_DELAY_MS * 2 ** attempt;
         await new Promise((resolve) => setTimeout(resolve, delay));
         continue;
       }

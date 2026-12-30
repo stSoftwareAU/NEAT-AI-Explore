@@ -50,7 +50,10 @@ jobs:
         run: quality/format.sh --check
       - name: Format check (TypeScript)
         run: deno fmt --check
+      # Biome, pinned in quality/tools.json, lints the JavaScript (#731).
       - name: Lint
+        run: quality/lint.sh
+      - name: Lint (TypeScript)
         run: deno lint
       - name: Type check
         # Issue #210 — keep aligned with quality.sh; cover docs/ so type

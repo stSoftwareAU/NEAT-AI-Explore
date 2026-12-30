@@ -246,9 +246,9 @@ test("the list closes on the close button and on Escape", () => {
   assertEquals(rows(f.doc).length, 0, "closing must clear the rendered page");
 
   f.controller.open(f.node, { totalScore: f.flow.totalScore });
-  const escape = new Event("keydown", { bubbles: true });
-  escape.key = "Escape";
-  f.doc.dispatchEvent(escape);
+  const escapeKey = new Event("keydown", { bubbles: true });
+  escapeKey.key = "Escape";
+  f.doc.dispatchEvent(escapeKey);
   assertEquals(f.controller.isOpen(), false, "Escape must dismiss");
 });
 
