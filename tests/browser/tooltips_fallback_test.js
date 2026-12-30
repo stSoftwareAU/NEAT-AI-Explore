@@ -125,10 +125,10 @@ test("loadFallbackTooltips does not cache a failed fetch", async () => {
     return Promise.resolve(new Response("nope", { status: 500 }));
   };
   await loadFallbackTooltips({ fetchImpl: failing, url: "/t.json" }).catch(
-    () => {},
+    () => {/* the failure is expected */},
   );
   await loadFallbackTooltips({ fetchImpl: failing, url: "/t.json" }).catch(
-    () => {},
+    () => {/* the failure is expected */},
   );
   assertEquals(calls, 2);
   resetFallbackTooltipsCache();

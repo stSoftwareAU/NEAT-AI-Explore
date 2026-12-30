@@ -74,7 +74,7 @@ class WorkflowHelpers(unittest.TestCase):
 
     def test_a_step_is_found_by_its_name(self):
         script = step_script("deno-quality.yml", "quality", "Lint")
-        self.assertEqual(script, "deno lint")
+        self.assertEqual(script, "quality/lint.sh")
         with self.assertRaises(LookupError):
             step_script("deno-quality.yml", "quality", "No such step")
 

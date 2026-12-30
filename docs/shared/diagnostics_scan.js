@@ -45,7 +45,7 @@ export function scan1d(arr) {
   let firstNonFinitePos = null;
   for (let i = 0; i < arr.length; i++) {
     const v = arr[i];
-    if (typeof v === "number" && isFinite(v)) continue;
+    if (typeof v === "number" && Number.isFinite(v)) continue;
     count += 1;
     if (firstPos == null) firstPos = i;
     if (v == null) {
@@ -100,7 +100,7 @@ export function scan2d(arr) {
     if (!Array.isArray(row)) continue;
     for (let j = 0; j < row.length; j++) {
       const v = row[j];
-      if (typeof v === "number" && isFinite(v)) continue;
+      if (typeof v === "number" && Number.isFinite(v)) continue;
       count += 1;
       if (firstPos == null) firstPos = i;
       if (v == null) {
@@ -290,7 +290,7 @@ export function computeErrorConcentrationIssues({ recording }) {
       let sum = 0;
       let n = 0;
       for (const e of row) {
-        if (typeof e !== "number" || !isFinite(e)) continue;
+        if (typeof e !== "number" || !Number.isFinite(e)) continue;
         sum += e * e;
         n += 1;
       }

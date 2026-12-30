@@ -70,13 +70,13 @@ const UNBOUNDED_FAMILIES = Object.freeze(
  */
 export function squashEmitCeiling(squash, recordedActivationMax) {
   const key = typeof squash === "string" ? squash.trim().toUpperCase() : "";
-  if (key && Object.prototype.hasOwnProperty.call(BOUNDED_CEILINGS, key)) {
+  if (key && Object.hasOwn(BOUNDED_CEILINGS, key)) {
     return BOUNDED_CEILINGS[key];
   }
 
   if (
     typeof recordedActivationMax === "number" &&
-    isFinite(recordedActivationMax) &&
+    Number.isFinite(recordedActivationMax) &&
     recordedActivationMax > 0
   ) {
     // Even for bounded squashes, recordedActivationMax can be a tighter cap if

@@ -165,8 +165,8 @@ test("computeTopInputCorrelations respects maxInputs cap", () => {
   });
   // All pairs should only be among input-0, input-1, input-2
   for (const pair of result) {
-    const aIdx = parseInt(pair.a.replace("input-", ""));
-    const bIdx = parseInt(pair.b.replace("input-", ""));
+    const aIdx = Number(pair.a.replace("input-", ""));
+    const bIdx = Number(pair.b.replace("input-", ""));
     assert(aIdx < 3, `Expected input index < 3 but got ${aIdx}`);
     assert(bIdx < 3, `Expected input index < 3 but got ${bIdx}`);
   }

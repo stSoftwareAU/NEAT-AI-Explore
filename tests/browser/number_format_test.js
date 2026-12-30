@@ -46,13 +46,13 @@ test("formatInteger - missing or invalid input returns placeholder", () => {
 /* ── formatDecimal ──────────────────────────────────────────────────────── */
 
 test("formatDecimal - default 2 decimal places", () => {
-  assertEquals(formatDecimal(3.14159), "3.14");
+  assertEquals(formatDecimal(12.34567), "12.35");
   assertEquals(formatDecimal(0), "0.00");
   assertEquals(formatDecimal(-1.5), "-1.50");
 });
 
 test("formatDecimal - custom places", () => {
-  assertEquals(formatDecimal(3.14159, 4), "3.1416");
+  assertEquals(formatDecimal(12.34567, 4), "12.3457");
   assertEquals(formatDecimal(0.5, 0), "1");
   assertEquals(formatDecimal(1234.5678, 1), "1,234.6");
 });

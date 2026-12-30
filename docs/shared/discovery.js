@@ -37,7 +37,7 @@ export function normaliseCandidate(raw, idx) {
   }
 
   function asNum(v) {
-    return typeof v === "number" && isFinite(v) ? v : null;
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
   }
 
   const fromUuid = asStr(pick(

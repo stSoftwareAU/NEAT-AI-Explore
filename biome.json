@@ -1,0 +1,27 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": {
+    "includes": [
+      "**/*.{js,mjs,cjs}",
+      "!docs/app.js",
+      "!docs/graph/graph.js",
+      "!docs/starfield/starfield.js",
+      "!docs/sankey/sankey.js",
+      "!docs/sw.js",
+      "!docs/shared/theme.js",
+      "!docs/vendor",
+      "!docs/evidence"
+    ]
+  },
+  "linter": {
+    "rules": {
+      "suspicious": {
+        "noEmptyBlockStatements": "error",
+        "noVar": "error",
+        "useAwait": "error"
+      }
+    }
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false }
+}

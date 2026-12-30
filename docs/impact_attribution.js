@@ -110,7 +110,7 @@ export function computeImpactBreakdownToOutputs(input) {
     if (!s || typeof s.fromUuid !== "string" || typeof s.toUuid !== "string") {
       continue;
     }
-    if (typeof s.weight !== "number" || !isFinite(s.weight)) continue;
+    if (typeof s.weight !== "number" || !Number.isFinite(s.weight)) continue;
     if (!outgoing.has(s.fromUuid)) outgoing.set(s.fromUuid, []);
     outgoing.get(s.fromUuid).push(s);
   }
@@ -219,7 +219,7 @@ export function computeImpactBreakdownToOutputs(input) {
         score: agg.score,
         share,
         allocatedImpact:
-          typeof neuronImpact === "number" && isFinite(neuronImpact)
+          typeof neuronImpact === "number" && Number.isFinite(neuronImpact)
             ? neuronImpact * share
             : null,
         pathCount: agg.pathCount,
@@ -364,18 +364,18 @@ export function computeInboundSynapseImpactAllocation(input) {
   const rows = inboundSynapses
     .filter((s) =>
       s && typeof s.fromUuid === "string" && typeof s.toUuid === "string" &&
-      typeof s.weight === "number" && isFinite(s.weight)
+      typeof s.weight === "number" && Number.isFinite(s.weight)
     )
     .map((s) => {
       const mc = s.meanContribution;
-      const score = typeof mc === "number" && isFinite(mc)
+      const score = typeof mc === "number" && Number.isFinite(mc)
         ? Math.abs(mc)
         : Math.abs(s.weight);
       return { ...s, score };
     });
 
   const totalScore = rows.reduce(
-    (acc, r) => acc + (isFinite(r.score) ? r.score : 0),
+    (acc, r) => acc + (Number.isFinite(r.score) ? r.score : 0),
     0,
   );
 
@@ -383,7 +383,7 @@ export function computeInboundSynapseImpactAllocation(input) {
     toNeuronSquash,
     typeof recordedActivationMax === "number" ? recordedActivationMax : null,
   );
-  const haveFiniteCeiling = isFinite(emitCeiling) && emitCeiling > 0;
+  const haveFiniteCeiling = Number.isFinite(emitCeiling) && emitCeiling > 0;
 
   // Issue #513 — selection-squash awareness. MINIMUM/MAXIMUM/IF neurons pick a
   // single operand per observation, so the additive `|meanContribution|` share
@@ -414,7 +414,7 @@ export function computeInboundSynapseImpactAllocation(input) {
 
     let allocatedImpact = null;
     if (
-      typeof neuronImpact === "number" && isFinite(neuronImpact) &&
+      typeof neuronImpact === "number" && Number.isFinite(neuronImpact) &&
       totalScore > 0
     ) {
       // Preserve the sign of neuronImpact, but cap its magnitude at the

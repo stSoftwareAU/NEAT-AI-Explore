@@ -45,6 +45,10 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **Biome lints the JavaScript (#731).** `quality/lint.sh` replaces `deno lint`
+  for every JavaScript file it covered, and a warning now fails too. Biome is
+  pinned in `quality/tools.json` and its settings are in `biome.json`. Each
+  finding is fixed; no rule is switched off. `deno lint` keeps the TypeScript.
 - **dprint checks the formatting of everything but TypeScript (#730).**
   `quality/format.sh` formats JavaScript, JSON, Markdown, CSS, HTML and YAML,
   and its `--check` step replaces most of `deno fmt --check`. dprint and its

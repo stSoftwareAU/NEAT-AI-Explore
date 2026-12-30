@@ -50,7 +50,7 @@ export function sampleSeries(arr, maxLen = 512) {
   for (let i = 0; i < take; i++) {
     const idx = Math.min(arr.length - 1, Math.floor(i * step));
     const v = arr[idx];
-    out.push(typeof v === "number" && isFinite(v) ? v : 0);
+    out.push(typeof v === "number" && Number.isFinite(v) ? v : 0);
   }
   return out;
 }

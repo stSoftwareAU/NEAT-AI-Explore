@@ -43,7 +43,8 @@ class MockElement {
     return this.attributes[name];
   }
   addEventListener(name, fn) {
-    (this.listeners[name] ??= []).push(fn);
+    this.listeners[name] ??= [];
+    this.listeners[name].push(fn);
   }
   removeEventListener(name, fn) {
     const arr = this.listeners[name];
@@ -79,7 +80,8 @@ class MockDocument {
   documentElement = new MockElement("html");
   listeners = {};
   addEventListener(name, fn) {
-    (this.listeners[name] ??= []).push(fn);
+    this.listeners[name] ??= [];
+    this.listeners[name].push(fn);
   }
   removeEventListener(name, fn) {
     const arr = this.listeners[name];

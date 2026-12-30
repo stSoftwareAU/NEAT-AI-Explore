@@ -50,7 +50,7 @@ export function createZoomPanController(options = {}) {
     ((el) =>
       el?.getBoundingClientRect?.() ??
         { left: 0, top: 0, width: 0, height: 0 });
-  const onChange = options.onChange ?? (() => {});
+  const onChange = options.onChange ?? (() => {/* nobody listens */});
 
   /** @type {any} */
   let target = null;

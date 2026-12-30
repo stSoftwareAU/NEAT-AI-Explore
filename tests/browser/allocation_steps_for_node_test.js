@@ -142,7 +142,7 @@ test("allocationStepsForNode - matches a direct allocation call", () => {
     toNeuronSquash: "TANH",
     recordedActivationMax: 0.8,
   }).synapses
-    .filter((r) => isFinite(r.share) && r.share > 0)
+    .filter((r) => Number.isFinite(r.share) && r.share > 0)
     .slice(0, 2)
     .map((r) => ({ uuid: r.fromUuid, share: r.share }));
 

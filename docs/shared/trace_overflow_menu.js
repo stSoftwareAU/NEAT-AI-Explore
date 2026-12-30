@@ -56,7 +56,9 @@ export function wireTraceOverflowMenu(wrapper, documentRef) {
 
   // Close when a menu item is chosen so the popup does not linger.
   wrapper.querySelectorAll(".traceOverflowMenu [role=menuitem]")
-    .forEach((item) => item.addEventListener("click", () => close()));
+    .forEach((item) => {
+      item.addEventListener("click", () => close());
+    });
 
   // Close on outside click and Escape.
   if (doc && typeof doc.addEventListener === "function") {

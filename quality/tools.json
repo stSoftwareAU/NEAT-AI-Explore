@@ -62,5 +62,13 @@
     "sha256": "40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae",
     "released": "2026-01-09",
     "file": "plugin.wasm"
+  },
+  "biome": {
+    "version": "2.6.12",
+    "platform": "Linux-x86_64",
+    "url": "https://github.com/biomejs/biome/releases/download/%40biomejs%2Fbiome%402.6.12/biome-linux-x64",
+    "sha256": "d28f1c467655b1e1dd0a90e3459d6f954c50a9e9f463838042fd82ddb2dee400",
+    "released": "2026-12-22",
+    "file": "biome"
   }
 }

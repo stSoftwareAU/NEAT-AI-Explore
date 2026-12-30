@@ -126,9 +126,10 @@ export function allocationStepsForNode(input) {
   const getNeuronSquash = input?.getNeuronSquash;
   const getRecordedActivationMax = input?.getRecordedActivationMax;
   const rawCap = input?.maxInboundPerNode;
-  const maxInboundPerNode = typeof rawCap === "number" && isFinite(rawCap)
-    ? Math.max(0, Math.floor(rawCap))
-    : Number.MAX_SAFE_INTEGER;
+  const maxInboundPerNode =
+    typeof rawCap === "number" && Number.isFinite(rawCap)
+      ? Math.max(0, Math.floor(rawCap))
+      : Number.MAX_SAFE_INTEGER;
 
   const toNeuronSquash = typeof getNeuronSquash === "function"
     ? getNeuronSquash(uuid)
@@ -157,7 +158,8 @@ export function allocationStepsForNode(input) {
 
   return (allocation?.synapses ?? [])
     .filter((r) =>
-      r && typeof r.share === "number" && isFinite(r.share) && r.share > 0
+      r && typeof r.share === "number" && Number.isFinite(r.share) &&
+      r.share > 0
     )
     .slice(0, maxInboundPerNode)
     .map((r) => ({ uuid: r.fromUuid, share: r.share }));
