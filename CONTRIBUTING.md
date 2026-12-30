@@ -17,7 +17,8 @@ model, and the conventions every PR is expected to follow.
   `deno upgrade` on a best-effort basis).
 - A POSIX shell (`bash`) for running `quality.sh`.
 - Python 3 (3.9 or later, standard library only) for the local server and the
-  publishing scripts, which the tests run.
+  publishing scripts, which the tests run. The tests of the workflows also need
+  PyYAML (`python3 -m pip install pyyaml`).
 - (Optional) Playwright's Chromium binary if you want to regenerate the PWA
   screenshots via `scripts/generate_pwa_assets.ts`. Install it once with
   `deno run -A --node-modules-dir=none npm:playwright install chromium`.
@@ -90,9 +91,11 @@ narrow (vendor bundles and a small set of browser-only entry points).
 ## 🧪 Tests
 
 - Tests live in `tests/`. The suite is moving from Deno TypeScript to Python
-  (#704), so both kinds are there for now. Tests of the Python scripts are
-  `tests/<name>_test.py`, written with the standard library's `unittest` and
-  nothing else. The rest are Deno TypeScript, `tests/<name>_test.ts`.
+  (#704), so both kinds are there for now. The Python tests are
+  `tests/<name>_test.py`, written with the standard library's `unittest`. PyYAML
+  is the one package they use beyond it, only to read the workflows
+  (`tests/workflow_helpers.py`). The rest are Deno TypeScript,
+  `tests/<name>_test.ts`.
 - Write **"what" tests**: import a module, call a function with known inputs,
   and assert on the result. Do **not** write tests that read source files as
   text and grep for implementation patterns — those break on any refactor and
