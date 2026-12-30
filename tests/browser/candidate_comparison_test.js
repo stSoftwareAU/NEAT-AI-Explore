@@ -15,24 +15,22 @@
  * fails these before merge — the failure-detection contract from the issue.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
 import {
   buildCandidateHref,
   CANDIDATE_VIEWS,
-} from "../docs/shared/candidate_views.js";
-import { resolveSnapshotUrlFromParams } from "../docs/shared/snapshot_loader.js";
-import { buildAggregatedGraphModel } from "../docs/shared/aggregated_graph_model.js";
-import { buildSankeyFlow } from "../docs/shared/sankey_flow.js";
-import { extractTopImpactSubgraph } from "../docs/shared/subgraph_model.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/shared/candidate_views.js";
+import { resolveSnapshotUrlFromParams } from "../../docs/shared/snapshot_loader.js";
+import { buildAggregatedGraphModel } from "../../docs/shared/aggregated_graph_model.js";
+import { buildSankeyFlow } from "../../docs/shared/sankey_flow.js";
+import { extractTopImpactSubgraph } from "../../docs/shared/subgraph_model.js";
 
 const SNAPSHOT =
   "https://stsoftwareau.github.io/NEAT-AI-Snapshot/snapshot.json.gz";
 
-function fixtureSnapshot(): unknown {
+function fixtureSnapshot() {
   return {
     tooltips: {
       "input-0": { label: "Cash rate", group: "rates" },
@@ -55,7 +53,7 @@ function fixtureSnapshot(): unknown {
   };
 }
 
-Deno.test("the chooser lists all three candidate views", () => {
+test("the chooser lists all three candidate views", () => {
   const ids = CANDIDATE_VIEWS.map((v) => v.id).sort().join(",");
   assertEquals(ids, "dag,sankey,subgraph");
 
@@ -74,7 +72,7 @@ Deno.test("the chooser lists all three candidate views", () => {
   }
 });
 
-Deno.test("each candidate link propagates the loaded snapshot", () => {
+test("each candidate link propagates the loaded snapshot", () => {
   for (const view of CANDIDATE_VIEWS) {
     const href = buildCandidateHref(view, SNAPSHOT);
     assert(href.startsWith(view.path), "href must target the view path");
@@ -87,7 +85,7 @@ Deno.test("each candidate link propagates the loaded snapshot", () => {
   }
 });
 
-Deno.test("an empty snapshot leaves the view on its own default", () => {
+test("an empty snapshot leaves the view on its own default", () => {
   const dag = CANDIDATE_VIEWS.find((v) => v.id === "dag");
   assert(dag !== undefined, "dag candidate must exist");
   const href = buildCandidateHref(dag, "");
@@ -95,17 +93,17 @@ Deno.test("an empty snapshot leaves the view on its own default", () => {
   assertEquals(href.includes("?"), false);
 });
 
-Deno.test("buildCandidateHref requires a path", () => {
+test("buildCandidateHref requires a path", () => {
   let threw = false;
   try {
-    buildCandidateHref({ id: "x", path: "" } as Any, SNAPSHOT);
+    buildCandidateHref({ id: "x", path: "" }, SNAPSHOT);
   } catch {
     threw = true;
   }
   assert(threw, "a candidate without a path must throw");
 });
 
-Deno.test("resolveSnapshotUrlFromParams round-trips and refuses dangerous schemes", () => {
+test("resolveSnapshotUrlFromParams round-trips and refuses dangerous schemes", () => {
   assertEquals(
     resolveSnapshotUrlFromParams(
       new URLSearchParams(`snapshotUrl=${SNAPSHOT}`),
@@ -125,7 +123,7 @@ Deno.test("resolveSnapshotUrlFromParams round-trips and refuses dangerous scheme
   assert(threw, "a dangerous URL scheme must be refused, not returned");
 });
 
-Deno.test("all three candidate views mount against the same snapshot fixture without throwing", () => {
+test("all three candidate views mount against the same snapshot fixture without throwing", () => {
   // The comparison contract: one snapshot fixture drives every candidate's
   // DOM-free core. If any candidate core throws on the shared model, the
   // side-by-side comparison is broken.
