@@ -32,6 +32,9 @@
   "fmt": {
     "exclude": ["docs/vendor/**"]
   },
+  "test": {
+    "exclude": ["tests/browser/"]
+  },
   "tasks": {
     "lint": "deno lint",
     "fmt": "deno fmt",

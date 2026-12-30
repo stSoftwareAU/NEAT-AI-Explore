@@ -968,9 +968,13 @@ classDiagram
 
 ## 🧪 Testing
 
-Tests use [Deno](https://deno.com/) and live in `tests/`. Run them with:
+Tests live in `tests/`. They are moving from [Deno](https://deno.com/) to Python
+and to plain JavaScript in a pinned headless Chromium (#704); see
+[CONTRIBUTING.md](CONTRIBUTING.md#-tests). Run them with:
 
 ```bash
+quality/python_tests.sh
+python3 scripts/browser_tests.py
 deno test -A --reporter=dot
 ```
 
@@ -1029,9 +1033,10 @@ block merge when they fail or never report:
 | `update-version`        | [`semver-bump.yml`](.github/workflows/semver-bump.yml)                     | ✅      | —         |
 
 `Quality Gate` runs `deno fmt --check`, `deno lint`, `deno check` (repo-wide,
-including `docs/`) and `deno test -A --reporter=dot` with coverage. A failing
-`deno check` — for example, the duplicate top-level identifier regression fixed
-in #201 — turns it red and disables the **Merge** button (#211).
+including `docs/`), the Python and browser tests, and
+`deno test -A --reporter=dot` with coverage. A failing `deno check` — for
+example, the duplicate top-level identifier regression fixed in #201 — turns it
+red and disables the **Merge** button (#211).
 
 Because a required workflow that GitHub skips never reports its check, a
 workflow that produces a required context **must not** set a workflow-level
