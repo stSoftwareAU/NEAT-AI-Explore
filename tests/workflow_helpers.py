@@ -4,7 +4,9 @@
 in TypeScript, and goes with the last of them (#704).
 """
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -88,11 +90,6 @@ def checkout_steps(job):
     return [step for step in job.get("steps", []) if _uses(step, "actions/checkout")]
 
 
-def jobs_with_checkout(workflow):
-    """The names of the jobs in `workflow` that check out."""
-    return [name for name, job in workflow["jobs"].items() if checkout_steps(job)]
-
-
 def collect_action_refs(action):
     """`(file, ref)` for every `<action>@<ref>` in the workflows."""
     return [
@@ -101,3 +98,37 @@ def collect_action_refs(action):
         for step in steps(load_workflow(file))
         if _uses(step, action)
     ]
+
+
+def job_steps(file, job):
+    """The steps of `job` in the workflow `file`."""
+    return load_workflow(file)["jobs"][job]["steps"]
+
+
+def step_script(file, job, name):
+    """What the step called `name` runs."""
+    scripts = [step["run"] for step in job_steps(file, job) if step.get("name") == name]
+    if len(scripts) != 1:
+        raise LookupError(f"{file}: {len(scripts)} steps are called {name!r}")
+    return scripts[0]
+
+
+def run_script(script, cwd, **env):
+    """The exit code and output of a step's `script`, run as GitHub runs it."""
+    done = subprocess.run(
+        ["bash", "-e", "-c", script],
+        cwd=cwd,
+        env={**os.environ, **{key: str(value) for key, value in env.items()}},
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    )
+    return done.returncode, done.stdout
+
+
+def git(cwd, *arguments):
+    """Run git in a test's own repository. Raises when git fails."""
+    identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
+    subprocess.run(["git", *identity, *arguments], cwd=cwd, check=True)

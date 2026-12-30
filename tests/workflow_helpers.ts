@@ -62,14 +62,6 @@ export async function loadWorkflow(name: string): Promise<Workflow> {
   return parseYaml(text) as Workflow;
 }
 
-/** Return every `actions/checkout` step in the given job. */
-export function checkoutSteps(job: WorkflowJob | undefined): WorkflowStep[] {
-  return (job?.steps ?? []).filter((step) =>
-    typeof step.uses === "string" &&
-    step.uses.startsWith("actions/checkout@")
-  );
-}
-
 /**
  * Collect `[file, sha]` for every `<action>@<sha>` reference across all
  * workflows.
@@ -94,13 +86,6 @@ export async function collectActionRefs(
     }
   }
   return refs;
-}
-
-/** Jobs in `wf` that contain at least one `actions/checkout` step. */
-export function jobsWithCheckout(wf: Workflow): string[] {
-  return Object.entries(wf.jobs ?? {})
-    .filter(([, job]) => checkoutSteps(job).length > 0)
-    .map(([name]) => name);
 }
 
 /** Return every `denoland/setup-deno` step in the given job. */
