@@ -5,32 +5,33 @@
  * assert results.
  */
 
+import { test } from "./harness.js";
 import {
   computeErrorConcentrationIssues,
   computeNonFiniteIssues,
   computeNotRecordedIssues,
   scan1d,
   scan2d,
-} from "../docs/shared/diagnostics_scan.js";
-import { assert, assertEquals } from "./test_helpers.ts";
+} from "../../docs/shared/diagnostics_scan.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
 // ---------------------------------------------------------------------------
 // scan1d
 // ---------------------------------------------------------------------------
 
-Deno.test("scan1d returns zero count for all-finite array", () => {
+test("scan1d returns zero count for all-finite array", () => {
   const result = scan1d([1, 2, 3, 4, 5]);
   assertEquals(result.count, 0);
   assertEquals(result.firstPos, null);
 });
 
-Deno.test("scan1d counts NaN values", () => {
+test("scan1d counts NaN values", () => {
   const result = scan1d([1, NaN, 3, NaN, 5]);
   assertEquals(result.count, 2);
   assertEquals(result.firstPos, 1);
 });
 
-Deno.test("scan1d counts Infinity values", () => {
+test("scan1d counts Infinity values", () => {
   const result = scan1d([Infinity, 2, -Infinity]);
   assertEquals(result.count, 2);
   assertEquals(result.firstPos, 0);
@@ -44,8 +45,8 @@ Deno.test("scan1d counts Infinity values", () => {
 // absent.
 // `count`/`firstPos` report ALL anomalies (absent + non-finite) for backward
 // compatibility; the split fields (`absentCount`/`nonFiniteCount`) classify.
-Deno.test("scan1d separates non-numeric junk from absent (null) entries", () => {
-  const arr = [1, "text" as unknown as number, null as unknown as number, 4];
+test("scan1d separates non-numeric junk from absent (null) entries", () => {
+  const arr = [1, "text", null, 4];
   const result = scan1d(arr);
   assertEquals(result.count, 2); // "text" (junk) + null (absent)
   assertEquals(result.firstPos, 1);
@@ -55,8 +56,8 @@ Deno.test("scan1d separates non-numeric junk from absent (null) entries", () => 
   assertEquals(result.firstAbsentPos, 2);
 });
 
-Deno.test("scan1d counts null/undefined as absent, not non-finite", () => {
-  const arr = [1, null as unknown as number, undefined as unknown as number, 4];
+test("scan1d counts null/undefined as absent, not non-finite", () => {
+  const arr = [1, null, undefined, 4];
   const result = scan1d(arr);
   assertEquals(result.count, 2); // both anomalies (backward compat)
   assertEquals(result.firstPos, 1);
@@ -65,8 +66,8 @@ Deno.test("scan1d counts null/undefined as absent, not non-finite", () => {
   assertEquals(result.firstAbsentPos, 1);
 });
 
-Deno.test("scan1d keeps NaN/Infinity as non-finite (not absent)", () => {
-  const result = scan1d([1, NaN, Infinity, null as unknown as number]);
+test("scan1d keeps NaN/Infinity as non-finite (not absent)", () => {
+  const result = scan1d([1, NaN, Infinity, null]);
   assertEquals(result.count, 3); // NaN + Infinity + null
   assertEquals(result.firstPos, 1);
   assertEquals(result.nonFiniteCount, 2);
@@ -75,14 +76,14 @@ Deno.test("scan1d keeps NaN/Infinity as non-finite (not absent)", () => {
   assertEquals(result.firstAbsentPos, 3);
 });
 
-Deno.test("scan1d returns zero count for empty array", () => {
+test("scan1d returns zero count for empty array", () => {
   const result = scan1d([]);
   assertEquals(result.count, 0);
   assertEquals(result.firstPos, null);
 });
 
-Deno.test("scan1d returns zero count for non-array input", () => {
-  const result = scan1d(null as unknown as number[]);
+test("scan1d returns zero count for non-array input", () => {
+  const result = scan1d(null);
   assertEquals(result.count, 0);
   assertEquals(result.firstPos, null);
 });
@@ -91,39 +92,39 @@ Deno.test("scan1d returns zero count for non-array input", () => {
 // scan2d
 // ---------------------------------------------------------------------------
 
-Deno.test("scan2d returns zero count for all-finite 2D array", () => {
+test("scan2d returns zero count for all-finite 2D array", () => {
   const result = scan2d([[1, 2], [3, 4]]);
   assertEquals(result.count, 0);
   assertEquals(result.firstPos, null);
 });
 
-Deno.test("scan2d counts NaN values across rows", () => {
+test("scan2d counts NaN values across rows", () => {
   const result = scan2d([[1, NaN], [NaN, NaN], [5, 6]]);
   assertEquals(result.count, 3);
   assertEquals(result.firstPos, 0); // first NaN is in row 0
 });
 
-Deno.test("scan2d skips non-array rows", () => {
-  const arr = [[1, 2], null as unknown as number[], [NaN]];
+test("scan2d skips non-array rows", () => {
+  const arr = [[1, 2], null, [NaN]];
   const result = scan2d(arr);
   assertEquals(result.count, 1);
   assertEquals(result.firstPos, 2);
 });
 
-Deno.test("scan2d returns zero count for non-array input", () => {
-  const result = scan2d(null as unknown as number[][]);
+test("scan2d returns zero count for non-array input", () => {
+  const result = scan2d(null);
   assertEquals(result.count, 0);
   assertEquals(result.firstPos, null);
 });
 
-Deno.test("scan2d returns zero count for empty 2D array", () => {
+test("scan2d returns zero count for empty 2D array", () => {
   const result = scan2d([]);
   assertEquals(result.count, 0);
   assertEquals(result.firstPos, null);
 });
 
-Deno.test("scan2d counts null cells as absent, not non-finite", () => {
-  const arr = [[1, null], [null, 2], [3, 4]] as unknown as number[][];
+test("scan2d counts null cells as absent, not non-finite", () => {
+  const arr = [[1, null], [null, 2], [3, 4]];
   const result = scan2d(arr);
   assertEquals(result.count, 2); // both nulls (backward compat)
   assertEquals(result.firstPos, 0);
@@ -132,8 +133,8 @@ Deno.test("scan2d counts null cells as absent, not non-finite", () => {
   assertEquals(result.firstAbsentPos, 0); // first absent is in row 0
 });
 
-Deno.test("scan2d separates absent cells from genuine NaN cells", () => {
-  const arr = [[1, null], [NaN, 2]] as unknown as number[][];
+test("scan2d separates absent cells from genuine NaN cells", () => {
+  const arr = [[1, null], [NaN, 2]];
   const result = scan2d(arr);
   assertEquals(result.count, 2); // null + NaN
   assertEquals(result.firstPos, 0); // first anomaly (null) is in row 0
@@ -147,7 +148,7 @@ Deno.test("scan2d separates absent cells from genuine NaN cells", () => {
 // computeNonFiniteIssues
 // ---------------------------------------------------------------------------
 
-Deno.test("computeNonFiniteIssues returns empty map for clean data", () => {
+test("computeNonFiniteIssues returns empty map for clean data", () => {
   const recording = {
     neurons: {
       "output-0": {
@@ -161,7 +162,7 @@ Deno.test("computeNonFiniteIssues returns empty map for clean data", () => {
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeNonFiniteIssues detects NaN in activation", () => {
+test("computeNonFiniteIssues detects NaN in activation", () => {
   const recording = {
     neurons: {
       "hidden-0": {
@@ -173,13 +174,13 @@ Deno.test("computeNonFiniteIssues detects NaN in activation", () => {
   };
   const result = computeNonFiniteIssues({ recording });
   assertEquals(result.size, 1);
-  const issue = result.get("hidden-0")!;
+  const issue = result.get("hidden-0");
   assertEquals(issue.activation.count, 1);
   assertEquals(issue.activation.firstObsIndex, 1);
   assertEquals(issue.value.count, 0);
 });
 
-Deno.test("computeNonFiniteIssues detects Infinity in value", () => {
+test("computeNonFiniteIssues detects Infinity in value", () => {
   const recording = {
     neurons: {
       "output-0": {
@@ -190,12 +191,12 @@ Deno.test("computeNonFiniteIssues detects Infinity in value", () => {
     },
   };
   const result = computeNonFiniteIssues({ recording });
-  const issue = result.get("output-0")!;
+  const issue = result.get("output-0");
   assertEquals(issue.value.count, 1);
   assertEquals(issue.value.firstObsIndex, 0);
 });
 
-Deno.test("computeNonFiniteIssues detects NaN in 2D errors", () => {
+test("computeNonFiniteIssues detects NaN in 2D errors", () => {
   const recording = {
     neurons: {
       "hidden-1": {
@@ -206,12 +207,12 @@ Deno.test("computeNonFiniteIssues detects NaN in 2D errors", () => {
     },
   };
   const result = computeNonFiniteIssues({ recording });
-  const issue = result.get("hidden-1")!;
+  const issue = result.get("hidden-1");
   assertEquals(issue.errors.count, 2);
   assertEquals(issue.errors.firstObsIndex, 1);
 });
 
-Deno.test("computeNonFiniteIssues uses obsIndices for mapping", () => {
+test("computeNonFiniteIssues uses obsIndices for mapping", () => {
   const recording = {
     obsIndices: [100, 200, 300],
     neurons: {
@@ -223,17 +224,17 @@ Deno.test("computeNonFiniteIssues uses obsIndices for mapping", () => {
     },
   };
   const result = computeNonFiniteIssues({ recording });
-  const issue = result.get("hidden-0")!;
+  const issue = result.get("hidden-0");
   // Position 1 maps to obsIndices[1] = 200
   assertEquals(issue.activation.firstObsIndex, 200);
 });
 
-Deno.test("computeNonFiniteIssues returns empty map for null recording", () => {
+test("computeNonFiniteIssues returns empty map for null recording", () => {
   const result = computeNonFiniteIssues({ recording: null });
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeNonFiniteIssues skips non-object neuron entries", () => {
+test("computeNonFiniteIssues skips non-object neuron entries", () => {
   const recording = {
     neurons: {
       "bad-entry": null,
@@ -244,7 +245,7 @@ Deno.test("computeNonFiniteIssues skips non-object neuron entries", () => {
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeNonFiniteIssues computes correct total", () => {
+test("computeNonFiniteIssues computes correct total", () => {
   const recording = {
     neurons: {
       "n-0": {
@@ -255,7 +256,7 @@ Deno.test("computeNonFiniteIssues computes correct total", () => {
     },
   };
   const result = computeNonFiniteIssues({ recording });
-  const issue = result.get("n-0")!;
+  const issue = result.get("n-0");
   assertEquals(issue.total, 4);
   assertEquals(issue.activation.count, 2);
   assertEquals(issue.value.count, 1);
@@ -267,7 +268,7 @@ Deno.test("computeNonFiniteIssues computes correct total", () => {
 // `total` and flagged the neuron as "NaN/Infinity". Now absent entries are
 // excluded from `computeNonFiniteIssues` entirely and reported instead by
 // `computeNotRecordedIssues` (which owns the k/N not-recorded framing).
-Deno.test("computeNonFiniteIssues excludes null value entries (reported as not-recorded)", () => {
+test("computeNonFiniteIssues excludes null value entries (reported as not-recorded)", () => {
   const recording = {
     neurons: {
       "hidden-0": {
@@ -281,14 +282,14 @@ Deno.test("computeNonFiniteIssues excludes null value entries (reported as not-r
   assertEquals(computeNonFiniteIssues({ recording }).size, 0);
 
   // The two nulls surface as not-recorded facts instead.
-  const issue = computeNotRecordedIssues({ recording }).get("hidden-0")!;
+  const issue = computeNotRecordedIssues({ recording }).get("hidden-0");
   assertEquals(issue.total, 2); // two not-recorded values
   assertEquals(issue.value.count, 2);
   assertEquals(issue.value.firstObsIndex, 0);
   assertEquals(issue.value.length, 3);
 });
 
-Deno.test("computeNotRecordedIssues maps first absent through obsIndices", () => {
+test("computeNotRecordedIssues maps first absent through obsIndices", () => {
   const recording = {
     obsIndices: [10, 20, 30],
     neurons: {
@@ -299,12 +300,12 @@ Deno.test("computeNotRecordedIssues maps first absent through obsIndices", () =>
       },
     },
   };
-  const issue = computeNotRecordedIssues({ recording }).get("hidden-1")!;
+  const issue = computeNotRecordedIssues({ recording }).get("hidden-1");
   assertEquals(issue.value.count, 2);
   assertEquals(issue.value.firstObsIndex, 20); // obsIndices[1]
 });
 
-Deno.test("non-finite and not-recorded scans separate NaN totals from absent totals", () => {
+test("non-finite and not-recorded scans separate NaN totals from absent totals", () => {
   const recording = {
     neurons: {
       "n-0": {
@@ -315,19 +316,19 @@ Deno.test("non-finite and not-recorded scans separate NaN totals from absent tot
     },
   };
   // Genuine non-finite: only the NaN activation.
-  const nonFinite = computeNonFiniteIssues({ recording }).get("n-0")!;
+  const nonFinite = computeNonFiniteIssues({ recording }).get("n-0");
   assertEquals(nonFinite.total, 1);
   assertEquals(nonFinite.activation.count, 1);
   assertEquals(nonFinite.value.count, 0);
 
   // Absent: two null values + one null error cell.
-  const absent = computeNotRecordedIssues({ recording }).get("n-0")!;
+  const absent = computeNotRecordedIssues({ recording }).get("n-0");
   assertEquals(absent.total, 3);
   assertEquals(absent.value.count, 2);
   assertEquals(absent.errors.count, 1);
 });
 
-Deno.test("computeNonFiniteIssues keeps skipping entirely clean neurons", () => {
+test("computeNonFiniteIssues keeps skipping entirely clean neurons", () => {
   const recording = {
     neurons: {
       "clean": {
@@ -345,8 +346,8 @@ Deno.test("computeNonFiniteIssues keeps skipping entirely clean neurons", () => 
 // Absent (not-recorded) vs genuine non-finite classification (issue #507)
 // ---------------------------------------------------------------------------
 
-Deno.test("scan1d classifies null/undefined as absent, not non-finite", () => {
-  const arr = [1, null as unknown as number, undefined as unknown as number, 4];
+test("scan1d classifies null/undefined as absent, not non-finite", () => {
+  const arr = [1, null, undefined, 4];
   const result = scan1d(arr);
   assertEquals(result.count, 2); // total anomalies (backward compat)
   assertEquals(result.absentCount, 2);
@@ -355,8 +356,8 @@ Deno.test("scan1d classifies null/undefined as absent, not non-finite", () => {
   assertEquals(result.firstNonFinitePos, null);
 });
 
-Deno.test("scan1d separates absent nulls from genuine non-finite", () => {
-  const arr = [1, null as unknown as number, NaN, Infinity, 5];
+test("scan1d separates absent nulls from genuine non-finite", () => {
+  const arr = [1, null, NaN, Infinity, 5];
   const result = scan1d(arr);
   assertEquals(result.count, 3);
   assertEquals(result.absentCount, 1);
@@ -365,11 +366,11 @@ Deno.test("scan1d separates absent nulls from genuine non-finite", () => {
   assertEquals(result.firstNonFinitePos, 2);
 });
 
-Deno.test("scan2d separates absent nulls from genuine non-finite", () => {
+test("scan2d separates absent nulls from genuine non-finite", () => {
   const arr = [
-    [1, null as unknown as number],
+    [1, null],
     [NaN, 4],
-    [null as unknown as number, 6],
+    [null, 6],
   ];
   const result = scan2d(arr);
   assertEquals(result.absentCount, 2);
@@ -378,7 +379,7 @@ Deno.test("scan2d separates absent nulls from genuine non-finite", () => {
   assertEquals(result.firstNonFinitePos, 1);
 });
 
-Deno.test("computeNonFiniteIssues ignores absent (null) value entries", () => {
+test("computeNonFiniteIssues ignores absent (null) value entries", () => {
   // All null: the error walk did not traverse — must NOT be flagged as
   // NaN/Infinity (issue #507).
   const recording = {
@@ -394,7 +395,7 @@ Deno.test("computeNonFiniteIssues ignores absent (null) value entries", () => {
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeNonFiniteIssues still flags genuine NaN alongside nulls", () => {
+test("computeNonFiniteIssues still flags genuine NaN alongside nulls", () => {
   const recording = {
     neurons: {
       "hidden-0": {
@@ -406,7 +407,7 @@ Deno.test("computeNonFiniteIssues still flags genuine NaN alongside nulls", () =
   };
   const result = computeNonFiniteIssues({ recording });
   assertEquals(result.size, 1);
-  const issue = result.get("hidden-0")!;
+  const issue = result.get("hidden-0");
   assertEquals(issue.total, 1); // only the NaN, not the two nulls
   assertEquals(issue.activation.count, 1);
   assertEquals(issue.value.count, 0);
@@ -416,7 +417,7 @@ Deno.test("computeNonFiniteIssues still flags genuine NaN alongside nulls", () =
 // computeNotRecordedIssues (issue #507)
 // ---------------------------------------------------------------------------
 
-Deno.test("computeNotRecordedIssues counts absent value entries with denominator", () => {
+test("computeNotRecordedIssues counts absent value entries with denominator", () => {
   const recording = {
     neurons: {
       "hidden-0": {
@@ -427,7 +428,7 @@ Deno.test("computeNotRecordedIssues counts absent value entries with denominator
     },
   };
   const result = computeNotRecordedIssues({ recording });
-  const issue = result.get("hidden-0")!;
+  const issue = result.get("hidden-0");
   assertEquals(issue.value.count, 3);
   assertEquals(issue.value.length, 4); // k/N framing
   assertEquals(issue.value.firstObsIndex, 0);
@@ -435,7 +436,7 @@ Deno.test("computeNotRecordedIssues counts absent value entries with denominator
   assertEquals(issue.total, 3);
 });
 
-Deno.test("computeNotRecordedIssues ignores genuine non-finite values", () => {
+test("computeNotRecordedIssues ignores genuine non-finite values", () => {
   const recording = {
     neurons: {
       "hidden-0": {
@@ -450,7 +451,7 @@ Deno.test("computeNotRecordedIssues ignores genuine non-finite values", () => {
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeNotRecordedIssues maps first absent index via obsIndices", () => {
+test("computeNotRecordedIssues maps first absent index via obsIndices", () => {
   const recording = {
     obsIndices: [10, 20, 30],
     neurons: {
@@ -462,11 +463,11 @@ Deno.test("computeNotRecordedIssues maps first absent index via obsIndices", () 
     },
   };
   const result = computeNotRecordedIssues({ recording });
-  const issue = result.get("hidden-0")!;
+  const issue = result.get("hidden-0");
   assertEquals(issue.value.firstObsIndex, 20); // position 1 → obsIndices[1]
 });
 
-Deno.test("computeNotRecordedIssues counts absent 2D error rows", () => {
+test("computeNotRecordedIssues counts absent 2D error rows", () => {
   const recording = {
     neurons: {
       "hidden-0": {
@@ -477,13 +478,13 @@ Deno.test("computeNotRecordedIssues counts absent 2D error rows", () => {
     },
   };
   const result = computeNotRecordedIssues({ recording });
-  const issue = result.get("hidden-0")!;
+  const issue = result.get("hidden-0");
   assertEquals(issue.errors.count, 3);
   assertEquals(issue.errors.rows, 3);
   assertEquals(issue.errors.firstObsIndex, 0);
 });
 
-Deno.test("computeNotRecordedIssues returns empty map for clean data", () => {
+test("computeNotRecordedIssues returns empty map for clean data", () => {
   const recording = {
     neurons: {
       "output-0": {
@@ -497,7 +498,7 @@ Deno.test("computeNotRecordedIssues returns empty map for clean data", () => {
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeNotRecordedIssues returns empty map for null recording", () => {
+test("computeNotRecordedIssues returns empty map for null recording", () => {
   const result = computeNotRecordedIssues({ recording: null });
   assertEquals(result.size, 0);
 });
@@ -506,7 +507,7 @@ Deno.test("computeNotRecordedIssues returns empty map for null recording", () =>
 // computeErrorConcentrationIssues
 // ---------------------------------------------------------------------------
 
-Deno.test("computeErrorConcentrationIssues returns empty map for no errors", () => {
+test("computeErrorConcentrationIssues returns empty map for no errors", () => {
   const recording = {
     neurons: {
       "output-0": { errors: [] },
@@ -516,7 +517,7 @@ Deno.test("computeErrorConcentrationIssues returns empty map for no errors", () 
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeErrorConcentrationIssues computes concentration for single neuron", () => {
+test("computeErrorConcentrationIssues computes concentration for single neuron", () => {
   // One row with large errors, rest with small errors → concentrated
   const errors = [];
   for (let i = 0; i < 10; i++) {
@@ -529,7 +530,7 @@ Deno.test("computeErrorConcentrationIssues computes concentration for single neu
   };
   const result = computeErrorConcentrationIssues({ recording });
   if (result.size > 0) {
-    const issue = result.get("output-0")!;
+    const issue = result.get("output-0");
     assert(issue.total > 0, "total should be positive");
     assert(issue.topK.length > 0, "should have topK entries");
     assert(issue.topKShare > 0, "topK share should be positive");
@@ -541,7 +542,7 @@ Deno.test("computeErrorConcentrationIssues computes concentration for single neu
   }
 });
 
-Deno.test("computeErrorConcentrationIssues uses obsIndices mapping", () => {
+test("computeErrorConcentrationIssues uses obsIndices mapping", () => {
   const errors = [[10, 10], [0.01, 0.01]];
   const recording = {
     obsIndices: [42, 99],
@@ -551,7 +552,7 @@ Deno.test("computeErrorConcentrationIssues uses obsIndices mapping", () => {
   };
   const result = computeErrorConcentrationIssues({ recording });
   if (result.size > 0) {
-    const issue = result.get("n-0")!;
+    const issue = result.get("n-0");
     // The obsIndex in topK should be mapped through obsIndices
     for (const entry of issue.topK) {
       assert(
@@ -562,7 +563,7 @@ Deno.test("computeErrorConcentrationIssues uses obsIndices mapping", () => {
   }
 });
 
-Deno.test("computeErrorConcentrationIssues handles empty rows", () => {
+test("computeErrorConcentrationIssues handles empty rows", () => {
   const errors = [[], [1, 2], []];
   const recording = {
     neurons: {
@@ -574,7 +575,7 @@ Deno.test("computeErrorConcentrationIssues handles empty rows", () => {
   assert(result instanceof Map);
 });
 
-Deno.test("computeErrorConcentrationIssues skips non-object neuron entries", () => {
+test("computeErrorConcentrationIssues skips non-object neuron entries", () => {
   const recording = {
     neurons: {
       "bad": null,
@@ -584,12 +585,12 @@ Deno.test("computeErrorConcentrationIssues skips non-object neuron entries", () 
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeErrorConcentrationIssues returns empty for null recording", () => {
+test("computeErrorConcentrationIssues returns empty for null recording", () => {
   const result = computeErrorConcentrationIssues({ recording: null });
   assertEquals(result.size, 0);
 });
 
-Deno.test("computeErrorConcentrationIssues skips non-finite error values", () => {
+test("computeErrorConcentrationIssues skips non-finite error values", () => {
   const errors = [[NaN, Infinity], [1, 2]];
   const recording = {
     neurons: {

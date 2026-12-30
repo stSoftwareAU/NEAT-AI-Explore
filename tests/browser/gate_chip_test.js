@@ -5,21 +5,22 @@
  * whenever any inbound input is masked by a downstream `min(...)` gate.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
 import {
   buildGateChipHtml,
   shouldRenderGateChip,
-} from "../docs/shared/gate_chip.js";
+} from "../../docs/shared/gate_chip.js";
 
-Deno.test("shouldRenderGateChip: empty / invalid rows render nothing", () => {
+test("shouldRenderGateChip: empty / invalid rows render nothing", () => {
   assertEquals(shouldRenderGateChip(null), false);
   assertEquals(shouldRenderGateChip(undefined), false);
   assertEquals(shouldRenderGateChip([]), false);
   assertEquals(shouldRenderGateChip([{}, {}]), false);
 });
 
-Deno.test("shouldRenderGateChip: zero gateMaskedFraction does not trigger the chip", () => {
+test("shouldRenderGateChip: zero gateMaskedFraction does not trigger the chip", () => {
   assertEquals(
     shouldRenderGateChip([
       { gateMaskedFraction: 0 },
@@ -29,7 +30,7 @@ Deno.test("shouldRenderGateChip: zero gateMaskedFraction does not trigger the ch
   );
 });
 
-Deno.test("shouldRenderGateChip: any row with gateMaskedFraction > 0 triggers the chip", () => {
+test("shouldRenderGateChip: any row with gateMaskedFraction > 0 triggers the chip", () => {
   assertEquals(
     shouldRenderGateChip([
       { gateMaskedFraction: 0 },
@@ -39,12 +40,12 @@ Deno.test("shouldRenderGateChip: any row with gateMaskedFraction > 0 triggers th
   );
 });
 
-Deno.test("buildGateChipHtml: empty string when no rows are gated", () => {
+test("buildGateChipHtml: empty string when no rows are gated", () => {
   const html = buildGateChipHtml({ rows: [{ gateMaskedFraction: 0 }] });
   assertEquals(html, "");
 });
 
-Deno.test("buildGateChipHtml: renders a span when no gateUrl supplied", () => {
+test("buildGateChipHtml: renders a span when no gateUrl supplied", () => {
   const html = buildGateChipHtml({
     rows: [{ gateMaskedFraction: 0.5 }],
   });
@@ -56,7 +57,7 @@ Deno.test("buildGateChipHtml: renders a span when no gateUrl supplied", () => {
   assert(html.includes(`>Gate<`), "default label is 'Gate'");
 });
 
-Deno.test("buildGateChipHtml: renders an anchor with the supplied URL", () => {
+test("buildGateChipHtml: renders an anchor with the supplied URL", () => {
   const html = buildGateChipHtml({
     rows: [{ gateMaskedFraction: 0.3 }],
     gateUrl: "#gate-min-1",
@@ -68,7 +69,7 @@ Deno.test("buildGateChipHtml: renders an anchor with the supplied URL", () => {
   );
 });
 
-Deno.test("buildGateChipHtml: tooltip reports the worst-case masking percentage", () => {
+test("buildGateChipHtml: tooltip reports the worst-case masking percentage", () => {
   const html = buildGateChipHtml({
     rows: [
       { gateMaskedFraction: 0.1 },
@@ -83,7 +84,7 @@ Deno.test("buildGateChipHtml: tooltip reports the worst-case masking percentage"
   );
 });
 
-Deno.test("buildGateChipHtml: escapes label and URL", () => {
+test("buildGateChipHtml: escapes label and URL", () => {
   const html = buildGateChipHtml({
     rows: [{ gateMaskedFraction: 0.5 }],
     label: "<bad>",
@@ -101,7 +102,7 @@ Deno.test("buildGateChipHtml: escapes label and URL", () => {
   );
 });
 
-Deno.test("buildGateChipHtml: accepts a custom label", () => {
+test("buildGateChipHtml: accepts a custom label", () => {
   const html = buildGateChipHtml({
     rows: [{ gateMaskedFraction: 0.5 }],
     label: "min(...) gate",

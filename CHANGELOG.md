@@ -50,6 +50,8 @@ themselves; minor and major bumps are made manually when warranted.
   now, no longer TypeScript in Deno. A new helper, `frame_helpers.js`, gives a
   test a page of its own. The test that the entry modules load now also fails
   when a file they import is missing.
+- **The diagnostics tests run in a real browser (#724).** The tests of the
+  diagnostics and observation panels (11 files, 219 cases) are plain JavaScript
 - **The model tests run in a real browser (#723).** The tests of the snapshot
   loader, the model and its analysis (15 files, 155 cases) are plain JavaScript
   under `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.

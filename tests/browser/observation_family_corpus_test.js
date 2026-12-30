@@ -13,25 +13,21 @@
  *  - no observation is dropped on the way (Score conservation).
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadText } from "./dom_helpers.js";
 
 import {
   groupObservationsByFamily,
   UNGROUPED_FAMILY_KEY,
-} from "../docs/shared/observation_families.js";
+} from "../../docs/shared/observation_families.js";
 
-interface TooltipEntry {
-  label?: string;
-  description?: string;
-  group?: string;
-}
-
-const tooltips: Record<string, TooltipEntry> = JSON.parse(
-  await Deno.readTextFile(new URL("../docs/tooltips.json", import.meta.url)),
+const tooltips = JSON.parse(
+  await loadText("/docs/tooltips.json"),
 );
 
 const uuids = Object.keys(tooltips);
-const labels: Record<string, string> = {};
+const labels = {};
 for (const [uuid, entry] of Object.entries(tooltips)) {
   if (typeof entry?.label === "string") labels[uuid] = entry.label;
 }
@@ -48,7 +44,7 @@ for (const [uuid, entry] of Object.entries(tooltips)) {
  */
 const MAX_FAMILIES = 400;
 
-Deno.test("published snapshot labels collapse to a readable family count", () => {
+test("published snapshot labels collapse to a readable family count", () => {
   const families = groupObservationsByFamily({ uuids, labels });
 
   assert(
@@ -66,7 +62,7 @@ Deno.test("published snapshot labels collapse to a readable family count", () =>
   );
 });
 
-Deno.test("no observation is dropped when the corpus is grouped", () => {
+test("no observation is dropped when the corpus is grouped", () => {
   const families = groupObservationsByFamily({ uuids, labels });
 
   const total = families.reduce((sum, f) => sum + f.memberCount, 0);
@@ -79,7 +75,7 @@ Deno.test("no observation is dropped when the corpus is grouped", () => {
   }
 });
 
-Deno.test("the corpus yields recognisable, well-populated families", () => {
+test("the corpus yields recognisable, well-populated families", () => {
   const families = groupObservationsByFamily({ uuids, labels });
   const byKey = new Map(families.map((f) => [f.key, f]));
 
@@ -103,7 +99,7 @@ Deno.test("the corpus yields recognisable, well-populated families", () => {
   assertEquals(byKey.get(UNGROUPED_FAMILY_KEY), undefined);
 });
 
-Deno.test("grouping the corpus is deterministic", () => {
+test("grouping the corpus is deterministic", () => {
   const first = groupObservationsByFamily({ uuids, labels });
   const second = groupObservationsByFamily({ uuids, labels });
   assertEquals(JSON.stringify(first), JSON.stringify(second));
