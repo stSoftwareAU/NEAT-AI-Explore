@@ -41,8 +41,15 @@ fi
 
 cd "$work"
 # esbuild only warns when `module.name` is not exported, and when a pattern
-# matches no file. Both are broken links.
+# matches no file. It says nothing of an `await import(…)` that finds no file
+# inside a `try`, which is how each page loads its view. All are broken links.
 "$esbuild" "${scripts[@]}" --bundle --format=esm --outdir=bundles \
-  --log-level=warning --log-limit=0 \
-  --log-override:import-is-undefined=error --log-override:empty-glob=error
+  --metafile=meta.json --log-level=warning --log-limit=0 \
+  --log-override:import-is-undefined=error --log-override:empty-glob=error \
+  --log-override:ignored-dynamic-import=error
+# It leaves an import by address as it is. The site serves its own scripts.
+if grep -B2 '"external": true' meta.json | grep '"path"' >&2; then
+  echo "link: a script is imported from another site" >&2
+  exit 1
+fi
 echo "link: ${#scripts[@]} scripts link"
