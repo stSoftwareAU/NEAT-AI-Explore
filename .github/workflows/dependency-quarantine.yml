@@ -1,23 +1,12 @@
 name: Dependency Quarantine
 
-# Pull-request dependency-age gate (#616).
+# Refuses a pull request that pins a release too soon after it came out (#616).
 #
-# `upgrade-dependencies.yml` runs the quarantine check before the weekly
-# automated bump, but that workflow triggers only on `schedule` /
-# `workflow_dispatch`. A pull request that hand-edits `deno.json` /
-# `deno.lock` never reached it, so an external package published minutes
-# earlier could merge with no publish-age verification at all —
-# `dependency-review.yml` and `dependency-audit.yml` check disclosed
-# advisories and licences, never publish recency.
+# A malicious release is often withdrawn within hours, so a pin has to be
+# VIBE_BUMP_QUARANTINE_HOURS old. `dependency-review.yml` checks for disclosed
+# advisories and licences, never for age.
 #
-# This job closes that path. It runs `scripts/jsr_quarantine_check.ts` in
-# `--lock` mode, which ages the versions the branch actually *resolves* —
-# direct and transitive — rather than the newest release on the registry,
-# so an unrelated PR is unaffected by someone else publishing today while a
-# freshly-published resolution is blocked.
-#
-# `scripts/pin_quarantine_check.py` applies the same window to the pins that no
-# lockfile holds: the tools in `quality/tools.json` and the browser libraries in
+# The pins are the tools in `quality/tools.json` and the browser libraries in
 # `docs/vendor/manifest.json` (#736).
 
 on:
@@ -39,24 +28,24 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Read-only: the gate only reads the checked-out manifest and lockfile.
+# Read-only: the gate only reads the pins that are checked out.
 permissions:
   contents: read
 
 jobs:
+  # The rulesets require the check by this name.
   dependency-quarantine:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # Cap the runner so a hung registry request cannot hold it for the GitHub
-    # default of 360 minutes (#257). The gate is one HTTP request per resolved
-    # package and completes in well under a minute.
+    # Cap the runner so a hung step cannot hold it for the GitHub default of
+    # 360 minutes (#257). The gate reads two files.
     timeout-minutes: 10
     steps:
       # actions/checkout@v6.0.2
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          # The gates only read files of the branch; they never push back or
-          # fetch private submodules, so the GITHUB_TOKEN must not be written
+          # The gate only reads files of the branch; it never pushes back or
+          # fetches private submodules, so the GITHUB_TOKEN must not be written
           # to .git/config where a compromised step could read it (#616).
           persist-credentials: false
       - name: Pinned tool and library quarantine gate
@@ -66,27 +55,3 @@ jobs:
         env:
           VIBE_BUMP_QUARANTINE_HOURS: ${{ vars.VIBE_BUMP_QUARANTINE_HOURS || '24' }}
         run: python3 scripts/pin_quarantine_check.py
-      # denoland/setup-deno@v2.0.4
-      - uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
-        with:
-          deno-version-file: .deno-version
-          # Cache DENO_DIR keyed on the deno.lock hash (#653).
-          cache: true
-      - name: Resolved dependency quarantine gate
-        # Fails the PR when any version resolved in deno.lock was published
-        # less than VIBE_BUMP_QUARANTINE_HOURS hours ago, when deno.json
-        # declares an import the lockfile does not resolve (a stale lockfile
-        # would otherwise hide the new dependency), or when a specifier cannot
-        # be age-checked at all.
-        env:
-          VIBE_BUMP_QUARANTINE_HOURS: ${{ vars.VIBE_BUMP_QUARANTINE_HOURS || '24' }}
-        run: |
-          set -euo pipefail
-          set -E # errtrace: keep ERR traps in functions/subshells (#557)
-          # `--allow-env` is required: without it the gate cannot read the
-          # window variable and dies with a permission error before it checks
-          # anything (#616).
-          deno run --allow-read \
-            --allow-env=VIBE_BUMP_QUARANTINE_HOURS \
-            --allow-net=api.jsr.io,registry.npmjs.org \
-            scripts/jsr_quarantine_check.ts --lock deno.lock deno.json

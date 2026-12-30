@@ -223,7 +223,7 @@ class Repository(unittest.TestCase):
         self.assertRegex(" ".join(purls), r"pkg:npm/fflate@\d+\.\d+\.\d+")
 
     def test_the_quality_gate_and_quality_sh_run_the_check(self):
-        for path in (".github/workflows/deno-quality.yml", "quality.sh"):
+        for path in (".github/workflows/quality.yml", "quality.sh"):
             with self.subTest(path=path):
                 text = (ROOT / path).read_text(encoding="utf-8")
                 self.assertRegex(text, r"(?m)scripts/vendored_libraries\.py\"? check$")

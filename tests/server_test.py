@@ -32,7 +32,6 @@ EXPECTED_TYPES = {
     "favicon.ico": "image/vnd.microsoft.icon",
     "icons/icon-192x192.png": "image/png",
     "rust-build-cleanup-audit.md": "text/markdown; charset=UTF-8",
-    "evidence/_issue_512_shot.ts": "video/mp2t",
 }
 
 
@@ -113,17 +112,17 @@ class Server(unittest.TestCase):
     def test_refuses_paths_outside_the_served_directory(self):
         with serving("docs") as port:
             for target in (
-                "/../deno.json",
-                "/%2e%2e/deno.json",
-                "/..%2fdeno.json",
-                "/missing/../../deno.json",
-                "/%5c..%5cdeno.json",
+                "/../dprint.json",
+                "/%2e%2e/dprint.json",
+                "/..%2fdprint.json",
+                "/missing/../../dprint.json",
+                "/%5c..%5cdprint.json",
                 "/index.html%00",
             ):
                 with self.subTest(target):
                     status, _, body = request(port, target)
                     self.assertEqual(status, 404)
-                    self.assertNotIn(b"minimumDependencyAge", body)
+                    self.assertNotIn(b"lineWidth", body)
             self.assertEqual(request(port, "/index.html")[0], 200)
 
     def test_hides_dotfiles_listings_and_symlinks_leading_out(self):

@@ -53,7 +53,6 @@ CONTENT_TYPES = {
     ".sh": "application/x-sh",
     ".svg": "image/svg+xml",
     ".toml": "application/toml",
-    ".ts": "video/mp2t",
     ".txt": "text/plain; charset=UTF-8",
     ".wasm": "application/wasm",
     ".webmanifest": "application/manifest+json; charset=UTF-8",

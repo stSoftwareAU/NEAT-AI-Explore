@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Formats every file but TypeScript with the pinned dprint (#730).
+# Formats every file with the pinned dprint (#730).
 #
 # The settings are in `dprint.json`. dprint and its plugins are pinned in
-# `quality/tools.json`. TypeScript stays with `deno fmt` until it is gone.
+# `quality/tools.json`.
 #
 # Usage:
 #   quality/format.sh [--check] [DIRECTORY]

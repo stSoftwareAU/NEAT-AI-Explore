@@ -102,9 +102,8 @@ jobs:
         # pa11y-ci is pinned to an exact version (#617). An unpinned
         # `npm install -g` resolves whatever the registry serves at that
         # moment, so a hijacked release runs on the runner the instant it is
-        # published — and a `run:` block is not a manifest, so neither
-        # `deno.json`'s `minimumDependencyAge` nor the quarantine gate covers
-        # it. Bump it deliberately, the way NEAT-AI-core's Markdown lint
+        # published — and a `run:` block is not a manifest, so the
+        # quarantine gate does not cover it. Bump it deliberately, the way NEAT-AI-core's Markdown lint
         # action pins `markdownlint-cli2`.
         run: |
           set -euo pipefail
