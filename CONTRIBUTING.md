@@ -22,9 +22,8 @@ model, and the conventions every PR is expected to follow.
 - `curl` and `unzip`, which install the headless Chromium that the browser tests
   run in. It is kept in `~/.cache/neat-ai-explore`. It is built for Linux x64;
   on another host, set `BROWSER_TESTS_CHROMIUM` to your own Chrome or Chromium.
-- (Optional) Playwright's Chromium binary if you want to regenerate the PWA
-  screenshots via `scripts/generate_pwa_assets.ts`. Install it once with
-  `deno run -A --node-modules-dir=none npm:playwright install chromium`.
+  `python3 scripts/capture_screenshots.py`, which takes the PWA screenshots,
+  uses the same one.
 
 No `node_modules`, no build step — the app is plain HTML/JS/CSS served from
 `docs/`.

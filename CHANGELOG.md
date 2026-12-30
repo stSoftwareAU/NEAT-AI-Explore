@@ -45,6 +45,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **The screenshots are taken by a Python script (#734).**
+  `scripts/capture_screenshots.py` replaces `scripts/generate_pwa_assets.ts`. It
+  drives the pinned Chromium with the standard library only, without Playwright.
+  It also opens the app's overview first, so the pictures of the open modal can
+  be taken again. The tests of the icons moved to Python with it.
 - **Broken links between the published scripts are caught (#732).**
   `quality/link.sh` bundles the JavaScript with an esbuild pinned in
   `quality/tools.json`, and fails on a missing export, an import of a file that
