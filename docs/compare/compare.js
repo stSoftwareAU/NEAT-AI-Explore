@@ -10,7 +10,7 @@
  *
  * The candidate list and link-building live in the DOM-free
  * `docs/shared/candidate_views.js`, unit-tested by
- * `tests/candidate_comparison_test.ts`.
+ * `tests/browser/candidate_comparison_test.js`.
  */
 
 import {

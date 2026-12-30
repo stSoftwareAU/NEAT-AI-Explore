@@ -15,14 +15,17 @@
  * a regression (Issue #312).
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { loadDocument } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadDocument, loadText } from "./dom_helpers.js";
 
 function loadCompareDocument() {
-  return loadDocument(new URL("../docs/compare/index.html", import.meta.url));
+  return loadDocument(
+    "/docs/compare/index.html",
+  );
 }
 
-Deno.test("compare page keeps the launcher cards container (Issue #554)", async () => {
+test("compare page keeps the launcher cards container (Issue #554)", async () => {
   const doc = await loadCompareDocument();
   assert(
     doc.getElementById("cards"),
@@ -30,7 +33,7 @@ Deno.test("compare page keeps the launcher cards container (Issue #554)", async 
   );
 });
 
-Deno.test("compare page no longer ships the side-by-side button (Issue #554)", async () => {
+test("compare page no longer ships the side-by-side button (Issue #554)", async () => {
   const doc = await loadCompareDocument();
   assertEquals(
     doc.getElementById("sideBySideBtn"),
@@ -39,7 +42,7 @@ Deno.test("compare page no longer ships the side-by-side button (Issue #554)", a
   );
 });
 
-Deno.test("compare page no longer ships the side-by-side iframe section (Issue #554)", async () => {
+test("compare page no longer ships the side-by-side iframe section (Issue #554)", async () => {
   const doc = await loadCompareDocument();
   assertEquals(
     doc.getElementById("sideBySide"),
@@ -48,7 +51,7 @@ Deno.test("compare page no longer ships the side-by-side iframe section (Issue #
   );
 });
 
-Deno.test("compare page ships no side-by-side controls or iframes (Issue #554)", async () => {
+test("compare page ships no side-by-side controls or iframes (Issue #554)", async () => {
   const doc = await loadCompareDocument();
   assertEquals(
     doc.querySelectorAll(".sideBySideControls").length,
@@ -62,9 +65,9 @@ Deno.test("compare page ships no side-by-side controls or iframes (Issue #554)",
   );
 });
 
-Deno.test("compare stylesheet drops the side-by-side rules (Issue #554)", async () => {
-  const css = await Deno.readTextFile(
-    new URL("../docs/compare/compare.css", import.meta.url),
+test("compare stylesheet drops the side-by-side rules (Issue #554)", async () => {
+  const css = await loadText(
+    "/docs/compare/compare.css",
   );
   for (const selector of [".sideBySide", ".frameCard", ".frameTitle"]) {
     assertEquals(

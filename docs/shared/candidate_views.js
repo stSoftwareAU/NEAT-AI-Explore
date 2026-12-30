@@ -7,7 +7,7 @@
  * they are evaluated against identical data.
  *
  * DOM-free and deterministic so the wiring is unit-tested
- * (`tests/candidate_comparison_test.ts`) without a browser.
+ * (`tests/browser/candidate_comparison_test.js`) without a browser.
  *
  * Australian English throughout (behaviour, colour, optimisation).
  */
