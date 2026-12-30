@@ -1,11 +1,12 @@
-import { assertEquals } from "./test_helpers.ts";
-import { createDebounce } from "../docs/shared/debounce.js";
+import { test } from "./harness.js";
+import { assertEquals } from "./test_helpers.js";
+import { createDebounce } from "../../docs/shared/debounce.js";
 
-function delay(ms: number): Promise<void> {
+function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-Deno.test("createDebounce – only fires after the delay elapses", async () => {
+test("createDebounce – only fires after the delay elapses", async () => {
   let count = 0;
   const { call } = createDebounce(() => count++, 50);
 
@@ -16,7 +17,7 @@ Deno.test("createDebounce – only fires after the delay elapses", async () => {
   assertEquals(count, 1, "should fire once after delay");
 });
 
-Deno.test("createDebounce – resets timer on rapid calls", async () => {
+test("createDebounce – resets timer on rapid calls", async () => {
   let count = 0;
   const { call } = createDebounce(() => count++, 50);
 
@@ -31,9 +32,9 @@ Deno.test("createDebounce – resets timer on rapid calls", async () => {
   assertEquals(count, 1, "should fire exactly once after final call");
 });
 
-Deno.test("createDebounce – passes arguments to the wrapped function", async () => {
-  let received: unknown[] = [];
-  const { call } = createDebounce((...args: unknown[]) => {
+test("createDebounce – passes arguments to the wrapped function", async () => {
+  let received = [];
+  const { call } = createDebounce((...args) => {
     received = args;
   }, 30);
 
@@ -44,7 +45,7 @@ Deno.test("createDebounce – passes arguments to the wrapped function", async (
   assertEquals(received[1], 42);
 });
 
-Deno.test("createDebounce – cancel prevents pending invocation", async () => {
+test("createDebounce – cancel prevents pending invocation", async () => {
   let count = 0;
   const { call, cancel } = createDebounce(() => count++, 50);
 
@@ -54,7 +55,7 @@ Deno.test("createDebounce – cancel prevents pending invocation", async () => {
   assertEquals(count, 0, "should not fire after cancel");
 });
 
-Deno.test("createDebounce – can be called again after cancel", async () => {
+test("createDebounce – can be called again after cancel", async () => {
   let count = 0;
   const { call, cancel } = createDebounce(() => count++, 30);
 

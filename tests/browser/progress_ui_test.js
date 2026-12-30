@@ -10,31 +10,32 @@
  *
  * The helper only touches `textContent`, `className`, `style.display`,
  * `style.width` and `classList`, so a small stub element exercises it
- * faithfully — deno-dom elements have no `style` property.
+ * faithfully.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { createProgressUi } from "../docs/shared/progress_ui.js";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { createProgressUi } from "../../docs/shared/progress_ui.js";
 
 /** Minimal element stub: `classList` reads and writes `className`. */
 class StubElement {
   textContent = "";
   className = "";
-  style: Record<string, string> = { display: "", width: "" };
+  style = { display: "", width: "" };
 
   classList = {
-    add: (name: string) => {
+    add: (name) => {
       const names = this.#names();
       if (!names.includes(name)) names.push(name);
       this.className = names.join(" ");
     },
-    remove: (name: string) => {
+    remove: (name) => {
       this.className = this.#names().filter((n) => n !== name).join(" ");
     },
-    contains: (name: string) => this.#names().includes(name),
+    contains: (name) => this.#names().includes(name),
   };
 
-  #names(): string[] {
+  #names() {
     return this.className.split(/\s+/).filter(Boolean);
   }
 }
@@ -47,7 +48,7 @@ function makeUi() {
   return { ui, status, progressContainer, progressBar };
 }
 
-Deno.test("setStatus writes the message and the statusInline class", () => {
+test("setStatus writes the message and the statusInline class", () => {
   const { ui, status } = makeUi();
 
   ui.setStatus("Loading snapshot…");
@@ -59,7 +60,7 @@ Deno.test("setStatus writes the message and the statusInline class", () => {
   assertEquals(status.className, "statusInline bad");
 });
 
-Deno.test("setStatus coerces nullish messages to an empty string", () => {
+test("setStatus coerces nullish messages to an empty string", () => {
   const { ui, status } = makeUi();
   status.textContent = "stale";
 
@@ -68,7 +69,7 @@ Deno.test("setStatus coerces nullish messages to an empty string", () => {
   assertEquals(status.textContent, "");
 });
 
-Deno.test("setStatus is a no-op when the status element is absent", () => {
+test("setStatus is a no-op when the status element is absent", () => {
   const ui = createProgressUi({
     status: null,
     progressContainer: new StubElement(),
@@ -78,7 +79,7 @@ Deno.test("setStatus is a no-op when the status element is absent", () => {
   ui.setStatus("no status element here", "bad");
 });
 
-Deno.test("showProgress(true) shows an indeterminate (pulsing) bar", () => {
+test("showProgress(true) shows an indeterminate (pulsing) bar", () => {
   const { ui, progressContainer, progressBar } = makeUi();
 
   ui.showProgress(true);
@@ -95,7 +96,7 @@ Deno.test("showProgress(true) shows an indeterminate (pulsing) bar", () => {
   );
 });
 
-Deno.test("showProgress(false) shows an empty determinate bar", () => {
+test("showProgress(false) shows an empty determinate bar", () => {
   const { ui, progressContainer, progressBar } = makeUi();
   ui.showProgress(true);
 
@@ -106,7 +107,7 @@ Deno.test("showProgress(false) shows an empty determinate bar", () => {
   assertEquals(progressBar.style.width, "0%");
 });
 
-Deno.test("showProgress defaults to determinate", () => {
+test("showProgress defaults to determinate", () => {
   const { ui, progressBar } = makeUi();
 
   ui.showProgress();
@@ -115,7 +116,7 @@ Deno.test("showProgress defaults to determinate", () => {
   assertEquals(progressBar.style.width, "0%");
 });
 
-Deno.test("showProgress preserves other classes on the bar", () => {
+test("showProgress preserves other classes on the bar", () => {
   const { ui, progressBar } = makeUi();
   progressBar.className = "progressBar";
 
@@ -126,7 +127,7 @@ Deno.test("showProgress preserves other classes on the bar", () => {
   assertEquals(progressBar.className, "progressBar");
 });
 
-Deno.test("updateProgress clamps the percentage to 0–100", () => {
+test("updateProgress clamps the percentage to 0–100", () => {
   const { ui, progressBar } = makeUi();
 
   ui.updateProgress(42.5);
@@ -139,7 +140,7 @@ Deno.test("updateProgress clamps the percentage to 0–100", () => {
   assertEquals(progressBar.style.width, "100%");
 });
 
-Deno.test("updateProgress cancels the indeterminate pulse", () => {
+test("updateProgress cancels the indeterminate pulse", () => {
   const { ui, progressBar } = makeUi();
   ui.showProgress(true);
 
@@ -149,13 +150,13 @@ Deno.test("updateProgress cancels the indeterminate pulse", () => {
   assertEquals(progressBar.style.width, "25%");
 });
 
-Deno.test("updateProgress rejects a non-finite percentage loudly", () => {
+test("updateProgress rejects a non-finite percentage loudly", () => {
   const { ui, progressBar } = makeUi();
 
   for (const bad of [NaN, Infinity, "eighty"]) {
-    let thrown: unknown = null;
+    let thrown = null;
     try {
-      ui.updateProgress(bad as number);
+      ui.updateProgress(bad);
     } catch (e) {
       thrown = e;
     }
@@ -167,7 +168,7 @@ Deno.test("updateProgress rejects a non-finite percentage loudly", () => {
   assertEquals(progressBar.style.width, "");
 });
 
-Deno.test("hideProgress hides the container", () => {
+test("hideProgress hides the container", () => {
   const { ui, progressContainer } = makeUi();
   ui.showProgress(true);
 
@@ -176,7 +177,7 @@ Deno.test("hideProgress hides the container", () => {
   assertEquals(progressContainer.style.display, "none");
 });
 
-Deno.test("progress calls are no-ops when the widget elements are absent", () => {
+test("progress calls are no-ops when the widget elements are absent", () => {
   const ui = createProgressUi({ status: new StubElement() });
 
   ui.showProgress(true);
@@ -184,8 +185,8 @@ Deno.test("progress calls are no-ops when the widget elements are absent", () =>
   ui.hideProgress();
 });
 
-Deno.test("createProgressUi requires an options object", () => {
-  let thrown: unknown = null;
+test("createProgressUi requires an options object", () => {
+  let thrown = null;
   try {
     // @ts-expect-error — deliberate misuse: the factory must fail loudly.
     createProgressUi();

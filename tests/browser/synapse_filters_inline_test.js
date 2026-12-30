@@ -14,10 +14,11 @@
  * (Issue #312).
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { loadIndexDocument } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadIndexDocument } from "./dom_helpers.js";
 
-Deno.test(".synapseHeader carries data-filters-mode default (Issue #245)", async () => {
+test(".synapseHeader carries data-filters-mode default (Issue #245)", async () => {
   const doc = await loadIndexDocument();
   // The attribute must be present in the static HTML so CSS can style the
   // default layout before JS runs (and so users with JS disabled still see
@@ -31,7 +32,7 @@ Deno.test(".synapseHeader carries data-filters-mode default (Issue #245)", async
   );
 });
 
-Deno.test("filter inputs live inline, not inside a <details> wrapper (Issue #245)", async () => {
+test("filter inputs live inline, not inside a <details> wrapper (Issue #245)", async () => {
   const doc = await loadIndexDocument();
   // The Min-alloc and Top-K inputs must remain reachable by ID (existing JS
   // wires up listeners by ID).
@@ -55,7 +56,7 @@ Deno.test("filter inputs live inline, not inside a <details> wrapper (Issue #245
   );
 });
 
-Deno.test("a dedicated Filters toggle button exists for collapsed mode (Issue #245)", async () => {
+test("a dedicated Filters toggle button exists for collapsed mode (Issue #245)", async () => {
   const doc = await loadIndexDocument();
   const toggle = doc.getElementById("synapseFiltersToggle");
   assert(
@@ -69,7 +70,7 @@ Deno.test("a dedicated Filters toggle button exists for collapsed mode (Issue #2
   );
 });
 
-Deno.test("filter panel container is addressable for popover positioning (Issue #245)", async () => {
+test("filter panel container is addressable for popover positioning (Issue #245)", async () => {
   const doc = await loadIndexDocument();
   assert(
     doc.getElementById("synapseFilterPanel"),
