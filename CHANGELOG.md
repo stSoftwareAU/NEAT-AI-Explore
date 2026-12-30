@@ -74,6 +74,13 @@ themselves; minor and major bumps are made manually when warranted.
   in Deno. The cases that list folders or run the build ID script are in
   `tests/entry_page_pwa_wiring_test.py`. A new entry page also goes in
   `tests/browser/entry_pages.json`, and a test says so when it is forgotten.
+- **The compare tests run in a real browser (#722).** The tests of the compare
+  page (2 files, 11 cases) are plain JavaScript under `tests/browser/` now, no
+- **The subgraph tests run in a real browser (#721).** The tests of the subgraph
+  view and its cache (2 files, 40 cases) are plain JavaScript under
+- **The sankey tests run in a real browser (#719).** The tests of the Sankey
+  view (9 files, 108 cases) are plain JavaScript under `tests/browser/` now, no
+  longer TypeScript in Deno. No case was dropped.
 - **The graph tests run in a real browser (#718).** The tests of the graph view
   and its modules (10 files, 147 cases) are plain JavaScript under
   `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
