@@ -50,6 +50,9 @@ themselves; minor and major bumps are made manually when warranted.
   in Deno. The cases that list folders or run the build ID script are in
   `tests/entry_page_pwa_wiring_test.py`. A new entry page also goes in
   `tests/browser/entry_pages.json`, and a test says so when it is forgotten.
+- **The graph tests run in a real browser (#718).** The tests of the graph view
+  and its modules (10 files, 147 cases) are plain JavaScript under
+  `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
 - **The SBOM lists the libraries the site ships (#735).** It was built from
   `deno.lock`, which holds only development tools, and left out the one vendored
   library. `docs/vendor/manifest.json` now lists each library with its version,
