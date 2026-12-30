@@ -1,0 +1,14 @@
+{
+  "libraries": [
+    {
+      "file": "fflate.browser.js",
+      "name": "fflate",
+      "version": "0.8.2",
+      "source": "https://registry.npmjs.org/fflate/-/fflate-0.8.2.tgz",
+      "sourcePath": "package/esm/browser.js",
+      "licence": "MIT",
+      "releaseDate": "2024-02-07",
+      "sha256": "8cc1f687e0159e977addb6b85e274dbd11e622cf151f4fcb7b85d49622ea43e7"
+    }
+  ]
+}

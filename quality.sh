@@ -72,6 +72,11 @@ echo "==> Type check"
 deno check helpers/ scripts/ tests/ docs/
 
 echo ""
+echo "==> Vendored libraries"
+# Every file in docs/vendor/ must match its manifest entry (#735).
+python3 "$ROOT_DIR/scripts/vendored_libraries.py" check
+
+echo ""
 echo "==> Python tests"
 # Tests move from Deno to Python's standard library one group at a time (#704).
 "$ROOT_DIR/quality/python_tests.sh"
