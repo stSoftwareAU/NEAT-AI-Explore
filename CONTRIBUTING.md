@@ -226,9 +226,13 @@ GitHub renders Mermaid blocks natively.
   transitive — that was published inside the quarantine window blocks the merge.
   If you add a dependency, commit the refreshed `deno.lock` with it; the gate
   fails closed on a manifest entry the lockfile does not resolve.
+- To add or update a browser library, put its file in `docs/vendor/` and its
+  release, licence and SHA-256 in `docs/vendor/manifest.json`. Then run
+  `python3 scripts/vendored_libraries.py check`; CI runs it on every pull
+  request.
 - GitHub Actions are pinned to commit SHAs, not floating tags. Keep them that
   way.
-- Five workflows open with the same `actions/checkout` + `denoland/setup-deno`
+- Four workflows open with the same `actions/checkout` + `denoland/setup-deno`
   preamble. The pair cannot be factored into a local composite action — the
   runner reads `uses: ./.github/actions/...` from the workspace, which only
   exists once `actions/checkout` has run — so CI polices the copies instead:
@@ -236,7 +240,7 @@ GitHub renders Mermaid blocks natively.
   (`tests/workflow_setup_deno_consistency_test.ts`), every one must read the
   Deno version from `.deno-version`, and no job may install Deno before checking
   the repository out (`scripts/check-deno-pin.sh`, run by `quality.sh` and by
-  `tests/deno_pin_check_test.ts` in CI). Bump the action pin in all five, or the
+  `tests/deno_pin_check_test.ts` in CI). Bump the action pin in all four, or the
   gate fails.
 - `.deno-version` and `scripts/check-deno-pin.sh` are byte-for-byte copies of
   NEAT-AI-core's `Develop` files (NEAT-AI-core#1059). Never edit either here; a
