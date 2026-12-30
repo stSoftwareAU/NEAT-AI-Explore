@@ -9,29 +9,22 @@
  * reference walk all call it, so their per-hop shares cannot drift apart.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { allocationStepsForNode } from "../docs/shared/graph_analysis.js";
-import { computeInboundSynapseImpactAllocation } from "../docs/impact_attribution.js";
-
-type Edge = {
-  fromUuid: string;
-  toUuid: string;
-  weight: number;
-  meanContribution?: number | null;
-  contributions?: number[] | null;
-};
+import { allocationStepsForNode } from "../../docs/shared/graph_analysis.js";
+import { computeInboundSynapseImpactAllocation } from "../../docs/impact_attribution.js";
 
 function edge(
-  fromUuid: string,
-  weight: number,
-  meanContribution: number | null = null,
-  contributions: number[] | null = null,
-): Edge {
+  fromUuid,
+  weight,
+  meanContribution = null,
+  contributions = null,
+) {
   return { fromUuid, toUuid: "n1", weight, meanContribution, contributions };
 }
 
-Deno.test("allocationStepsForNode - ranks inbound edges by share", () => {
+test("allocationStepsForNode - ranks inbound edges by share", () => {
   const steps = allocationStepsForNode({
     uuid: "n1",
     inbound: [edge("a", 1, 1), edge("b", 1, 3)],
@@ -47,7 +40,7 @@ Deno.test("allocationStepsForNode - ranks inbound edges by share", () => {
   approx(steps[1].share, 0.25);
 });
 
-Deno.test("allocationStepsForNode - caps at maxInboundPerNode", () => {
+test("allocationStepsForNode - caps at maxInboundPerNode", () => {
   const inbound = [edge("a", 1, 4), edge("b", 1, 3), edge("c", 1, 2)];
 
   const capped = allocationStepsForNode({
@@ -62,7 +55,7 @@ Deno.test("allocationStepsForNode - caps at maxInboundPerNode", () => {
   assertEquals(capped.map((s) => s.uuid).join(","), "a,b");
 });
 
-Deno.test("allocationStepsForNode - drops non-positive shares", () => {
+test("allocationStepsForNode - drops non-positive shares", () => {
   const steps = allocationStepsForNode({
     uuid: "n1",
     inbound: [edge("a", 1, 5), edge("zero", 0, 0)],
@@ -75,7 +68,7 @@ Deno.test("allocationStepsForNode - drops non-positive shares", () => {
   assertEquals(steps[0].uuid, "a");
 });
 
-Deno.test("allocationStepsForNode - empty or missing inbound yields no steps", () => {
+test("allocationStepsForNode - empty or missing inbound yields no steps", () => {
   const empty = allocationStepsForNode({
     uuid: "n1",
     inbound: [],
@@ -95,7 +88,7 @@ Deno.test("allocationStepsForNode - empty or missing inbound yields no steps", (
   assertEquals(missing.length, 0);
 });
 
-Deno.test("allocationStepsForNode - tolerates omitted envelope getters", () => {
+test("allocationStepsForNode - tolerates omitted envelope getters", () => {
   const steps = allocationStepsForNode({
     uuid: "n1",
     inbound: [edge("a", 1, 1), edge("b", 1, 1)],
@@ -107,9 +100,9 @@ Deno.test("allocationStepsForNode - tolerates omitted envelope getters", () => {
   approx(steps[1].share, 0.5);
 });
 
-Deno.test("allocationStepsForNode - fetches the receiver's squash envelope", () => {
-  const squashCalls: string[] = [];
-  const maxCalls: string[] = [];
+test("allocationStepsForNode - fetches the receiver's squash envelope", () => {
+  const squashCalls = [];
+  const maxCalls = [];
 
   // A MAXIMUM receiver allocates by argmax win fraction (#513): `b` wins both
   // observations, so an additive 50/50 split becomes 100/0 — proving both the
@@ -117,11 +110,11 @@ Deno.test("allocationStepsForNode - fetches the receiver's squash envelope", () 
   const steps = allocationStepsForNode({
     uuid: "n1",
     inbound: [edge("a", 1, 1, [0.1, 0.2]), edge("b", 1, 1, [0.9, 0.8])],
-    getNeuronSquash: (uuid: string) => {
+    getNeuronSquash: (uuid) => {
       squashCalls.push(uuid);
       return "MAXIMUM";
     },
-    getRecordedActivationMax: (uuid: string) => {
+    getRecordedActivationMax: (uuid) => {
       maxCalls.push(uuid);
       return 1;
     },
@@ -135,7 +128,7 @@ Deno.test("allocationStepsForNode - fetches the receiver's squash envelope", () 
   approx(steps[0].share, 1);
 });
 
-Deno.test("allocationStepsForNode - matches a direct allocation call", () => {
+test("allocationStepsForNode - matches a direct allocation call", () => {
   const inbound = [
     edge("a", 0.5, 2, [0.4, 0.6]),
     edge("b", -1.5, null, [0.1, 0.2]),
