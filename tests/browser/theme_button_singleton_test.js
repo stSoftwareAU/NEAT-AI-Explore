@@ -14,10 +14,11 @@
  * classes cannot flag a refactor as a regression (Issue #312).
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { loadIndexDocument } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadIndexDocument } from "./dom_helpers.js";
 
-Deno.test("docs/index.html declares exactly one theme toggle button (Issue #204)", async () => {
+test("docs/index.html declares exactly one theme toggle button (Issue #204)", async () => {
   const doc = await loadIndexDocument();
   assertEquals(
     doc.querySelectorAll(".themeToggle").length,
@@ -26,7 +27,7 @@ Deno.test("docs/index.html declares exactly one theme toggle button (Issue #204)
   );
 });
 
-Deno.test("docs/index.html no longer ships #themeToggleTrace (Issue #204)", async () => {
+test("docs/index.html no longer ships #themeToggleTrace (Issue #204)", async () => {
   const doc = await loadIndexDocument();
   assertEquals(
     doc.getElementById("themeToggleTrace"),
@@ -36,7 +37,7 @@ Deno.test("docs/index.html no longer ships #themeToggleTrace (Issue #204)", asyn
   );
 });
 
-Deno.test("docs/index.html keeps the single #themeToggle button (Issue #204)", async () => {
+test("docs/index.html keeps the single #themeToggle button (Issue #204)", async () => {
   const doc = await loadIndexDocument();
   assert(
     doc.getElementById("themeToggle"),

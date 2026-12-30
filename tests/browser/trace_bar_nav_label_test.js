@@ -9,10 +9,11 @@
  * bar. This test pins that every `<nav>` has a non-empty, unique `aria-label`.
  */
 
-import { assertEquals } from "./test_helpers.ts";
-import { loadIndexDocument } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assertEquals } from "./test_helpers.js";
+import { loadIndexDocument } from "./dom_helpers.js";
 
-Deno.test("traceBar nav has a distinguishing aria-label", async () => {
+test("traceBar nav has a distinguishing aria-label", async () => {
   const doc = await loadIndexDocument();
   const traceBar = doc.querySelector("nav.traceBar");
   if (!traceBar) {
@@ -26,7 +27,7 @@ Deno.test("traceBar nav has a distinguishing aria-label", async () => {
   );
 });
 
-Deno.test("every <nav> landmark has a unique non-empty aria-label", async () => {
+test("every <nav> landmark has a unique non-empty aria-label", async () => {
   const doc = await loadIndexDocument();
   const navs = Array.from(doc.querySelectorAll("nav"));
   if (navs.length < 2) {

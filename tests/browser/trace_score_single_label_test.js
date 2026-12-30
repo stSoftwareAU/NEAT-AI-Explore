@@ -26,10 +26,11 @@
  * below cover the same contract behaviourally.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { loadIndexDocument } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadIndexDocument } from "./dom_helpers.js";
 
-Deno.test("index.html exposes exactly one Score badge inside the trace bar (Issue #247)", async () => {
+test("index.html exposes exactly one Score badge inside the trace bar (Issue #247)", async () => {
   const doc = await loadIndexDocument();
 
   // Scope to the <nav class="traceBar"> block so we only count Score
