@@ -15,24 +15,22 @@
  * or renaming it fails here before merge.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { loadDocument, parseHtml } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadDocument, parseHtml } from "./dom_helpers.js";
 
-import { buildAggregatedGraphModel } from "../docs/shared/aggregated_graph_model.js";
-import { buildSankeyFlow } from "../docs/shared/sankey_flow.js";
+import { buildAggregatedGraphModel } from "../../docs/shared/aggregated_graph_model.js";
+import { buildSankeyFlow } from "../../docs/shared/sankey_flow.js";
 import {
   attachTooltipDismissers,
   attachTooltipTrigger,
   clampTooltipPosition,
   createTooltipController,
   TOOLTIP_MARGIN,
-} from "../docs/sankey/tooltip_panel.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/sankey/tooltip_panel.js";
 
 /** Two rate observations and one equity into a single output. */
-function smallSnapshot(): unknown {
+function smallSnapshot() {
   return {
     tooltips: {
       "input-0": {
@@ -77,21 +75,21 @@ function smallSnapshot(): unknown {
   };
 }
 
-function familyNode(): Any {
+function familyNode() {
   const model = buildAggregatedGraphModel(smallSnapshot());
   const flow = buildSankeyFlow(model, {
     labels: { "input-0": "Cash rate", "input-1": "Bond yield" },
     descriptions: { "input-0": "RBA overnight cash rate" },
   });
-  const node = flow.nodes.find((n: Any) => n.id === "family:rates");
+  const node = flow.nodes.find((n) => n.id === "family:rates");
   assert(node, "the rates family node must exist");
   return node;
 }
 
 /** The published panel element, so a rename in the page fails these tests. */
-async function publishedPanel(): Promise<Any> {
+async function publishedPanel() {
   const doc = await loadDocument(
-    new URL("../docs/sankey/index.html", import.meta.url),
+    "/docs/sankey/index.html",
   );
   const panel = doc.getElementById("tooltip");
   assert(panel, "docs/sankey/index.html must declare the #tooltip panel");
@@ -108,7 +106,7 @@ function diagramFixture() {
     <p id="elsewhere">bystander</p>
     <div id="tooltip" class="tooltip" role="tooltip" aria-hidden="true"></div>
   </body></html>`);
-  const panel = doc.getElementById("tooltip")!;
+  const panel = doc.getElementById("tooltip");
   const controller = createTooltipController(panel, {
     getViewport: () => ({ width: 390, height: 844 }),
     measurePanel: () => ({ width: 200, height: 90 }),
@@ -117,37 +115,30 @@ function diagramFixture() {
     doc,
     panel,
     controller,
-    group: doc.querySelector(".sankeyNode") as unknown as Any,
-    band: doc.querySelector(".sankeyLink") as unknown as Any,
-    rect: doc.querySelector(".sankeyNodeRect") as unknown as Any,
-    elsewhere: doc.getElementById("elsewhere") as unknown as Any,
+    group: doc.querySelector(".sankeyNode"),
+    band: doc.querySelector(".sankeyLink"),
+    rect: doc.querySelector(".sankeyNodeRect"),
+    elsewhere: doc.getElementById("elsewhere"),
   };
 }
 
-function isVisible(panel: Any): boolean {
+function isVisible(panel) {
   return panel.classList.contains("isVisible") &&
     panel.getAttribute("aria-hidden") === "false";
 }
 
-/**
- * Dispatch a bubbling tap on `el`.
- *
- * deno-dom only propagates a dispatched event up the tree when the target
- * itself carries a listener for that type, so a no-op listener is registered
- * first — a harness quirk, not a difference in browser behaviour.
- */
-function tap(el: Any): void {
-  el.addEventListener("pointerdown", () => {});
+/** Dispatch a bubbling tap on `el`. */
+function tap(el) {
   el.dispatchEvent(new Event("pointerdown", { bubbles: true }));
 }
 
-function pressKey(target: Any, key: string): void {
-  const event = new Event("keydown", { bubbles: true }) as Any;
+function pressKey(target, key) {
+  const event = new Event("keydown", { bubbles: true });
   event.key = key;
   target.dispatchEvent(event);
 }
 
-Deno.test("the panel shows exactly the node's tooltip string", async () => {
+test("the panel shows exactly the node's tooltip string", async () => {
   const node = familyNode();
   const panel = await publishedPanel();
   const controller = createTooltipController(panel, {
@@ -169,7 +160,7 @@ Deno.test("the panel shows exactly the node's tooltip string", async () => {
   assertEquals(panel.getAttribute("aria-hidden"), "true");
 });
 
-Deno.test("tapping a node shows the panel; tapping elsewhere dismisses it", () => {
+test("tapping a node shows the panel; tapping elsewhere dismisses it", () => {
   const f = diagramFixture();
   const node = familyNode();
   attachTooltipTrigger(f.group, node.tooltip, f.controller);
@@ -183,7 +174,7 @@ Deno.test("tapping a node shows the panel; tapping elsewhere dismisses it", () =
   assertEquals(isVisible(f.panel), false, "tapping away must dismiss");
 });
 
-Deno.test("tapping inside the node (its rect child) keeps the panel open", () => {
+test("tapping inside the node (its rect child) keeps the panel open", () => {
   const f = diagramFixture();
   attachTooltipTrigger(
     f.group,
@@ -196,7 +187,7 @@ Deno.test("tapping inside the node (its rect child) keeps the panel open", () =>
   assert(isVisible(f.panel), "a tap on the node's own rect must not dismiss");
 });
 
-Deno.test("Escape dismisses the panel", () => {
+test("Escape dismisses the panel", () => {
   const f = diagramFixture();
   attachTooltipTrigger(f.group, "Bond yield — 10-year AGB yield", f.controller);
   attachTooltipDismissers(f.doc, f.controller);
@@ -211,7 +202,7 @@ Deno.test("Escape dismisses the panel", () => {
   assertEquals(isVisible(f.panel), false, "Escape must dismiss");
 });
 
-Deno.test("keyboard focus shows the same panel, and blur hides it", () => {
+test("keyboard focus shows the same panel, and blur hides it", () => {
   const f = diagramFixture();
   const node = familyNode();
   attachTooltipTrigger(f.group, node.tooltip, f.controller);
@@ -224,7 +215,7 @@ Deno.test("keyboard focus shows the same panel, and blur hides it", () => {
   assertEquals(isVisible(f.panel), false, "blur must hide the panel");
 });
 
-Deno.test("a band's tooltip text is shown on tap", () => {
+test("a band's tooltip text is shown on tap", () => {
   const f = diagramFixture();
   const text = "Cash rate → Score\n42.0% of the Score";
   attachTooltipTrigger(f.band, text, f.controller);
@@ -234,13 +225,13 @@ Deno.test("a band's tooltip text is shown on tap", () => {
   assert(isVisible(f.panel));
 });
 
-Deno.test("blank tooltip text leaves the panel hidden", () => {
+test("blank tooltip text leaves the panel hidden", () => {
   const f = diagramFixture();
   assertEquals(f.controller.show("   ", { x: 10, y: 10 }), false);
   assertEquals(isVisible(f.panel), false);
 });
 
-Deno.test("the panel is clamped inside a phone-width viewport", () => {
+test("the panel is clamped inside a phone-width viewport", () => {
   const viewport = { width: 390, height: 844 };
   const panel = { width: 300, height: 140 };
 
@@ -269,7 +260,7 @@ Deno.test("the panel is clamped inside a phone-width viewport", () => {
   assertEquals(wide.left, TOOLTIP_MARGIN);
 });
 
-Deno.test("showing the panel writes the clamped position onto the element", () => {
+test("showing the panel writes the clamped position onto the element", () => {
   const f = diagramFixture();
   f.controller.show("Cash rate — RBA overnight cash rate", { x: 380, y: 800 });
   const style = f.panel.getAttribute("style") ?? "";
@@ -277,10 +268,10 @@ Deno.test("showing the panel writes the clamped position onto the element", () =
   assertEquals(style, "left: 182px; top: 746px;");
 });
 
-Deno.test("createTooltipController fails loudly without a panel element", () => {
+test("createTooltipController fails loudly without a panel element", () => {
   let threw = false;
   try {
-    createTooltipController(null as unknown as Any);
+    createTooltipController(null);
   } catch {
     threw = true;
   }
