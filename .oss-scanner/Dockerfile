@@ -22,9 +22,3 @@ WORKDIR /src
 # docs/ is served as-is (`./helpers/server.sh` serves it on port 8000).
 RUN deno install --frozen --lock=deno.lock \
     && deno check helpers/ scripts/ tests/ docs/
-
-# Smoke-run the CSP and service-worker tests; a failure warns rather than
-# aborting the build. The full suite is `deno test -A --reporter=dot` from /src.
-RUN (deno test -A --reporter=dot \
-      tests/csp_meta_test.ts tests/pwa_test.ts tests/sw_static_files_test.ts \
-      || echo "WARNING: smoke tests reported failures")

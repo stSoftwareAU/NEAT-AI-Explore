@@ -11,8 +11,9 @@
  * region, so this test pins the contract across all three entry pages.
  */
 
-import { assertEquals } from "./test_helpers.ts";
-import { loadDocument } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assertEquals } from "./test_helpers.js";
+import { loadDocument } from "./dom_helpers.js";
 
 const ENTRY_HTMLS = [
   "docs/index.html",
@@ -23,8 +24,8 @@ const ENTRY_HTMLS = [
 ];
 
 for (const rel of ENTRY_HTMLS) {
-  Deno.test(`status region in ${rel} is an announced live region`, async () => {
-    const doc = await loadDocument(new URL(`../${rel}`, import.meta.url));
+  test(`status region in ${rel} is an announced live region`, async () => {
+    const doc = await loadDocument(`/${rel}`);
     const status = doc.getElementById("status");
     if (!status) {
       throw new Error(`${rel} must contain an element with id="status"`);

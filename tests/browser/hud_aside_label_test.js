@@ -10,14 +10,18 @@
  * HUD aside is named and that every `<aside>` has a unique non-empty label.
  */
 
-import { assertEquals } from "./test_helpers.ts";
-import { loadDocument } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assertEquals } from "./test_helpers.js";
+import { loadDocument } from "./dom_helpers.js";
 
-const PAGES = ["../docs/graph/index.html", "../docs/starfield/index.html"];
+const PAGES = [
+  "/docs/graph/index.html",
+  "/docs/starfield/index.html",
+];
 
 for (const page of PAGES) {
-  Deno.test(`${page}: #hud aside has a distinguishing aria-label`, async () => {
-    const doc = await loadDocument(new URL(page, import.meta.url));
+  test(`${page}: #hud aside has a distinguishing aria-label`, async () => {
+    const doc = await loadDocument(page);
     const hud = doc.querySelector("aside#hud");
     if (!hud) {
       throw new Error(`${page} must contain an <aside id="hud">`);
@@ -29,8 +33,8 @@ for (const page of PAGES) {
     );
   });
 
-  Deno.test(`${page}: every <aside> landmark has a unique non-empty aria-label`, async () => {
-    const doc = await loadDocument(new URL(page, import.meta.url));
+  test(`${page}: every <aside> landmark has a unique non-empty aria-label`, async () => {
+    const doc = await loadDocument(page);
     const asides = Array.from(doc.querySelectorAll("aside"));
     if (asides.length < 2) {
       throw new Error(

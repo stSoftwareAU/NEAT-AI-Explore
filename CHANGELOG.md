@@ -45,6 +45,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **The entry page and service worker tests run in a real browser (#720).** The
+  8 files are plain JavaScript under `tests/browser/` now, no longer TypeScript
+  in Deno. The cases that list folders or run the build ID script are in
+  `tests/entry_page_pwa_wiring_test.py`. A new entry page also goes in
+  `tests/browser/entry_pages.json`, and a test says so when it is forgotten.
 - **The theme, trace page and module loading tests run in a real browser
   (#726).** The 9 files (57 cases) are plain JavaScript under `tests/browser/`
   now, no longer TypeScript in Deno. A new helper, `frame_helpers.js`, gives a
