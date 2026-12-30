@@ -7,8 +7,15 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "quality" / "link.sh"
 
-# A page's `boot.js` loads the view with the build's id, as the real ones do.
-BOOT = "const v = 1;\nawait import(`./view.js?v=${v}`);\n"
+# A page's `boot.js` loads the view with the build's id and tells the visitor when
+# that fails, as the real ones do.
+BOOT = """const v = 1;
+try {
+  await import(`./view.js?v=${v}`);
+} catch (error) {
+  console.error(error);
+}
+"""
 VIEW = 'import { draw } from "../shared/draw.js";\ndraw();\n'
 DRAW = "export function draw() {}\n"
 
@@ -73,6 +80,10 @@ class Link(unittest.TestCase):
     def test_fails_when_a_page_loads_a_view_that_is_not_there(self):
         self.write("docs/view/boot.js", BOOT.replace("view.js", "gone.js"))
         self.assert_fails("docs/view/boot.js", "./gone.js")
+
+    def test_fails_on_an_import_from_another_site(self):
+        self.write("docs/view/view.js", 'import "https://example.com/draw.js";\n')
+        self.assert_fails("https://example.com/draw.js", "another site")
 
     def test_fails_on_a_syntax_error_in_a_file_that_nothing_imports(self):
         self.write("docs/worker.js", "const = 1;\n")
