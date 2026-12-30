@@ -1,8 +1,9 @@
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { computeInboundSynapseImpactAllocation } from "../docs/impact_attribution.js";
+import { computeInboundSynapseImpactAllocation } from "../../docs/impact_attribution.js";
 
-Deno.test("computeInboundSynapseImpactAllocation allocates neuron impact across inbound synapses", () => {
+test("computeInboundSynapseImpactAllocation allocates neuron impact across inbound synapses", () => {
   const res = computeInboundSynapseImpactAllocation({
     toUuid: "hidden-X",
     neuronImpact: 0.5,
@@ -30,7 +31,7 @@ Deno.test("computeInboundSynapseImpactAllocation allocates neuron impact across 
   );
 });
 
-Deno.test("computeInboundSynapseImpactAllocation falls back to |weight| when meanContribution missing", () => {
+test("computeInboundSynapseImpactAllocation falls back to |weight| when meanContribution missing", () => {
   const res = computeInboundSynapseImpactAllocation({
     toUuid: "hidden-X",
     neuronImpact: 1,
@@ -49,7 +50,7 @@ Deno.test("computeInboundSynapseImpactAllocation falls back to |weight| when mea
 
 // -- Squash-aware cap (issue #270) ------------------------------------------
 
-Deno.test("computeInboundSynapseImpactAllocation: TANH receiver caps per-synapse influence so Σ ≤ 1", () => {
+test("computeInboundSynapseImpactAllocation: TANH receiver caps per-synapse influence so Σ ≤ 1", () => {
   // Ten inbound synapses each feeding meanContribution = 10. Raw Σ = 100,
   // which a TANH neuron cannot emit — its ceiling is 1. Each synapse should
   // then carry a fair share of the ceiling: ~0.1, summing to ≤ 1.0.
@@ -81,7 +82,7 @@ Deno.test("computeInboundSynapseImpactAllocation: TANH receiver caps per-synapse
   assert(sum <= 1 + 1e-9, "sum cannot exceed the emit ceiling");
 });
 
-Deno.test("computeInboundSynapseImpactAllocation: SIGMOID receiver with one strong synapse caps allocated impact at 1", () => {
+test("computeInboundSynapseImpactAllocation: SIGMOID receiver with one strong synapse caps allocated impact at 1", () => {
   const res = computeInboundSynapseImpactAllocation({
     toUuid: "hidden-sig",
     inboundSynapses: [
@@ -105,7 +106,7 @@ Deno.test("computeInboundSynapseImpactAllocation: SIGMOID receiver with one stro
   );
 });
 
-Deno.test("computeInboundSynapseImpactAllocation: RELU with no saturation falls back to current behaviour", () => {
+test("computeInboundSynapseImpactAllocation: RELU with no saturation falls back to current behaviour", () => {
   // RELU has no analytic ceiling; without a recorded activation envelope the
   // helper should behave as before (allocatedImpact = null when neuronImpact
   // is null, neuronImpact * share otherwise).
@@ -139,7 +140,7 @@ Deno.test("computeInboundSynapseImpactAllocation: RELU with no saturation falls 
   approx(byFrom.get("b")?.allocatedImpact ?? 0, 0.5 * (1 / 3));
 });
 
-Deno.test("computeInboundSynapseImpactAllocation: IDENTITY falls back to current behaviour without envelope", () => {
+test("computeInboundSynapseImpactAllocation: IDENTITY falls back to current behaviour without envelope", () => {
   const inbound = [
     {
       fromUuid: "a",
@@ -168,7 +169,7 @@ Deno.test("computeInboundSynapseImpactAllocation: IDENTITY falls back to current
   approx(byFrom.get("b")?.allocatedImpact ?? 0, 0.9 * (2 / 6));
 });
 
-Deno.test("computeInboundSynapseImpactAllocation: RELU + recordedActivationMax tightens the cap", () => {
+test("computeInboundSynapseImpactAllocation: RELU + recordedActivationMax tightens the cap", () => {
   // Raw Σ = 5; observed envelope is 2 ⇒ each synapse gets share * 2.
   const inbound = [
     { fromUuid: "a", toUuid: "hidden-relu", weight: 1, meanContribution: 3 },
@@ -193,15 +194,15 @@ Deno.test("computeInboundSynapseImpactAllocation: RELU + recordedActivationMax t
   assert(sum <= 2 + 1e-9, "sum must not exceed recorded envelope");
 });
 
-Deno.test("computeInboundSynapseImpactAllocation: unknown squash falls back gracefully with no console output", () => {
+test("computeInboundSynapseImpactAllocation: unknown squash falls back gracefully with no console output", () => {
   // Capture console activity to confirm no spam.
   const origWarn = console.warn;
   const origError = console.error;
   const origLog = console.log;
   let calls = 0;
-  console.warn = (..._args: unknown[]) => calls++;
-  console.error = (..._args: unknown[]) => calls++;
-  console.log = (..._args: unknown[]) => calls++;
+  console.warn = (..._args) => calls++;
+  console.error = (..._args) => calls++;
+  console.log = (..._args) => calls++;
 
   try {
     const res = computeInboundSynapseImpactAllocation({
@@ -226,7 +227,7 @@ Deno.test("computeInboundSynapseImpactAllocation: unknown squash falls back grac
   assertEquals(calls, 0, "unknown squash must not log");
 });
 
-Deno.test("computeInboundSynapseImpactAllocation: neuronImpact magnitude is capped at the emit ceiling", () => {
+test("computeInboundSynapseImpactAllocation: neuronImpact magnitude is capped at the emit ceiling", () => {
   // neuronImpact = 5, but the receiving neuron is TANH (ceiling 1). The
   // total allocated impact magnitude must not exceed 1.
   const res = computeInboundSynapseImpactAllocation({

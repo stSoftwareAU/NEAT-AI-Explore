@@ -5,7 +5,8 @@
  * and pinch-to-zoom helpers.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
 import {
   clampMomentum,
@@ -24,11 +25,11 @@ import {
   TAP_MAX_DURATION_MS,
   TAP_THRESHOLD_PX,
   TOUCH_SCALE_FACTOR,
-} from "../docs/shared/touch_gestures.js";
+} from "../../docs/shared/touch_gestures.js";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-Deno.test("all constants are positive numbers", () => {
+test("all constants are positive numbers", () => {
   for (
     const val of [
       TAP_THRESHOLD_PX,
@@ -49,42 +50,42 @@ Deno.test("all constants are positive numbers", () => {
   }
 });
 
-Deno.test("MOMENTUM_FRICTION is between 0 and 1", () => {
+test("MOMENTUM_FRICTION is between 0 and 1", () => {
   assert(MOMENTUM_FRICTION > 0 && MOMENTUM_FRICTION < 1);
 });
 
-Deno.test("TOUCH_SCALE_FACTOR is greater than 1", () => {
+test("TOUCH_SCALE_FACTOR is greater than 1", () => {
   assert(TOUCH_SCALE_FACTOR > 1);
 });
 
 // ── classifyTouch ────────────────────────────────────────────────────────────
 
-Deno.test("classifyTouch: short stationary touch is a tap", () => {
+test("classifyTouch: short stationary touch is a tap", () => {
   assertEquals(classifyTouch(0, 0, 100), "tap");
 });
 
-Deno.test("classifyTouch: small movement within threshold is still a tap", () => {
+test("classifyTouch: small movement within threshold is still a tap", () => {
   assertEquals(classifyTouch(3, 4, 150), "tap"); // 5px < 10px threshold
 });
 
-Deno.test("classifyTouch: movement beyond threshold is a drag", () => {
+test("classifyTouch: movement beyond threshold is a drag", () => {
   assertEquals(classifyTouch(8, 8, 100), "drag"); // ~11.3px > 10px
 });
 
-Deno.test("classifyTouch: long hold without movement is a longpress", () => {
+test("classifyTouch: long hold without movement is a longpress", () => {
   assertEquals(classifyTouch(0, 0, 600), "longpress");
 });
 
-Deno.test("classifyTouch: long hold at exactly LONG_PRESS_MS+1 is longpress", () => {
+test("classifyTouch: long hold at exactly LONG_PRESS_MS+1 is longpress", () => {
   assertEquals(classifyTouch(2, 2, LONG_PRESS_MS + 1), "longpress");
 });
 
-Deno.test("classifyTouch: movement overrides long duration", () => {
+test("classifyTouch: movement overrides long duration", () => {
   // Even with a long hold, if the finger moved far enough it's a drag.
   assertEquals(classifyTouch(20, 0, 800), "drag");
 });
 
-Deno.test("classifyTouch: duration between tap and longpress is drag", () => {
+test("classifyTouch: duration between tap and longpress is drag", () => {
   // Between TAP_MAX_DURATION_MS and LONG_PRESS_MS with no movement.
   const mid = (TAP_MAX_DURATION_MS + LONG_PRESS_MS) / 2;
   assertEquals(classifyTouch(0, 0, mid), "drag");
@@ -92,50 +93,50 @@ Deno.test("classifyTouch: duration between tap and longpress is drag", () => {
 
 // ── detectSwipeDirection ─────────────────────────────────────────────────────
 
-Deno.test("detectSwipeDirection: fast left swipe", () => {
+test("detectSwipeDirection: fast left swipe", () => {
   assertEquals(detectSwipeDirection(-80, 5, 200), "left");
 });
 
-Deno.test("detectSwipeDirection: fast right swipe", () => {
+test("detectSwipeDirection: fast right swipe", () => {
   assertEquals(detectSwipeDirection(90, -10, 250), "right");
 });
 
-Deno.test("detectSwipeDirection: too slow is null", () => {
+test("detectSwipeDirection: too slow is null", () => {
   assertEquals(detectSwipeDirection(-100, 0, SWIPE_MAX_DURATION_MS + 50), null);
 });
 
-Deno.test("detectSwipeDirection: too short distance is null", () => {
+test("detectSwipeDirection: too short distance is null", () => {
   assertEquals(detectSwipeDirection(30, 0, 200), null);
 });
 
-Deno.test("detectSwipeDirection: too much vertical deviation is null", () => {
+test("detectSwipeDirection: too much vertical deviation is null", () => {
   assertEquals(
     detectSwipeDirection(-80, SWIPE_MAX_CROSS_PX + 10, 200),
     null,
   );
 });
 
-Deno.test("detectSwipeDirection: zero displacement is null", () => {
+test("detectSwipeDirection: zero displacement is null", () => {
   assertEquals(detectSwipeDirection(0, 0, 100), null);
 });
 
 // ── momentumStep ─────────────────────────────────────────────────────────────
 
-Deno.test("momentumStep: reduces velocity by friction", () => {
+test("momentumStep: reduces velocity by friction", () => {
   const { vx, vy, active } = momentumStep(10, 0);
   approx(vx, 10 * MOMENTUM_FRICTION, 1e-6);
   approx(vy, 0, 1e-6);
   assertEquals(active, true);
 });
 
-Deno.test("momentumStep: stops when below minimum velocity", () => {
+test("momentumStep: stops when below minimum velocity", () => {
   const { vx, vy, active } = momentumStep(0.05, 0.05);
   assertEquals(vx, 0);
   assertEquals(vy, 0);
   assertEquals(active, false);
 });
 
-Deno.test("momentumStep: converges to zero after many steps", () => {
+test("momentumStep: converges to zero after many steps", () => {
   let vx = 20;
   let vy = 15;
   let active = true;
@@ -155,25 +156,25 @@ Deno.test("momentumStep: converges to zero after many steps", () => {
 
 // ── clampMomentum ────────────────────────────────────────────────────────────
 
-Deno.test("clampMomentum: passes through low velocities", () => {
+test("clampMomentum: passes through low velocities", () => {
   const { vx, vy } = clampMomentum(5, 3);
   approx(vx, 5, 1e-9);
   approx(vy, 3, 1e-9);
 });
 
-Deno.test("clampMomentum: caps high velocities", () => {
+test("clampMomentum: caps high velocities", () => {
   const { vx, vy } = clampMomentum(100, 0);
   approx(Math.hypot(vx, vy), MOMENTUM_MAX_VELOCITY, 1e-6);
 });
 
-Deno.test("clampMomentum: preserves direction when clamping", () => {
+test("clampMomentum: preserves direction when clamping", () => {
   const { vx, vy } = clampMomentum(60, 80);
   // Direction should be preserved (3:4 ratio).
   const ratio = vx / vy;
   approx(ratio, 60 / 80, 1e-6);
 });
 
-Deno.test("clampMomentum: zero velocity stays zero", () => {
+test("clampMomentum: zero velocity stays zero", () => {
   const { vx, vy } = clampMomentum(0, 0);
   assertEquals(vx, 0);
   assertEquals(vy, 0);
@@ -181,14 +182,14 @@ Deno.test("clampMomentum: zero velocity stays zero", () => {
 
 // ── pinchZoomToward ──────────────────────────────────────────────────────────
 
-Deno.test("pinchZoomToward: centre pinch has zero pan offset", () => {
+test("pinchZoomToward: centre pinch has zero pan offset", () => {
   const { panX, panY, zoom } = pinchZoomToward(200, 150, 400, 300, -10);
   approx(panX, 0, 1e-9);
   approx(panY, 0, 1e-9);
   assertEquals(zoom, -10);
 });
 
-Deno.test("pinchZoomToward: off-centre pinch shifts toward midpoint", () => {
+test("pinchZoomToward: off-centre pinch shifts toward midpoint", () => {
   // Pinch in top-right quadrant (midpoint at 300, 75 on 400×300 canvas).
   const { panX, panY } = pinchZoomToward(300, 75, 400, 300, -10);
   // midX > centre → nx > 0 → panX should be negative (zoom in shifts right).
@@ -197,7 +198,7 @@ Deno.test("pinchZoomToward: off-centre pinch shifts toward midpoint", () => {
   assert(panY > 0, `Expected positive panY, got ${panY}`);
 });
 
-Deno.test("pinchZoomToward: zoom-out reverses pan direction", () => {
+test("pinchZoomToward: zoom-out reverses pan direction", () => {
   const zoomIn = pinchZoomToward(300, 75, 400, 300, -10);
   const zoomOut = pinchZoomToward(300, 75, 400, 300, 10);
   // Pan directions should be opposite.
@@ -207,7 +208,7 @@ Deno.test("pinchZoomToward: zoom-out reverses pan direction", () => {
   );
 });
 
-Deno.test("pinchZoomToward: zero canvas dimensions return zero pan", () => {
+test("pinchZoomToward: zero canvas dimensions return zero pan", () => {
   const { panX, panY } = pinchZoomToward(100, 100, 0, 0, -10);
   approx(panX, 0, 1e-9);
   approx(panY, 0, 1e-9);
