@@ -52,6 +52,9 @@ jobs:
         # Issue #210 — keep aligned with quality.sh; cover docs/ so type
         # errors in the published PWA are not invisible to CI.
         run: deno check helpers/ scripts/ tests/ docs/
+      # Fails when a test fails and when there are no tests (#716).
+      - name: Python tests
+        run: quality/python_tests.sh
       # Run tests with coverage and upload to Codecov (Issue #1636).
       # The codecov-action is a no-op when no test files are found.
       - name: Tests with coverage
