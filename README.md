@@ -1041,7 +1041,7 @@ Because a required workflow that GitHub skips never reports its check, a
 workflow that produces a required context **must not** set a workflow-level
 `paths:` or `paths-ignore:` filter — the PR would wait on "Expected" forever.
 Any check may become required, so
-`tests/workflow_pull_request_paths_filter_test.ts` forbids a `paths:` or
+`tests/workflow_pull_request_paths_filter_test.py` forbids a `paths:` or
 `paths-ignore:` filter on every workflow's `pull_request` trigger; a workflow
 that only needs to act on some files skips the work inside the job instead (as
 `a11y.yml` does).

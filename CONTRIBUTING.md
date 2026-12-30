@@ -17,7 +17,8 @@ model, and the conventions every PR is expected to follow.
   `deno upgrade` on a best-effort basis).
 - A POSIX shell (`bash`) for running `quality.sh`.
 - Python 3 (3.9 or later, standard library only) for the local server and the
-  publishing scripts, which the tests run.
+  publishing scripts, which the tests run. The tests of the workflows also need
+  PyYAML (`python3 -m pip install pyyaml`).
 - `curl` and `unzip`, which install the headless Chromium that the browser tests
   run in. It is kept in `~/.cache/neat-ai-explore`. It is built for Linux x64;
   on another host, set `BROWSER_TESTS_CHROMIUM` to your own Chrome or Chromium.
@@ -98,8 +99,10 @@ narrow (vendor bundles and a small set of browser-only entry points).
   plain JavaScript (#704), so all three are there for now.
   - Tests of browser code are `tests/browser/<name>_test.js`. See
     [Browser tests](#browser-tests).
-  - Tests of the Python scripts are `tests/<name>_test.py`, written with the
-    standard library's `unittest` and nothing else.
+  - Tests of the Python scripts and the workflows are `tests/<name>_test.py`,
+    written with the standard library's `unittest`. PyYAML is the one package
+    they use beyond it, only to read the workflows
+    (`tests/workflow_helpers.py`).
   - The rest are Deno TypeScript, `tests/<name>_test.ts`.
 - Write **"what" tests**: import a module, call a function with known inputs,
   and assert on the result. Do **not** write tests that read source files as
