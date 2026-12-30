@@ -4,8 +4,7 @@ set -euo pipefail
 # Lints the JavaScript with the pinned Biome (#731).
 #
 # The rules and the files are in `biome.json`. A warning fails as an error does.
-# Biome is pinned in `quality/tools.json`. TypeScript stays with `deno lint`
-# until it is gone.
+# Biome is pinned in `quality/tools.json`.
 #
 # Usage:
 #   quality/lint.sh [DIRECTORY] [OPTION ...]

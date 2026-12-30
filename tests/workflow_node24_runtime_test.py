@@ -28,8 +28,6 @@ NODE_24 = {
     "actions/dependency-review-action": "a1d282b36b6f3519aa1f3fc636f609c47dddb294",
     # v7.0.1 (#555)
     "actions/upload-artifact": "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-    # v8.1.1 (#556)
-    "peter-evans/create-pull-request": "5f6978faf089d4d20b00c7766989d076bb2fc7f1",
 }
 
 

@@ -1,8 +1,4 @@
-"""Read the workflows in `.github/workflows/` for the workflow policy tests.
-
-`tests/workflow_helpers.ts` does the same for the policy tests that are still
-in TypeScript, and goes with the last of them (#704).
-"""
+"""Read the workflows in `.github/workflows/` for the workflow policy tests."""
 
 import os
 import re

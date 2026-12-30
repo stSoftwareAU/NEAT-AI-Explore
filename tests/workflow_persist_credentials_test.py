@@ -15,11 +15,6 @@ from workflow_helpers import (
     load_workflow,
 )
 
-# Workflows that need the credential to stay, each with its reason.
-EXEMPT = {
-    "upgrade-dependencies.yml": "it pushes the weekly dependency bump",
-}
-
 # Jobs that check out through a NEAT-AI-core action, which drops the credential.
 CORE_ACTIONS = {
     ("markdown-lint.yml", "markdownlint"): "markdown-lint",  # NEAT-AI-core#1079
@@ -40,13 +35,9 @@ def checkouts():
 
 class PersistCredentials(unittest.TestCase):
     def test_no_checkout_leaves_the_token_on_disk(self):
-        guarded = [found for found in checkouts() if found[0] not in EXEMPT]
-        self.assertTrue(guarded, "no workflow checks out")
-        self.assertEqual([found for found in guarded if found[2]], [])
-
-    def test_every_exempt_workflow_still_needs_its_exemption(self):
-        keeps = {file for file, _, keeps_credential in checkouts() if keeps_credential}
-        self.assertEqual(set(EXEMPT) - keeps, set())
+        found = checkouts()
+        self.assertTrue(found, "no workflow checks out")
+        self.assertEqual([checkout for checkout in found if checkout[2]], [])
 
     def test_jobs_that_call_a_core_action_leave_the_checkout_to_it(self):
         for (file, job), action in CORE_ACTIONS.items():

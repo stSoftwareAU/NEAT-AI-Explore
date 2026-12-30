@@ -22,13 +22,13 @@ from workflow_helpers import (
 class WorkflowHelpers(unittest.TestCase):
     def test_lists_the_workflows_sorted(self):
         files = list_workflow_files()
-        self.assertIn("deno-quality.yml", files)
+        self.assertIn("quality.yml", files)
         self.assertEqual(files, sorted(files))
         for file in files:
             self.assertRegex(file, r"\.ya?ml$")
 
     def test_loads_a_real_workflow(self):
-        workflow = load_workflow("deno-quality.yml")
+        workflow = load_workflow("quality.yml")
         self.assertIn("quality", workflow["jobs"])
         self.assertIn("pull_request", triggers(workflow))
 
@@ -73,10 +73,10 @@ class WorkflowHelpers(unittest.TestCase):
         self.assertEqual(checkout_steps({"steps": []}), [])
 
     def test_a_step_is_found_by_its_name(self):
-        script = step_script("deno-quality.yml", "quality", "Lint")
+        script = step_script("quality.yml", "quality", "Lint")
         self.assertEqual(script, "quality/lint.sh")
         with self.assertRaises(LookupError):
-            step_script("deno-quality.yml", "quality", "No such step")
+            step_script("quality.yml", "quality", "No such step")
 
     def test_action_refs_match_the_whole_name(self):
         artifact = {ref for _, ref in collect_action_refs("actions/upload-artifact")}

@@ -45,6 +45,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **Deno is gone (#737).** Its configuration, lockfile, version pin, scripts,
+  workflows and last tests are deleted. `quality.sh` and the `Quality Gate`
+  check run on Python, Bash and the tools pinned in `quality/tools.json`. The
+  coverage upload went with the Deno tests. The OSS Scanner image installs the
+  same pinned tools and no longer builds on Deno's image.
 - **A pinned tool or browser library must be a day old (#736).** The required
   `dependency-quarantine` check now also reads `quality/tools.json` and
   `docs/vendor/manifest.json`. It fails on a release younger than
