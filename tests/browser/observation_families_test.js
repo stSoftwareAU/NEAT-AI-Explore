@@ -7,16 +7,17 @@
  * default) and the determinism/identity guarantees the model relies on.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
 import {
   deriveObservationFamily,
   groupObservationsByFamily,
   normaliseFamilyKey,
   UNGROUPED_FAMILY_KEY,
-} from "../docs/shared/observation_families.js";
+} from "../../docs/shared/observation_families.js";
 
-Deno.test("normaliseFamilyKey slugifies a display label", () => {
+test("normaliseFamilyKey slugifies a display label", () => {
   assertEquals(normaliseFamilyKey("Interest Rates"), "interest-rates");
   assertEquals(normaliseFamilyKey("  RATES  "), "rates");
   assertEquals(normaliseFamilyKey("AU/NZ macro"), "au-nz-macro");
@@ -24,7 +25,7 @@ Deno.test("normaliseFamilyKey slugifies a display label", () => {
   assertEquals(normaliseFamilyKey(null), "");
 });
 
-Deno.test("deriveObservationFamily prefers the tooltip group", () => {
+test("deriveObservationFamily prefers the tooltip group", () => {
   const family = deriveObservationFamily({
     uuid: "input-0",
     label: "Cash rate — RBA target",
@@ -34,7 +35,7 @@ Deno.test("deriveObservationFamily prefers the tooltip group", () => {
   assertEquals(family.label, "rates");
 });
 
-Deno.test("deriveObservationFamily falls back to the label's leading segment", () => {
+test("deriveObservationFamily falls back to the label's leading segment", () => {
   assertEquals(
     deriveObservationFamily({ uuid: "input-1", label: "ASX:BHP close" }).key,
     "asx",
@@ -50,7 +51,7 @@ Deno.test("deriveObservationFamily falls back to the label's leading segment", (
   );
 });
 
-Deno.test("deriveObservationFamily reads the published label dialects (Issue #539)", () => {
+test("deriveObservationFamily reads the published label dialects (Issue #539)", () => {
   // Hyphenated technical series — the trailing window/offset is a modifier.
   assertEquals(
     deriveObservationFamily({ uuid: "input-0", label: "divYieldYr-0" }).key,
@@ -90,7 +91,7 @@ Deno.test("deriveObservationFamily reads the published label dialects (Issue #53
   );
 });
 
-Deno.test("deriveObservationFamily keeps ratio labels intact (Issue #539)", () => {
+test("deriveObservationFamily keeps ratio labels intact (Issue #539)", () => {
   // "/" is part of the subject, not a separator: P/E, P/B and P/FCF are
   // distinct families rather than one meaningless "p".
   assertEquals(
@@ -107,7 +108,7 @@ Deno.test("deriveObservationFamily keeps ratio labels intact (Issue #539)", () =
   );
 });
 
-Deno.test("deriveObservationFamily skips leading tokens with no letters or digits", () => {
+test("deriveObservationFamily skips leading tokens with no letters or digits", () => {
   assertEquals(
     deriveObservationFamily({ uuid: "input-8", label: "— Momentum 30 day" })
       .key,
@@ -119,13 +120,13 @@ Deno.test("deriveObservationFamily skips leading tokens with no letters or digit
   );
 });
 
-Deno.test("deriveObservationFamily returns the ungrouped family with no metadata", () => {
+test("deriveObservationFamily returns the ungrouped family with no metadata", () => {
   const family = deriveObservationFamily({ uuid: "input-9" });
   assertEquals(family.key, UNGROUPED_FAMILY_KEY);
   assertEquals(family.label, "ungrouped");
 });
 
-Deno.test("groupObservationsByFamily buckets observations and keeps members", () => {
+test("groupObservationsByFamily buckets observations and keeps members", () => {
   const families = groupObservationsByFamily({
     uuids: ["input-0", "input-1", "input-2", "input-3"],
     groups: { "input-0": "rates", "input-1": "rates", "input-2": "equities" },
@@ -141,7 +142,7 @@ Deno.test("groupObservationsByFamily buckets observations and keeps members", ()
   assertEquals(rates?.memberCount, 2);
 });
 
-Deno.test("groupObservationsByFamily is deterministic across repeated calls", () => {
+test("groupObservationsByFamily is deterministic across repeated calls", () => {
   const uuids = ["input-2", "input-0", "input-1"];
   const groups = { "input-0": "rates", "input-1": "equities" };
   const first = groupObservationsByFamily({ uuids, groups });
@@ -154,7 +155,7 @@ Deno.test("groupObservationsByFamily is deterministic across repeated calls", ()
   );
 });
 
-Deno.test("groupObservationsByFamily accepts a custom derivation for per-stock views", () => {
+test("groupObservationsByFamily accepts a custom derivation for per-stock views", () => {
   const families = groupObservationsByFamily({
     uuids: ["input-0", "input-1"],
     labels: { "input-0": "BHP close", "input-1": "BHP volume" },
@@ -168,7 +169,7 @@ Deno.test("groupObservationsByFamily accepts a custom derivation for per-stock v
   assertEquals(families[0].members.join(","), "input-0,input-1");
 });
 
-Deno.test("groupObservationsByFamily ignores non-string uuids", () => {
+test("groupObservationsByFamily ignores non-string uuids", () => {
   const families = groupObservationsByFamily({
     uuids: ["input-0", "", null, 7],
     groups: { "input-0": "rates" },

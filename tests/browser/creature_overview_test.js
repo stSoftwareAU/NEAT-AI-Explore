@@ -5,29 +5,30 @@
  * assert results.
  */
 
+import { test } from "./harness.js";
 import {
   computeActivationDistribution,
   computeLayerTopology,
   computeNetworkDepth,
   computeNeuronBreakdown,
   computeSynapseStats,
-} from "../docs/shared/creature_overview.js";
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+} from "../../docs/shared/creature_overview.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
 // ---------------------------------------------------------------------------
 // Test data helpers
 // ---------------------------------------------------------------------------
 
 function makeNeuron(
-  uuid: string,
-  type: string,
+  uuid,
+  type,
   squash = "SIGMOID",
   bias = 0,
 ) {
   return { uuid, type, squash, bias };
 }
 
-function makeSynapse(fromUuid: string, toUuid: string, weight = 1.0) {
+function makeSynapse(fromUuid, toUuid, weight = 1.0) {
   return { fromUuid, toUuid, weight };
 }
 
@@ -35,7 +36,7 @@ function makeSynapse(fromUuid: string, toUuid: string, weight = 1.0) {
 // computeNeuronBreakdown
 // ---------------------------------------------------------------------------
 
-Deno.test("computeNeuronBreakdown counts neuron types correctly", () => {
+test("computeNeuronBreakdown counts neuron types correctly", () => {
   const neurons = [
     makeNeuron("input-0", "input"),
     makeNeuron("input-1", "input"),
@@ -52,7 +53,7 @@ Deno.test("computeNeuronBreakdown counts neuron types correctly", () => {
   assertEquals(result.constant, 0);
 });
 
-Deno.test("computeNeuronBreakdown handles empty array", () => {
+test("computeNeuronBreakdown handles empty array", () => {
   const result = computeNeuronBreakdown([]);
   assertEquals(result.total, 0);
   assertEquals(result.input, 0);
@@ -61,7 +62,7 @@ Deno.test("computeNeuronBreakdown handles empty array", () => {
   assertEquals(result.constant, 0);
 });
 
-Deno.test("computeNeuronBreakdown handles constant neurons", () => {
+test("computeNeuronBreakdown handles constant neurons", () => {
   const neurons = [
     makeNeuron("const-0", "constant"),
     makeNeuron("input-0", "input"),
@@ -76,7 +77,7 @@ Deno.test("computeNeuronBreakdown handles constant neurons", () => {
 // computeSynapseStats
 // ---------------------------------------------------------------------------
 
-Deno.test("computeSynapseStats computes total and average connectivity", () => {
+test("computeSynapseStats computes total and average connectivity", () => {
   const synapses = [
     makeSynapse("input-0", "hidden-a"),
     makeSynapse("input-1", "hidden-a"),
@@ -87,13 +88,13 @@ Deno.test("computeSynapseStats computes total and average connectivity", () => {
   approx(result.avgPerNeuron, 0.75, 0.01);
 });
 
-Deno.test("computeSynapseStats handles empty synapses", () => {
+test("computeSynapseStats handles empty synapses", () => {
   const result = computeSynapseStats([], 0);
   assertEquals(result.total, 0);
   assertEquals(result.avgPerNeuron, 0);
 });
 
-Deno.test("computeSynapseStats handles zero neurons gracefully", () => {
+test("computeSynapseStats handles zero neurons gracefully", () => {
   const result = computeSynapseStats([makeSynapse("a", "b")], 0);
   assertEquals(result.total, 1);
   assertEquals(result.avgPerNeuron, 0);
@@ -103,7 +104,7 @@ Deno.test("computeSynapseStats handles zero neurons gracefully", () => {
 // computeNetworkDepth
 // ---------------------------------------------------------------------------
 
-Deno.test("computeNetworkDepth finds longest path in simple chain", () => {
+test("computeNetworkDepth finds longest path in simple chain", () => {
   // input-0 -> hidden-a -> output-0  (depth = 2 edges)
   const synapses = [
     makeSynapse("input-0", "hidden-a"),
@@ -117,7 +118,7 @@ Deno.test("computeNetworkDepth finds longest path in simple chain", () => {
   assertEquals(depth, 2);
 });
 
-Deno.test("computeNetworkDepth finds longest across parallel paths", () => {
+test("computeNetworkDepth finds longest across parallel paths", () => {
   // Short path: input-0 -> output-0 (depth 1)
   // Long path:  input-0 -> hidden-a -> hidden-b -> output-0 (depth 3)
   const synapses = [
@@ -134,16 +135,16 @@ Deno.test("computeNetworkDepth finds longest across parallel paths", () => {
   assertEquals(depth, 3);
 });
 
-Deno.test("computeNetworkDepth returns 0 for empty network", () => {
+test("computeNetworkDepth returns 0 for empty network", () => {
   assertEquals(computeNetworkDepth([], [], []), 0);
 });
 
-Deno.test("computeNetworkDepth returns 0 when no path exists", () => {
+test("computeNetworkDepth returns 0 when no path exists", () => {
   const synapses = [makeSynapse("a", "b")];
   assertEquals(computeNetworkDepth(synapses, ["x"], ["y"]), 0);
 });
 
-Deno.test("computeNetworkDepth handles direct input-to-output", () => {
+test("computeNetworkDepth handles direct input-to-output", () => {
   const synapses = [makeSynapse("input-0", "output-0")];
   assertEquals(
     computeNetworkDepth(synapses, ["input-0"], ["output-0"]),
@@ -155,7 +156,7 @@ Deno.test("computeNetworkDepth handles direct input-to-output", () => {
 // computeActivationDistribution
 // ---------------------------------------------------------------------------
 
-Deno.test("computeActivationDistribution counts squash functions", () => {
+test("computeActivationDistribution counts squash functions", () => {
   const neurons = [
     makeNeuron("h1", "hidden", "SIGMOID"),
     makeNeuron("h2", "hidden", "SIGMOID"),
@@ -167,7 +168,7 @@ Deno.test("computeActivationDistribution counts squash functions", () => {
   assertEquals(dist.get("TANH"), 1);
 });
 
-Deno.test("computeActivationDistribution excludes input neurons", () => {
+test("computeActivationDistribution excludes input neurons", () => {
   const neurons = [
     makeNeuron("input-0", "input", "IDENTITY"),
     makeNeuron("h1", "hidden", "RELU"),
@@ -178,7 +179,7 @@ Deno.test("computeActivationDistribution excludes input neurons", () => {
   assertEquals(dist.get("RELU"), 2);
 });
 
-Deno.test("computeActivationDistribution returns empty map for no neurons", () => {
+test("computeActivationDistribution returns empty map for no neurons", () => {
   const dist = computeActivationDistribution([]);
   assertEquals(dist.size, 0);
 });
@@ -187,7 +188,7 @@ Deno.test("computeActivationDistribution returns empty map for no neurons", () =
 // computeLayerTopology
 // ---------------------------------------------------------------------------
 
-Deno.test("computeLayerTopology produces correct layer structure", () => {
+test("computeLayerTopology produces correct layer structure", () => {
   const neurons = [
     makeNeuron("input-0", "input"),
     makeNeuron("input-1", "input"),
@@ -214,7 +215,7 @@ Deno.test("computeLayerTopology produces correct layer structure", () => {
   assertEquals(last.count, 1);
 });
 
-Deno.test("computeLayerTopology handles direct input-to-output", () => {
+test("computeLayerTopology handles direct input-to-output", () => {
   const neurons = [
     makeNeuron("input-0", "input"),
     makeNeuron("output-0", "output"),
@@ -227,7 +228,7 @@ Deno.test("computeLayerTopology handles direct input-to-output", () => {
   assertEquals(topo.layers[1].type, "output");
 });
 
-Deno.test("computeLayerTopology handles multiple hidden depths", () => {
+test("computeLayerTopology handles multiple hidden depths", () => {
   // input-0 -> hidden-a -> hidden-b -> output-0
   const neurons = [
     makeNeuron("input-0", "input"),
@@ -252,7 +253,7 @@ Deno.test("computeLayerTopology handles multiple hidden depths", () => {
   assertEquals(topo.layers[3].type, "output");
 });
 
-Deno.test("computeLayerTopology handles empty network", () => {
+test("computeLayerTopology handles empty network", () => {
   const topo = computeLayerTopology([], []);
   assertEquals(topo.layers.length, 0);
 });
@@ -261,7 +262,7 @@ Deno.test("computeLayerTopology handles empty network", () => {
 // computeLayerTopology — inter-layer edges (issue #119)
 // ---------------------------------------------------------------------------
 
-Deno.test("computeLayerTopology returns edges between adjacent layers", () => {
+test("computeLayerTopology returns edges between adjacent layers", () => {
   // input-0 → hidden-a → output-0
   const neurons = [
     makeNeuron("input-0", "input"),
@@ -283,7 +284,7 @@ Deno.test("computeLayerTopology returns edges between adjacent layers", () => {
   assertEquals(topo.edges[1].to, 2);
 });
 
-Deno.test("computeLayerTopology returns skip-connection edges", () => {
+test("computeLayerTopology returns skip-connection edges", () => {
   // input-0 → hidden-a → output-0
   // input-0 → output-0  (skip connection!)
   const neurons = [
@@ -303,13 +304,11 @@ Deno.test("computeLayerTopology returns skip-connection edges", () => {
   assertEquals(topo.edges.length, 3);
 
   // Find the skip edge (from layer 0 to layer 2)
-  const skip = topo.edges.find((e: { from: number; to: number }) =>
-    e.from === 0 && e.to === 2
-  );
+  const skip = topo.edges.find((e) => e.from === 0 && e.to === 2);
   assert(skip, "should have a skip-connection edge from input to output layer");
 });
 
-Deno.test("computeLayerTopology edges include synapse count", () => {
+test("computeLayerTopology edges include synapse count", () => {
   // Two synapses from input layer to hidden layer
   const neurons = [
     makeNeuron("input-0", "input"),
@@ -324,20 +323,16 @@ Deno.test("computeLayerTopology edges include synapse count", () => {
   ];
   const topo = computeLayerTopology(neurons, synapses);
 
-  const inputToHidden = topo.edges.find((e: { from: number; to: number }) =>
-    e.from === 0 && e.to === 1
-  );
+  const inputToHidden = topo.edges.find((e) => e.from === 0 && e.to === 1);
   assert(inputToHidden, "should have input→hidden edge");
   assertEquals(inputToHidden.count, 2);
 
-  const hiddenToOutput = topo.edges.find((e: { from: number; to: number }) =>
-    e.from === 1 && e.to === 2
-  );
+  const hiddenToOutput = topo.edges.find((e) => e.from === 1 && e.to === 2);
   assert(hiddenToOutput, "should have hidden→output edge");
   assertEquals(hiddenToOutput.count, 1);
 });
 
-Deno.test("computeLayerTopology edges empty for no synapses", () => {
+test("computeLayerTopology edges empty for no synapses", () => {
   const topo = computeLayerTopology([], []);
   assert(
     !topo.edges || topo.edges.length === 0,
@@ -349,7 +344,7 @@ Deno.test("computeLayerTopology edges empty for no synapses", () => {
 // computeLayerTopology — weightSum aggregates (issue #238)
 // ---------------------------------------------------------------------------
 
-Deno.test("computeLayerTopology edges include weightSum", () => {
+test("computeLayerTopology edges include weightSum", () => {
   // Two synapses input→hidden with weights 0.5 and -0.2, plus hidden→output 1.0.
   const neurons = [
     makeNeuron("input-0", "input"),
@@ -364,21 +359,17 @@ Deno.test("computeLayerTopology edges include weightSum", () => {
   ];
   const topo = computeLayerTopology(neurons, synapses);
 
-  const inputToHidden = topo.edges.find((e: { from: number; to: number }) =>
-    e.from === 0 && e.to === 1
-  );
+  const inputToHidden = topo.edges.find((e) => e.from === 0 && e.to === 1);
   assert(inputToHidden, "should have input→hidden edge");
   assertEquals(inputToHidden.count, 2);
   approx(inputToHidden.weightSum, 0.3, 1e-9);
 
-  const hiddenToOutput = topo.edges.find((e: { from: number; to: number }) =>
-    e.from === 1 && e.to === 2
-  );
+  const hiddenToOutput = topo.edges.find((e) => e.from === 1 && e.to === 2);
   assert(hiddenToOutput, "should have hidden→output edge");
   approx(hiddenToOutput.weightSum, 1.0, 1e-9);
 });
 
-Deno.test("computeLayerTopology weightSum is algebraic (cancels signs)", () => {
+test("computeLayerTopology weightSum is algebraic (cancels signs)", () => {
   // Two equal-and-opposite weights on the same inter-layer edge → sum ≈ 0,
   // but count remains 2.
   const neurons = [
@@ -392,15 +383,13 @@ Deno.test("computeLayerTopology weightSum is algebraic (cancels signs)", () => {
   ];
   const topo = computeLayerTopology(neurons, synapses);
 
-  const edge = topo.edges.find((e: { from: number; to: number }) =>
-    e.from === 0 && e.to === 1
-  );
+  const edge = topo.edges.find((e) => e.from === 0 && e.to === 1);
   assert(edge, "should have input→output edge");
   assertEquals(edge.count, 2);
   approx(edge.weightSum, 0, 1e-9);
 });
 
-Deno.test("computeLayerTopology weightSum tolerates missing/non-finite weight", () => {
+test("computeLayerTopology weightSum tolerates missing/non-finite weight", () => {
   // A synapse with no weight should contribute 0 to the sum, not NaN.
   const neurons = [
     makeNeuron("input-0", "input"),
@@ -409,14 +398,11 @@ Deno.test("computeLayerTopology weightSum tolerates missing/non-finite weight", 
   const synapses = [
     { fromUuid: "input-0", toUuid: "output-0" }, // no weight
     makeSynapse("input-0", "output-0", 0.4),
-    // deno-lint-ignore no-explicit-any
-    { fromUuid: "input-0", toUuid: "output-0", weight: NaN } as any,
+    { fromUuid: "input-0", toUuid: "output-0", weight: NaN },
   ];
   const topo = computeLayerTopology(neurons, synapses);
 
-  const edge = topo.edges.find((e: { from: number; to: number }) =>
-    e.from === 0 && e.to === 1
-  );
+  const edge = topo.edges.find((e) => e.from === 0 && e.to === 1);
   assert(edge, "should have input→output edge");
   assertEquals(edge.count, 3);
   assert(Number.isFinite(edge.weightSum), "weightSum must be finite");

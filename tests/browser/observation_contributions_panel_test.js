@@ -8,12 +8,12 @@
  *   - render each row with the observation label and the optional
  *     `tooltips[].group` subtitle.
  *
- * Browser-only behaviour (real DOM, click handlers) cannot be exercised in
- * Deno; the rendering logic is intentionally HTML-string based so it can be
- * tested directly here.
+ * The rendering logic returns an HTML string, so it is tested directly here,
+ * without a page or click handlers.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
 import {
   buildObservationContributionsHtml,
@@ -25,30 +25,22 @@ import {
   MAX_OBSERVATION_ROWS,
   MAX_TOP_N,
   shouldRenderObservationContributions,
-} from "../docs/shared/observation_contributions.js";
+} from "../../docs/shared/observation_contributions.js";
 
-type Row = {
-  uuid: string;
-  score: number;
-  effectiveShare?: number;
-  gateMaskedFraction?: number;
-  preGateShare?: number;
-};
-
-function makeRows(n: number): Row[] {
-  const rows: Row[] = [];
+function makeRows(n) {
+  const rows = [];
   for (let i = 0; i < n; i++) {
     rows.push({ uuid: `input-${i}`, score: (n - i) / n });
   }
   return rows;
 }
 
-function countRows(html: string): number {
+function countRows(html) {
   const matches = html.match(/observationContributionsRow/g);
   return matches ? matches.length : 0;
 }
 
-Deno.test("shouldRenderObservationContributions: only output neurons render", () => {
+test("shouldRenderObservationContributions: only output neurons render", () => {
   assert(shouldRenderObservationContributions("output-0", "output"));
   assert(!shouldRenderObservationContributions("input-3", "input"));
   assert(!shouldRenderObservationContributions("hidden-9", "hidden"));
@@ -56,7 +48,7 @@ Deno.test("shouldRenderObservationContributions: only output neurons render", ()
   assert(!shouldRenderObservationContributions("", "output"));
 });
 
-Deno.test("buildObservationContributionsHtml: empty for hidden neurons", () => {
+test("buildObservationContributionsHtml: empty for hidden neurons", () => {
   const html = buildObservationContributionsHtml({
     uuid: "hidden-1",
     neuronType: "hidden",
@@ -65,7 +57,7 @@ Deno.test("buildObservationContributionsHtml: empty for hidden neurons", () => {
   assertEquals(html, "");
 });
 
-Deno.test("buildObservationContributionsHtml: empty for input neurons", () => {
+test("buildObservationContributionsHtml: empty for input neurons", () => {
   const html = buildObservationContributionsHtml({
     uuid: "input-2",
     neuronType: "input",
@@ -74,7 +66,7 @@ Deno.test("buildObservationContributionsHtml: empty for input neurons", () => {
   assertEquals(html, "");
 });
 
-Deno.test("buildObservationContributionsHtml: renders for output neurons", () => {
+test("buildObservationContributionsHtml: renders for output neurons", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -88,7 +80,7 @@ Deno.test("buildObservationContributionsHtml: renders for output neurons", () =>
   assertEquals(countRows(html), 3);
 });
 
-Deno.test("buildObservationContributionsHtml: caps at MAX_OBSERVATION_ROWS when topN allows it", () => {
+test("buildObservationContributionsHtml: caps at MAX_OBSERVATION_ROWS when topN allows it", () => {
   // Explicit topN >= MAX_OBSERVATION_ROWS exercises the hard safety ceiling.
   // After #275, topN also caps rendered rows, so we pass topN=MAX_TOP_N to
   // keep the original cap-at-50 intent.
@@ -102,9 +94,9 @@ Deno.test("buildObservationContributionsHtml: caps at MAX_OBSERVATION_ROWS when 
   assertEquals(countRows(html), 50);
 });
 
-Deno.test("buildObservationContributionsHtml: preserves descending order from input", () => {
+test("buildObservationContributionsHtml: preserves descending order from input", () => {
   // Caller is responsible for sorting; we verify ordering is preserved.
-  const rows: Row[] = [
+  const rows = [
     { uuid: "input-a", score: 0.5 },
     { uuid: "input-b", score: 0.3 },
     { uuid: "input-c", score: 0.2 },
@@ -123,7 +115,7 @@ Deno.test("buildObservationContributionsHtml: preserves descending order from in
   assert(idxB < idxC, "ordering preserved across the list");
 });
 
-Deno.test("buildObservationContributionsHtml: empty list produces empty string", () => {
+test("buildObservationContributionsHtml: empty list produces empty string", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -132,16 +124,16 @@ Deno.test("buildObservationContributionsHtml: empty list produces empty string",
   assertEquals(html, "");
 });
 
-Deno.test("buildObservationContributionsHtml: renders group subtitle when present", () => {
-  const rows: Row[] = [
+test("buildObservationContributionsHtml: renders group subtitle when present", () => {
+  const rows = [
     { uuid: "input-temp", score: 0.6 },
     { uuid: "input-pressure", score: 0.4 },
   ];
-  const labels: Record<string, string> = {
+  const labels = {
     "input-temp": "Temperature",
     "input-pressure": "Pressure",
   };
-  const groups: Record<string, string> = {
+  const groups = {
     "input-temp": "Sensors",
     // input-pressure has no group on purpose.
   };
@@ -175,7 +167,7 @@ Deno.test("buildObservationContributionsHtml: renders group subtitle when presen
   );
 });
 
-Deno.test("buildObservationContributionsRow: HTML-escapes label and group", () => {
+test("buildObservationContributionsRow: HTML-escapes label and group", () => {
   const html = buildObservationContributionsRow(
     { uuid: "input-x", score: 0.25 },
     {
@@ -194,7 +186,7 @@ Deno.test("buildObservationContributionsRow: HTML-escapes label and group", () =
 // Row label uses available width; full label surfaced via `title` (Issue #512).
 // ============================================================================
 
-Deno.test("buildObservationContributionsRow: no fixed-width clip on the label div", () => {
+test("buildObservationContributionsRow: no fixed-width clip on the label div", () => {
   const html = buildObservationContributionsRow(
     { uuid: "input-0", score: 0.5 },
     { getAlias: () => "volume-recommendation" },
@@ -210,7 +202,7 @@ Deno.test("buildObservationContributionsRow: no fixed-width clip on the label di
   );
 });
 
-Deno.test("buildObservationContributionsRow: sets full label as the title attribute", () => {
+test("buildObservationContributionsRow: sets full label as the title attribute", () => {
   const html = buildObservationContributionsRow(
     { uuid: "input-0", score: 0.5 },
     { getAlias: () => "volume-recommendation" },
@@ -221,7 +213,7 @@ Deno.test("buildObservationContributionsRow: sets full label as the title attrib
   );
 });
 
-Deno.test("buildObservationContributionsRow: escapes the title attribute", () => {
+test("buildObservationContributionsRow: escapes the title attribute", () => {
   const html = buildObservationContributionsRow(
     { uuid: "input-x", score: 0.25 },
     { getAlias: () => '"><img>' },
@@ -232,7 +224,7 @@ Deno.test("buildObservationContributionsRow: escapes the title attribute", () =>
   );
 });
 
-Deno.test("formatSharePercent: formats a fractional share as a percent string", () => {
+test("formatSharePercent: formats a fractional share as a percent string", () => {
   assertEquals(formatSharePercent(0.5, 4), "50.00%");
   assertEquals(formatSharePercent(1, 4), "100.0%");
   assertEquals(formatSharePercent(0, 4), "0.000%");
@@ -242,16 +234,16 @@ Deno.test("formatSharePercent: formats a fractional share as a percent string", 
 // Collapsible <details> wrapper (Issue #187).
 // ============================================================================
 
-Deno.test("isObservationContributionsOpen: open on desktop by default", () => {
+test("isObservationContributionsOpen: open on desktop by default", () => {
   assertEquals(isObservationContributionsOpen({ isPhone: false }), true);
   assertEquals(isObservationContributionsOpen({}), true);
 });
 
-Deno.test("isObservationContributionsOpen: collapsed on phone by default", () => {
+test("isObservationContributionsOpen: collapsed on phone by default", () => {
   assertEquals(isObservationContributionsOpen({ isPhone: true }), false);
 });
 
-Deno.test("isObservationContributionsOpen: user toggle wins over viewport default", () => {
+test("isObservationContributionsOpen: user toggle wins over viewport default", () => {
   // User explicitly opened on phone — stay open across re-renders.
   assertEquals(
     isObservationContributionsOpen({ isPhone: true, userToggle: "open" }),
@@ -264,7 +256,7 @@ Deno.test("isObservationContributionsOpen: user toggle wins over viewport defaul
   );
 });
 
-Deno.test("buildObservationContributionsHtml: wraps body in <details> with summary", () => {
+test("buildObservationContributionsHtml: wraps body in <details> with summary", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -285,7 +277,7 @@ Deno.test("buildObservationContributionsHtml: wraps body in <details> with summa
   );
 });
 
-Deno.test("buildObservationContributionsHtml: collapsed by default on phone viewports", () => {
+test("buildObservationContributionsHtml: collapsed by default on phone viewports", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -299,7 +291,7 @@ Deno.test("buildObservationContributionsHtml: collapsed by default on phone view
   );
 });
 
-Deno.test("buildObservationContributionsHtml: open by default on desktop viewports", () => {
+test("buildObservationContributionsHtml: open by default on desktop viewports", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -312,7 +304,7 @@ Deno.test("buildObservationContributionsHtml: open by default on desktop viewpor
   );
 });
 
-Deno.test("buildObservationContributionsHtml: user 'open' override persists across re-render on phone", () => {
+test("buildObservationContributionsHtml: user 'open' override persists across re-render on phone", () => {
   // First render on phone: collapsed by default.
   const firstRender = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -354,7 +346,7 @@ Deno.test("buildObservationContributionsHtml: user 'open' override persists acro
   );
 });
 
-Deno.test("buildObservationContributionsHtml: user 'closed' override persists across re-render on desktop", () => {
+test("buildObservationContributionsHtml: user 'closed' override persists across re-render on desktop", () => {
   // Default desktop render is open.
   const firstRender = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -385,7 +377,7 @@ Deno.test("buildObservationContributionsHtml: user 'closed' override persists ac
 // Top-N ranking, stepper helpers and absolute-impact sort (Issue #243).
 // ============================================================================
 
-Deno.test("clampTopN: clamps to [1, MAX_TOP_N]", () => {
+test("clampTopN: clamps to [1, MAX_TOP_N]", () => {
   assertEquals(clampTopN(0), 1);
   assertEquals(clampTopN(-5), 1);
   assertEquals(clampTopN(1), 1);
@@ -395,13 +387,13 @@ Deno.test("clampTopN: clamps to [1, MAX_TOP_N]", () => {
   assertEquals(clampTopN(99999), MAX_TOP_N);
 });
 
-Deno.test("clampTopN: floors decimals", () => {
+test("clampTopN: floors decimals", () => {
   assertEquals(clampTopN(3.9), 3);
   assertEquals(clampTopN(10.1), 10);
   assertEquals(clampTopN(1.999), 1);
 });
 
-Deno.test("clampTopN: rejects NaN, null, undefined, non-numeric strings", () => {
+test("clampTopN: rejects NaN, null, undefined, non-numeric strings", () => {
   assertEquals(clampTopN(NaN), DEFAULT_TOP_N);
   assertEquals(clampTopN(null), DEFAULT_TOP_N);
   assertEquals(clampTopN(undefined), DEFAULT_TOP_N);
@@ -409,20 +401,20 @@ Deno.test("clampTopN: rejects NaN, null, undefined, non-numeric strings", () => 
   assertEquals(clampTopN({}), DEFAULT_TOP_N);
 });
 
-Deno.test("clampTopN: parses numeric strings (stepper input.value)", () => {
+test("clampTopN: parses numeric strings (stepper input.value)", () => {
   assertEquals(clampTopN("12"), 12);
   assertEquals(clampTopN("0"), 1);
   assertEquals(clampTopN("250"), MAX_TOP_N);
 });
 
-Deno.test("DEFAULT_TOP_N and MAX_TOP_N: contract", () => {
+test("DEFAULT_TOP_N and MAX_TOP_N: contract", () => {
   assertEquals(DEFAULT_TOP_N, 10);
   assertEquals(MAX_TOP_N, 100);
 });
 
-Deno.test("buildObservationContributionsHtml: sorts by |score| desc when input is unsorted", () => {
+test("buildObservationContributionsHtml: sorts by |score| desc when input is unsorted", () => {
   // Caller passes rows in arbitrary order — the panel must sort defensively.
-  const rows: Row[] = [
+  const rows = [
     { uuid: "input-small", score: 0.05 },
     { uuid: "input-large", score: 0.5 },
     { uuid: "input-mid", score: 0.2 },
@@ -439,9 +431,9 @@ Deno.test("buildObservationContributionsHtml: sorts by |score| desc when input i
   assert(idxMid < idxSmall, "second-largest |score| renders next");
 });
 
-Deno.test("buildObservationContributionsHtml: sorts by absolute value, not raw value", () => {
+test("buildObservationContributionsHtml: sorts by absolute value, not raw value", () => {
   // Negative scores must rank by |score|.
-  const rows: Row[] = [
+  const rows = [
     { uuid: "input-neg-large", score: -0.8 },
     { uuid: "input-pos-small", score: 0.1 },
     { uuid: "input-neg-mid", score: -0.4 },
@@ -460,7 +452,7 @@ Deno.test("buildObservationContributionsHtml: sorts by absolute value, not raw v
   );
 });
 
-Deno.test("buildObservationContributionsHtml: default topN is 10", () => {
+test("buildObservationContributionsHtml: default topN is 10", () => {
   const rows = makeRows(20);
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -472,7 +464,7 @@ Deno.test("buildObservationContributionsHtml: default topN is 10", () => {
   assertEquals(marked.length, 10);
 });
 
-Deno.test("buildObservationContributionsHtml: topN=3 renders and marks exactly 3 rows", () => {
+test("buildObservationContributionsHtml: topN=3 renders and marks exactly 3 rows", () => {
   const rows = makeRows(10);
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -487,7 +479,7 @@ Deno.test("buildObservationContributionsHtml: topN=3 renders and marks exactly 3
   assertEquals(marked.length, 3);
 });
 
-Deno.test("buildObservationContributionsHtml: topN greater than rendered rows marks all rendered rows", () => {
+test("buildObservationContributionsHtml: topN greater than rendered rows marks all rendered rows", () => {
   const rows = makeRows(5);
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -499,7 +491,7 @@ Deno.test("buildObservationContributionsHtml: topN greater than rendered rows ma
   assertEquals(marked.length, 5);
 });
 
-Deno.test("buildObservationContributionsHtml: invalid topN falls back to default", () => {
+test("buildObservationContributionsHtml: invalid topN falls back to default", () => {
   const rows = makeRows(20);
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -511,7 +503,7 @@ Deno.test("buildObservationContributionsHtml: invalid topN falls back to default
   assertEquals(marked.length, DEFAULT_TOP_N);
 });
 
-Deno.test("buildObservationContributionsHtml: topN clamped to MAX_TOP_N", () => {
+test("buildObservationContributionsHtml: topN clamped to MAX_TOP_N", () => {
   const rows = makeRows(MAX_OBSERVATION_ROWS);
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -525,7 +517,7 @@ Deno.test("buildObservationContributionsHtml: topN clamped to MAX_TOP_N", () => 
   assertEquals(marked.length, MAX_OBSERVATION_ROWS);
 });
 
-Deno.test("buildObservationContributionsHtml: renders a numeric stepper carrying the current topN", () => {
+test("buildObservationContributionsHtml: renders a numeric stepper carrying the current topN", () => {
   const rows = makeRows(20);
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -553,12 +545,12 @@ Deno.test("buildObservationContributionsHtml: renders a numeric stepper carrying
   );
 });
 
-Deno.test("buildObservationContributionsHtml: stepper falls back to default when topN invalid", () => {
+test("buildObservationContributionsHtml: stepper falls back to default when topN invalid", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
     inputs: makeRows(20),
-    topN: "not-a-number" as unknown as number,
+    topN: "not-a-number",
   });
   assert(
     html.includes(`value="${DEFAULT_TOP_N}"`),
@@ -566,7 +558,7 @@ Deno.test("buildObservationContributionsHtml: stepper falls back to default when
   );
 });
 
-Deno.test("buildObservationContributionsHtml: summary reflects topN label", () => {
+test("buildObservationContributionsHtml: summary reflects topN label", () => {
   const rows = makeRows(20);
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -584,7 +576,7 @@ Deno.test("buildObservationContributionsHtml: summary reflects topN label", () =
 // Issue #275 — topN caps the number of rendered rows (not just highlights).
 // ============================================================================
 
-Deno.test("buildObservationContributionsHtml (#275): topN=5 with 20 inputs renders exactly 5 rows", () => {
+test("buildObservationContributionsHtml (#275): topN=5 with 20 inputs renders exactly 5 rows", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -594,7 +586,7 @@ Deno.test("buildObservationContributionsHtml (#275): topN=5 with 20 inputs rende
   assertEquals(countRows(html), 5);
 });
 
-Deno.test("buildObservationContributionsHtml (#275): topN=10 with 3 inputs renders all 3 rows", () => {
+test("buildObservationContributionsHtml (#275): topN=10 with 3 inputs renders all 3 rows", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -604,7 +596,7 @@ Deno.test("buildObservationContributionsHtml (#275): topN=10 with 3 inputs rende
   assertEquals(countRows(html), 3);
 });
 
-Deno.test("buildObservationContributionsHtml (#275): default topN renders DEFAULT_TOP_N rows when more inputs are available", () => {
+test("buildObservationContributionsHtml (#275): default topN renders DEFAULT_TOP_N rows when more inputs are available", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -613,7 +605,7 @@ Deno.test("buildObservationContributionsHtml (#275): default topN renders DEFAUL
   assertEquals(countRows(html), DEFAULT_TOP_N);
 });
 
-Deno.test("buildObservationContributionsHtml: data-uuid is set on the <details> element", () => {
+test("buildObservationContributionsHtml: data-uuid is set on the <details> element", () => {
   // docs/app.js looks up the details element by data-uuid to attach the
   // toggle listener — guard the attribute so that lookup doesn't silently
   // regress.
@@ -632,11 +624,11 @@ Deno.test("buildObservationContributionsHtml: data-uuid is set on the <details> 
 // Issue #273 — gate-aware display (effectiveShare + pre-gate badge).
 // ============================================================================
 
-Deno.test("buildObservationContributionsHtml (#273): renders effectiveShare as the primary percent", () => {
+test("buildObservationContributionsHtml (#273): renders effectiveShare as the primary percent", () => {
   // When effectiveShare is supplied it must drive the primary number, not
   // the raw `score` field. The caller may pass `score` equal to the pre-gate
   // value and `effectiveShare` equal to the post-gate value.
-  const rows: Row[] = [
+  const rows = [
     {
       uuid: "input-gated",
       score: 0.8,
@@ -656,7 +648,7 @@ Deno.test("buildObservationContributionsHtml (#273): renders effectiveShare as t
   );
 });
 
-Deno.test("buildObservationContributionsHtml (#273): pre-gate badge only renders when gateMaskedFraction > 0", () => {
+test("buildObservationContributionsHtml (#273): pre-gate badge only renders when gateMaskedFraction > 0", () => {
   // Ungated row: no pre-gate badge.
   const ungatedHtml = buildObservationContributionsHtml({
     uuid: "output-0",
@@ -704,7 +696,7 @@ Deno.test("buildObservationContributionsHtml (#273): pre-gate badge only renders
   );
 });
 
-Deno.test("buildObservationContributionsHtml (#273): zero gateMaskedFraction does not render the badge", () => {
+test("buildObservationContributionsHtml (#273): zero gateMaskedFraction does not render the badge", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -721,9 +713,9 @@ Deno.test("buildObservationContributionsHtml (#273): zero gateMaskedFraction doe
   );
 });
 
-Deno.test("buildObservationContributionsHtml (#273): existing layout/order is preserved with gated rows", () => {
+test("buildObservationContributionsHtml (#273): existing layout/order is preserved with gated rows", () => {
   // Layout invariants from #243 / #186 must still hold once gating is on.
-  const rows: Row[] = [
+  const rows = [
     {
       uuid: "input-large",
       score: 0.5,
@@ -762,7 +754,7 @@ Deno.test("buildObservationContributionsHtml (#273): existing layout/order is pr
   assertEquals(rowMatches.length, 3);
 });
 
-Deno.test("buildObservationContributionsHtml (#273): note text mentions the pre-gate badge", () => {
+test("buildObservationContributionsHtml (#273): note text mentions the pre-gate badge", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -778,7 +770,7 @@ Deno.test("buildObservationContributionsHtml (#273): note text mentions the pre-
 // Observation summary tooltips (Issue #521)
 // ============================================================================
 
-Deno.test("buildObservationContributionsRow: hover title shows the observation description", () => {
+test("buildObservationContributionsRow: hover title shows the observation description", () => {
   const html = buildObservationContributionsRow(
     { uuid: "input-0", score: 0.5 },
     {
@@ -794,7 +786,7 @@ Deno.test("buildObservationContributionsRow: hover title shows the observation d
   );
 });
 
-Deno.test("buildObservationContributionsRow: keeps the label as title when no description exists", () => {
+test("buildObservationContributionsRow: keeps the label as title when no description exists", () => {
   const html = buildObservationContributionsRow(
     { uuid: "input-9", score: 0.5 },
     { getAlias: () => "unknown-input", getDescription: () => null },
@@ -805,7 +797,7 @@ Deno.test("buildObservationContributionsRow: keeps the label as title when no de
   );
 });
 
-Deno.test("buildObservationContributionsRow: escapes the description in the title", () => {
+test("buildObservationContributionsRow: escapes the description in the title", () => {
   const html = buildObservationContributionsRow(
     { uuid: "input-0", score: 0.5 },
     { getAlias: () => "price", getDescription: () => '"><img src=x>' },
@@ -820,7 +812,7 @@ Deno.test("buildObservationContributionsRow: escapes the description in the titl
   );
 });
 
-Deno.test("buildObservationContributionsHtml: passes getDescription through to every row", () => {
+test("buildObservationContributionsHtml: passes getDescription through to every row", () => {
   const html = buildObservationContributionsHtml({
     uuid: "output-0",
     neuronType: "output",
@@ -828,8 +820,8 @@ Deno.test("buildObservationContributionsHtml: passes getDescription through to e
       { uuid: "input-0", score: 0.6 },
       { uuid: "input-1", score: 0.4 },
     ],
-    getAlias: (u: string) => (u === "input-0" ? "alpha" : "beta"),
-    getDescription: (u: string) =>
+    getAlias: (u) => (u === "input-0" ? "alpha" : "beta"),
+    getDescription: (u) =>
       u === "input-0" ? "First observation" : "Second observation",
   });
   assert(
