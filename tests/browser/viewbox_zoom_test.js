@@ -11,7 +11,8 @@
  * opening view is a readable full-height screenful rather than the whole strip.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
 import {
   clampWindow,
@@ -27,10 +28,7 @@ import {
   viewBoxString,
   zoomOf,
   zoomWindow,
-} from "../docs/shared/viewbox_zoom.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/shared/viewbox_zoom.js";
 
 /** A square-ish diagram, and the very wide strip the real snapshot produces. */
 const CONTENT = { width: 800, height: 400 };
@@ -39,7 +37,7 @@ const STRIP = { width: 4356, height: 520 };
 /** Aspect of a phone-sized diagram pane (390px wide, 62vh of 844px tall). */
 const PHONE_ASPECT = 370 / 523;
 
-Deno.test("the fit window shows the whole diagram at the pane's aspect", () => {
+test("the fit window shows the whole diagram at the pane's aspect", () => {
   const win = fitWindow(CONTENT, 2);
   assertEquals(win.w, 800);
   assertEquals(win.h, 400);
@@ -47,7 +45,7 @@ Deno.test("the fit window shows the whole diagram at the pane's aspect", () => {
   assertEquals(zoomOf(CONTENT, 2, win), 1);
 });
 
-Deno.test("a pane taller than the diagram centres it rather than stretching it", () => {
+test("a pane taller than the diagram centres it rather than stretching it", () => {
   // A 0.5-aspect pane showing an 800x400 (2.0) diagram: the window keeps the
   // pane's aspect, so the diagram is centred with room above and below.
   const win = fitWindow(CONTENT, 0.5);
@@ -57,7 +55,7 @@ Deno.test("a pane taller than the diagram centres it rather than stretching it",
   assertEquals(win.w / win.h, 0.5, "the aspect must match the pane exactly");
 });
 
-Deno.test("the phone opens on a full-height screenful of the strip", () => {
+test("the phone opens on a full-height screenful of the strip", () => {
   const win = fitHeightWindow(STRIP, PHONE_ASPECT);
   assertEquals(win.h, STRIP.height, "the whole diagram height is in view");
   approx(win.w, STRIP.height * PHONE_ASPECT, 1e-9);
@@ -72,7 +70,7 @@ Deno.test("the phone opens on a full-height screenful of the strip", () => {
   );
 });
 
-Deno.test("the window can never escape the diagram", () => {
+test("the window can never escape the diagram", () => {
   const zoomed = zoomWindow(CONTENT, 2, fitWindow(CONTENT, 2), 4);
   const pushed = clampWindow(CONTENT, 2, { ...zoomed, x: 9999, y: -9999 });
   assertEquals(pushed.x, CONTENT.width - pushed.w, "stops at the right edge");
@@ -81,7 +79,7 @@ Deno.test("the window can never escape the diagram", () => {
   assert(pushed.y + pushed.h <= CONTENT.height + 1e-9);
 });
 
-Deno.test("zooming out is bounded by the whole diagram", () => {
+test("zooming out is bounded by the whole diagram", () => {
   let win = zoomWindow(CONTENT, 2, fitWindow(CONTENT, 2), 4, {
     x: 700,
     y: 350,
@@ -92,7 +90,7 @@ Deno.test("zooming out is bounded by the whole diagram", () => {
   assertEquals(viewBoxString(win), "0 0 800 400");
 });
 
-Deno.test("zooming in is bounded so the view never collapses to nothing", () => {
+test("zooming in is bounded so the view never collapses to nothing", () => {
   const win = zoomWindow(
     STRIP,
     PHONE_ASPECT,
@@ -106,7 +104,7 @@ Deno.test("zooming in is bounded so the view never collapses to nothing", () => 
   );
 });
 
-Deno.test("zooming about a point keeps that point under the same pixel", () => {
+test("zooming about a point keeps that point under the same pixel", () => {
   const rect = { left: 0, top: 0, width: 390, height: 523 };
   const start = fitHeightWindow(STRIP, PHONE_ASPECT);
   const finger = { x: 240, y: 120 };
@@ -120,7 +118,7 @@ Deno.test("zooming about a point keeps that point under the same pixel", () => {
   approx(after.y, before.y, 1e-6, "the focus y must not slide");
 });
 
-Deno.test("panning moves the window and stops at the edges", () => {
+test("panning moves the window and stops at the edges", () => {
   const win = zoomWindow(CONTENT, 2, fitWindow(CONTENT, 2), 2, {
     x: 400,
     y: 200,
@@ -130,13 +128,13 @@ Deno.test("panning moves the window and stops at the edges", () => {
   assertEquals(panWindow(CONTENT, 2, win, -1000, 0).x, 0, "clamped left");
 });
 
-Deno.test("the whole-diagram view cannot be panned at all", () => {
+test("the whole-diagram view cannot be panned at all", () => {
   const win = panWindow(CONTENT, 2, fitWindow(CONTENT, 2), 300, 300);
   assertEquals(win.x, 0);
   assertEquals(win.y, 0);
 });
 
-Deno.test("client points and drags map straight through the pane", () => {
+test("client points and drags map straight through the pane", () => {
   const win = { x: 100, y: 50, w: 400, h: 200 };
   const rect = { left: 20, top: 60, width: 200, height: 100 };
 
@@ -149,7 +147,7 @@ Deno.test("client points and drags map straight through the pane", () => {
   assertEquals(dy, -40);
 });
 
-Deno.test("pinch geometry: distance and midpoint", () => {
+test("pinch geometry: distance and midpoint", () => {
   const a = { x: 0, y: 0 };
   const b = { x: 30, y: 40 };
   assertEquals(touchDistance(a, b), 50);
@@ -157,13 +155,13 @@ Deno.test("pinch geometry: distance and midpoint", () => {
   assertEquals(touchMidpoint(a, b).y, 20);
 });
 
-Deno.test("a content box with no size fails loudly", () => {
+test("a content box with no size fails loudly", () => {
   for (
     const bad of [{ width: 0, height: 10 }, { width: 10, height: -1 }, null]
   ) {
     let threw = false;
     try {
-      fitWindow(bad as Any, 1);
+      fitWindow(bad, 1);
     } catch {
       threw = true;
     }
@@ -171,11 +169,11 @@ Deno.test("a content box with no size fails loudly", () => {
   }
 });
 
-Deno.test("a missing pane aspect fails loudly", () => {
+test("a missing pane aspect fails loudly", () => {
   for (const bad of [0, -1, Number.NaN, undefined]) {
     let threw = false;
     try {
-      fitWindow(CONTENT, bad as Any);
+      fitWindow(CONTENT, bad);
     } catch {
       threw = true;
     }
@@ -183,7 +181,7 @@ Deno.test("a missing pane aspect fails loudly", () => {
   }
 });
 
-Deno.test("a zero-size rendered box fails loudly rather than dividing by zero", () => {
+test("a zero-size rendered box fails loudly rather than dividing by zero", () => {
   const win = fitWindow(CONTENT, 2);
   for (
     const call of [
