@@ -12,35 +12,36 @@
  * DOM elements rather than by inspecting graph.js source.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { parseHtml } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { parseHtml } from "./dom_helpers.js";
 import {
   createFlyKeyState,
   isEditableEventTarget,
   normaliseKeyName,
-} from "../docs/shared/keyboard_nav.js";
+} from "../../docs/shared/keyboard_nav.js";
 
 /** Builds a document containing the fixture markup and returns it. */
-function fixture(html: string) {
+function fixture(html) {
   return parseHtml(`<!DOCTYPE html><html><body>${html}</body></html>`);
 }
 
 // ── normaliseKeyName ─────────────────────────────────────────────────────────
 
-Deno.test("normaliseKeyName lower-cases key names", () => {
+test("normaliseKeyName lower-cases key names", () => {
   assertEquals(normaliseKeyName("W"), "w");
   assertEquals(normaliseKeyName("ArrowUp"), "arrowup");
   assertEquals(normaliseKeyName("Shift"), "shift");
 });
 
-Deno.test("normaliseKeyName returns empty string for missing keys", () => {
+test("normaliseKeyName returns empty string for missing keys", () => {
   assertEquals(normaliseKeyName(undefined), "");
   assertEquals(normaliseKeyName(null), "");
 });
 
 // ── isEditableEventTarget ────────────────────────────────────────────────────
 
-Deno.test("isEditableEventTarget is true for text entry controls", () => {
+test("isEditableEventTarget is true for text entry controls", () => {
   const doc = fixture(
     `<input id="url"><textarea id="notes"></textarea><select id="pick"></select>`,
   );
@@ -52,7 +53,7 @@ Deno.test("isEditableEventTarget is true for text entry controls", () => {
   }
 });
 
-Deno.test("isEditableEventTarget is false for buttons, links and the canvas", () => {
+test("isEditableEventTarget is false for buttons, links and the canvas", () => {
   const doc = fixture(
     `<button id="zoom">Zoom</button><a id="trace" href="../">Trace</a>` +
       `<canvas id="glCanvas"></canvas>`,
@@ -65,28 +66,28 @@ Deno.test("isEditableEventTarget is false for buttons, links and the canvas", ()
   }
 });
 
-Deno.test("isEditableEventTarget is true inside a contenteditable host", () => {
+test("isEditableEventTarget is true inside a contenteditable host", () => {
   const doc = fixture(
     `<div contenteditable="true"><span id="inner">x</span></div>`,
   );
   assert(isEditableEventTarget(doc.getElementById("inner")));
 });
 
-Deno.test("isEditableEventTarget honours contenteditable=false", () => {
+test("isEditableEventTarget honours contenteditable=false", () => {
   const doc = fixture(
     `<div contenteditable="true"><div contenteditable="false"><span id="inner">x</span></div></div>`,
   );
   assert(!isEditableEventTarget(doc.getElementById("inner")));
 });
 
-Deno.test("isEditableEventTarget is false for null/undefined targets", () => {
+test("isEditableEventTarget is false for null/undefined targets", () => {
   assert(!isEditableEventTarget(null));
   assert(!isEditableEventTarget(undefined));
 });
 
 // ── createFlyKeyState ────────────────────────────────────────────────────────
 
-Deno.test("press records a movement key pressed over the canvas", () => {
+test("press records a movement key pressed over the canvas", () => {
   const doc = fixture(`<canvas id="glCanvas"></canvas>`);
   const keys = createFlyKeyState();
   assertEquals(keys.press("W", doc.getElementById("glCanvas")), true);
@@ -96,7 +97,7 @@ Deno.test("press records a movement key pressed over the canvas", () => {
   );
 });
 
-Deno.test("press ignores movement keys typed into the snapshot URL input", () => {
+test("press ignores movement keys typed into the snapshot URL input", () => {
   const doc = fixture(`<input id="fetchUrl">`);
   const input = doc.getElementById("fetchUrl");
   const keys = createFlyKeyState();
@@ -107,7 +108,7 @@ Deno.test("press ignores movement keys typed into the snapshot URL input", () =>
   assertEquals(keys.size, 0);
 });
 
-Deno.test("release clears a key even when the keyup lands on an input", () => {
+test("release clears a key even when the keyup lands on an input", () => {
   const doc = fixture(`<canvas id="glCanvas"></canvas><input id="fetchUrl">`);
   const keys = createFlyKeyState();
   keys.press("w", doc.getElementById("glCanvas"));
@@ -120,7 +121,7 @@ Deno.test("release clears a key even when the keyup lands on an input", () => {
   );
 });
 
-Deno.test("clear releases every held key (window blur / tab hidden)", () => {
+test("clear releases every held key (window blur / tab hidden)", () => {
   const doc = fixture(`<canvas id="glCanvas"></canvas>`);
   const canvas = doc.getElementById("glCanvas");
   const keys = createFlyKeyState();
@@ -133,7 +134,7 @@ Deno.test("clear releases every held key (window blur / tab hidden)", () => {
   for (const k of ["w", "shift", "arrowleft"]) assert(!keys.has(k));
 });
 
-Deno.test("has normalises the queried key name", () => {
+test("has normalises the queried key name", () => {
   const doc = fixture(`<canvas id="glCanvas"></canvas>`);
   const keys = createFlyKeyState();
   keys.press("ArrowUp", doc.getElementById("glCanvas"));
@@ -141,7 +142,7 @@ Deno.test("has normalises the queried key name", () => {
   assert(keys.has("ArrowUp"));
 });
 
-Deno.test("pressing the same key twice holds it once", () => {
+test("pressing the same key twice holds it once", () => {
   const doc = fixture(`<canvas id="glCanvas"></canvas>`);
   const canvas = doc.getElementById("glCanvas");
   const keys = createFlyKeyState();
@@ -150,7 +151,7 @@ Deno.test("pressing the same key twice holds it once", () => {
   assertEquals(keys.size, 1);
 });
 
-Deno.test("press with a missing key name is ignored", () => {
+test("press with a missing key name is ignored", () => {
   const doc = fixture(`<canvas id="glCanvas"></canvas>`);
   const keys = createFlyKeyState();
   assertEquals(keys.press(undefined, doc.getElementById("glCanvas")), false);

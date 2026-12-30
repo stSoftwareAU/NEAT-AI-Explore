@@ -11,14 +11,15 @@
  * Australian English note: prefer spellings like "behaviour", "colour".
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { computeInboundSynapseImpactAllocation } from "../docs/impact_attribution.js";
+import { computeInboundSynapseImpactAllocation } from "../../docs/impact_attribution.js";
 import {
   computeInputActiveFraction,
   getGatesForInput,
   loadConsumerContract,
-} from "../docs/shared/consumer_contract.js";
+} from "../../docs/shared/consumer_contract.js";
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -30,10 +31,10 @@ import {
  * `creature.consumerContract`.
  */
 function makeSnapshot(
-  activationsByUuid: Record<string, number[]>,
-  embeddedContract: unknown = null,
+  activationsByUuid,
+  embeddedContract = null,
 ) {
-  const recordingNeurons: Record<string, { activation: number[] }> = {};
+  const recordingNeurons = {};
   for (const [uuid, arr] of Object.entries(activationsByUuid)) {
     recordingNeurons[uuid] = { activation: arr };
   }
@@ -60,7 +61,7 @@ function makeSnapshot(
 // loadConsumerContract + getGatesForInput basics
 // ---------------------------------------------------------------------------
 
-Deno.test("loadConsumerContract reads an embedded creature.consumerContract", () => {
+test("loadConsumerContract reads an embedded creature.consumerContract", () => {
   const snap = makeSnapshot({ "input-a": [1, 2, 3], "input-b": [4, 5, 6] }, {
     gates: [{
       kind: "min",
@@ -70,27 +71,27 @@ Deno.test("loadConsumerContract reads an embedded creature.consumerContract", ()
   });
   const contract = loadConsumerContract(snap);
   assert(contract !== null, "expected an embedded contract to load");
-  assertEquals(contract!.gates.length, 1);
-  assertEquals(contract!.gates[0].kind, "min");
-  assertEquals(contract!.gates[0].inputs.length, 2);
+  assertEquals(contract.gates.length, 1);
+  assertEquals(contract.gates[0].kind, "min");
+  assertEquals(contract.gates[0].inputs.length, 2);
 });
 
-Deno.test("loadConsumerContract prefers the explicit contractJson argument", () => {
+test("loadConsumerContract prefers the explicit contractJson argument", () => {
   const snap = makeSnapshot({ "input-a": [1], "input-b": [2] });
   const contract = loadConsumerContract(snap, {
     gates: [{ kind: "min", inputs: ["input-a", "input-b"] }],
   });
   assert(contract !== null);
-  assertEquals(contract!.gates.length, 1);
+  assertEquals(contract.gates.length, 1);
 });
 
-Deno.test("loadConsumerContract returns null when no contract is provided", () => {
+test("loadConsumerContract returns null when no contract is provided", () => {
   const snap = makeSnapshot({ "input-a": [1] });
   assertEquals(loadConsumerContract(snap), null);
   assertEquals(loadConsumerContract(snap, null), null);
 });
 
-Deno.test("loadConsumerContract drops gates with unsupported kind or fewer than two inputs", () => {
+test("loadConsumerContract drops gates with unsupported kind or fewer than two inputs", () => {
   const snap = makeSnapshot({ "input-a": [1], "input-b": [2] });
   const contract = loadConsumerContract(snap, {
     gates: [
@@ -100,10 +101,10 @@ Deno.test("loadConsumerContract drops gates with unsupported kind or fewer than 
     ],
   });
   assert(contract !== null);
-  assertEquals(contract!.gates.length, 1);
+  assertEquals(contract.gates.length, 1);
 });
 
-Deno.test("getGatesForInput returns only the gates that reference the input", () => {
+test("getGatesForInput returns only the gates that reference the input", () => {
   const snap = makeSnapshot({
     "input-a": [1],
     "input-b": [2],
@@ -126,7 +127,7 @@ Deno.test("getGatesForInput returns only the gates that reference the input", ()
 // computeInputActiveFraction
 // ---------------------------------------------------------------------------
 
-Deno.test("computeInputActiveFraction: input is min 100% of the time → 1.0", () => {
+test("computeInputActiveFraction: input is min 100% of the time → 1.0", () => {
   const snap = makeSnapshot({
     "input-a": [1, 1, 1, 1],
     "input-b": [10, 10, 10, 10],
@@ -134,11 +135,11 @@ Deno.test("computeInputActiveFraction: input is min 100% of the time → 1.0", (
   const contract = loadConsumerContract(snap, {
     gates: [{ kind: "min", inputs: ["input-a", "input-b"] }],
   });
-  approx(computeInputActiveFraction(contract!, "input-a"), 1.0);
-  approx(computeInputActiveFraction(contract!, "input-b"), 0.0);
+  approx(computeInputActiveFraction(contract, "input-a"), 1.0);
+  approx(computeInputActiveFraction(contract, "input-b"), 0.0);
 });
 
-Deno.test("computeInputActiveFraction: input is min 30% of the time → 0.3", () => {
+test("computeInputActiveFraction: input is min 30% of the time → 0.3", () => {
   // input-a is strictly less than input-b on indices 0, 1, 2 (3 of 10).
   const a = [0, 0, 0, 5, 5, 5, 5, 5, 5, 5];
   const b = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
@@ -146,14 +147,14 @@ Deno.test("computeInputActiveFraction: input is min 30% of the time → 0.3", ()
   const contract = loadConsumerContract(snap, {
     gates: [{ kind: "min", inputs: ["input-a", "input-b"] }],
   });
-  approx(computeInputActiveFraction(contract!, "input-a"), 0.3);
+  approx(computeInputActiveFraction(contract, "input-a"), 0.3);
 });
 
 // ---------------------------------------------------------------------------
 // computeInboundSynapseImpactAllocation: min-gate masking
 // ---------------------------------------------------------------------------
 
-Deno.test("inbound allocation: input that is min 100% keeps full effectiveShare", () => {
+test("inbound allocation: input that is min 100% keeps full effectiveShare", () => {
   const snap = makeSnapshot({
     "input-a": [1, 1, 1, 1],
     "input-b": [10, 10, 10, 10],
@@ -180,7 +181,7 @@ Deno.test("inbound allocation: input that is min 100% keeps full effectiveShare"
   approx(row.gateMaskedFraction ?? -1, 0);
 });
 
-Deno.test("inbound allocation: input that is min 0% has effectiveShare = 0", () => {
+test("inbound allocation: input that is min 0% has effectiveShare = 0", () => {
   const snap = makeSnapshot({
     "input-a": [10, 10, 10, 10],
     "input-b": [1, 1, 1, 1],
@@ -207,7 +208,7 @@ Deno.test("inbound allocation: input that is min 0% has effectiveShare = 0", () 
   approx(row.gateMaskedFraction ?? -1, 1);
 });
 
-Deno.test("inbound allocation: partial gating (30%) scales effectiveShare linearly", () => {
+test("inbound allocation: partial gating (30%) scales effectiveShare linearly", () => {
   const a = [0, 0, 0, 5, 5, 5, 5, 5, 5, 5];
   const b = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
   const snap = makeSnapshot({ "input-a": a, "input-b": b });
@@ -234,8 +235,8 @@ Deno.test("inbound allocation: partial gating (30%) scales effectiveShare linear
     consumerContract: contract,
   });
   const byFrom = new Map(res.synapses.map((s) => [s.fromUuid, s]));
-  const a_row = byFrom.get("input-a")!;
-  const z_row = byFrom.get("hidden-z")!;
+  const a_row = byFrom.get("input-a");
+  const z_row = byFrom.get("hidden-z");
   // Pre-gate shares are scores normalised: 2/10 and 8/10.
   approx(a_row.share, 0.2);
   approx(z_row.share, 0.8);
@@ -251,7 +252,7 @@ Deno.test("inbound allocation: partial gating (30%) scales effectiveShare linear
 // Regression guard: no contract → identical output to the squash-only baseline
 // ---------------------------------------------------------------------------
 
-Deno.test("inbound allocation: no contract supplied → behaviour is unchanged", () => {
+test("inbound allocation: no contract supplied → behaviour is unchanged", () => {
   const inbound = [
     {
       fromUuid: "input-a",
@@ -293,7 +294,7 @@ Deno.test("inbound allocation: no contract supplied → behaviour is unchanged",
 // Contract referencing inputs not in the snapshot is gracefully ignored
 // ---------------------------------------------------------------------------
 
-Deno.test("inbound allocation: contract references missing input → ignored, no throw", () => {
+test("inbound allocation: contract references missing input → ignored, no throw", () => {
   const snap = makeSnapshot({ "input-a": [1, 2, 3] });
   // input-missing has no recording — the gate cannot be evaluated and should
   // collapse to unmasked behaviour for input-a.
