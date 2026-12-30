@@ -52,6 +52,9 @@ jobs:
         # Issue #210 — keep aligned with quality.sh; cover docs/ so type
         # errors in the published PWA are not invisible to CI.
         run: deno check helpers/ scripts/ tests/ docs/
+      - name: Vendored libraries
+        # Every file in docs/vendor/ must match its manifest entry (#735).
+        run: python3 scripts/vendored_libraries.py check
       # Fails when a test fails and when there are no tests (#716).
       - name: Python tests
         run: quality/python_tests.sh
