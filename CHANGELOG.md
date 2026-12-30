@@ -52,6 +52,9 @@ themselves; minor and major bumps are made manually when warranted.
 - **The tests of the shell gates and of the repository's documents are in Python
   (#729).** So is the check that the Python scripts import only the standard
   library.
+- **The tests of the workflows' triggers, gates and runtimes are in Python
+  (#727).** They read the workflows with PyYAML, which GitHub's runners carry. A
+  key given twice in a workflow is now an error, as it is on GitHub.
 - **A version bump that cannot be pushed now fails its check
   (NEAT-AI-core#1105).** `semver-bump.yml` pushed with `git push || echo`, so a
   refused push passed. It now uses the family's shared `bot-push` action from
