@@ -14,8 +14,7 @@ reasons, not stylistic ones:
   the runner can only read `action.yml` _after_ `actions/checkout` has already
   run. The checkout half of the pair can never live inside it; a workflow that
   tried would fail with
-  `Can't find 'action.yml' … under
-  '/home/runner/work/…/.github/actions/setup-deno-env'`.
+  `Can't find 'action.yml' … under '/home/runner/work/…/.github/actions/setup-deno-env'`.
   GitHub's own composite action tutorial shows `actions/checkout` preceding
   every local `uses:` for exactly this reason
   ([docs](https://docs.github.com/actions/creating-actions/creating-a-composite-action)).
@@ -115,12 +114,10 @@ Added:
 
 - `tests/workflow_setup_deno_consistency_test.ts` — the four policy tests above,
   parsing the real workflow YAML (no source-text grepping).
-- `tests/workflow_helpers_test.ts::setupDenoSteps selects only
-  denoland/setup-deno steps`
+- `tests/workflow_helpers_test.ts::setupDenoSteps selects only denoland/setup-deno steps`
   — happy path plus the near-miss `denoland/setup-deno-canary`, which the
   `@`-anchored prefix must not match.
-- `tests/workflow_helpers_test.ts::setupDenoSteps handles missing jobs and empty
-  step lists`
+- `tests/workflow_helpers_test.ts::setupDenoSteps handles missing jobs and empty step lists`
   — the `undefined` / `{}` / `{ steps: [] }` edge cases.
 
 Modified:

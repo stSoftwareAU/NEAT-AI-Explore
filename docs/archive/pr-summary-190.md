@@ -52,14 +52,12 @@ flowchart LR
     scans every `.github/workflows/*.yml`, parses YAML, and asserts every
     `uses:` ref matches `/^[0-9a-f]{40}$/`. Confirmed failing before the
     workflow edits and passing after.
-  - `workflows that pin to a SHA also include the human-readable tag in a
-    comment (#190)`
+  - `workflows that pin to a SHA also include the human-readable tag in a comment (#190)`
     — reads the raw YAML and verifies the preceding comment block names
     `<repo>@<tag>` so reviewers and dependency bots can still read the human
     version. Confirmed failing before and passing after.
 - Updated the existing
-  `tests/upgrade_dependencies_workflow_test.ts::upgrade-dependencies workflow
-  opens a PR via peter-evans/create-pull-request@v7`
+  `tests/upgrade_dependencies_workflow_test.ts::upgrade-dependencies workflow opens a PR via peter-evans/create-pull-request@v7`
   test. The previous assertion required the `uses:` string to contain literal
   `v7`, which is incompatible with SHA pinning. The replacement asserts the ref
   is a 40-char SHA; the version is still verified via the new test that requires

@@ -45,6 +45,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **dprint checks the formatting of everything but TypeScript (#730).**
+  `quality/format.sh` formats JavaScript, JSON, Markdown, CSS, HTML and YAML,
+  and its `--check` step replaces most of `deno fmt --check`. dprint and its
+  plugins are pinned in `quality/tools.json`. The files are reformatted once:
+  layout only.
 - **The entry page and service worker tests run in a real browser (#720).** The
   8 files are plain JavaScript under `tests/browser/` now, no longer TypeScript
   in Deno. The cases that list folders or run the build ID script are in
@@ -79,6 +84,31 @@ themselves; minor and major bumps are made manually when warranted.
   checks the folder against it on every pull request and writes the SBOM from it
   in `deploy.yml`, which no longer installs Deno. `fflate.browser.js` is byte
   for byte fflate 0.8.2.
+- **The graph tests run in a real browser (#718).** The tests of the graph view
+  and its modules (10 files, 147 cases) are plain JavaScript under
+  `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The sankey tests run in a real browser (#719).** The tests of the Sankey
+  view (9 files, 108 cases) are plain JavaScript under `tests/browser/` now, no
+  longer TypeScript in Deno. No case was dropped.
+- **The subgraph tests run in a real browser (#721).** The tests of the subgraph
+  view and its cache (2 files, 40 cases) are plain JavaScript under
+  `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The compare tests run in a real browser (#722).** The tests of the compare
+  page (2 files, 11 cases) are plain JavaScript under `tests/browser/` now, no
+  longer TypeScript in Deno. No case was dropped.
+- **The model tests run in a real browser (#723).** The tests of the snapshot
+  loader, the model and its analysis (15 files, 155 cases) are plain JavaScript
+- **The diagnostics tests run in a real browser (#724).** The tests of the
+  diagnostics and observation panels (11 files, 219 cases) are plain JavaScript
+  under `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The widget tests run in a real browser (#725).** The tests of the front
+  page's widgets (10 files, 101 cases) are plain JavaScript under
+  `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The theme, trace page and module loading tests run in a real browser
+  (#726).** The 9 files (57 cases) are plain JavaScript under `tests/browser/`
+  now, no longer TypeScript in Deno. A new helper, `frame_helpers.js`, gives a
+  test a page of its own. The test that the entry modules load now also fails
+  when a file they import is missing.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
@@ -94,6 +124,9 @@ themselves; minor and major bumps are made manually when warranted.
   TypeScript. The credential test now covers every checkout, not a list of them,
   and the `pa11y-ci` install step is run against a failing `npm` rather than
   read.
+- **The tests of the shell gates and of the repository's documents are in Python
+  (#729).** So is the check that the Python scripts import only the standard
+  library.
 - **A version bump that cannot be pushed now fails its check
   (NEAT-AI-core#1105).** `semver-bump.yml` pushed with `git push || echo`, so a
   refused push passed. It now uses the family's shared `bot-push` action from
@@ -186,8 +219,7 @@ themselves; minor and major bumps are made manually when warranted.
   `update-version`, `a11y`, `gitleaks`, `markdownlint`, `dependency-review`,
   `semgrep`, `shellcheck` and `Quality Gate`. Both mirrors are now exported from
   live (new `milestone.json`), and `ruleset-drift.yml` /
-  `deno task
-  rulesets:check` fails on any future drift. A test also requires
+  `deno task rulesets:check` fails on any future drift. A test also requires
   every required context to be an unfiltered `pull_request` job (#658).
 - The `actions/checkout` + `denoland/setup-deno` preamble, copy-pasted across
   six workflows, can no longer drift apart unnoticed (#623). The pair itself

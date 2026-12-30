@@ -76,10 +76,9 @@ flowchart LR
   and every `npm install`/`npm i` command, global or local, so a new unpinned
   tool cannot be added anywhere in `.github/workflows/` without failing the
   suite. Command extraction ignores quoted diagnostics
-  (`echo "npm install
-  failed …"`) and comments, and only inspects segments
-  that genuinely begin `npm install`, so the check cannot be satisfied by text
-  that never executes.
+  (`echo "npm install failed …"`) and comments, and only inspects segments that
+  genuinely begin `npm install`, so the check cannot be satisfied by text that
+  never executes.
 - No secrets or hidden files staged; the job still runs read-only
   (`permissions: contents: read`) and still does not persist the checkout
   credentials.
@@ -89,13 +88,11 @@ flowchart LR
 ## Test Plan
 
 - **Added**
-  `tests/workflow_npm_install_pinning_test.ts::every workflow npm
-  install pins an exact package version (#617)`
+  `tests/workflow_npm_install_pinning_test.ts::every workflow npm install pins an exact package version (#617)`
   — the regression test: it fails against the unfixed workflow (output above)
   and passes after the pin.
 - **Added**
-  `tests/workflow_npm_install_pinning_test.ts::a11y installs pinned
-  pa11y-ci and http-server (#617)`
+  `tests/workflow_npm_install_pinning_test.ts::a11y installs pinned pa11y-ci and http-server (#617)`
   — asserts the a11y job specifically installs both tools with exact versions;
   also red before the fix.
 - **Modified** `tests/workflow_a11y_npm_install_retry_test.ts` — the retry test

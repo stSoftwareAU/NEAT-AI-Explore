@@ -70,20 +70,16 @@ New `tests/subgraph_cache_test.ts` (9 cases) covers the three failure modes the
 issue calls out, plus keys/signals:
 
 - **(1) Stale cache served** —
-  `a changed signal invalidates the cache and runs
-  the fresh load path`: cache
-  a result, change the signal (and separately the schema version), assert the
+  `a changed signal invalidates the cache and runs the fresh load path`: cache a
+  result, change the signal (and separately the schema version), assert the
   cached entry is bypassed and the fresh derivation runs.
 - **(2) Miss / eviction / corruption fails open** —
-  `an empty cache falls
-  through…`, `a corrupted cache entry is ignored…`,
-  `a throwing store never
-  breaks the load…`,
+  `an empty cache falls through…`, `a corrupted cache entry is ignored…`,
+  `a throwing store never breaks the load…`,
   `with no signal the cache is bypassed entirely`: assert the normal derivation
   completes with no thrown error.
 - **(3) Cache hit correctness** —
-  `a cache hit returns a result deep-equal to a
-  fresh derivation`: a real
+  `a cache hit returns a result deep-equal to a fresh derivation`: a real
   `deriveSubgraphFromRequest` derivation (stubbed `fetch` over a gzipped
   fixture) is cached, the repeat visit is a hit (no re-derive), and its result
   deep-equals an independent fresh derivation.

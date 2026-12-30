@@ -25,8 +25,7 @@ What changed:
 
 This is a backend/CI change with no web interface, so no screenshot applies.
 Verified by running the generator against the real lockfile
-(`deno run --allow-read --allow-write scripts/generate_sbom.ts deno.lock
-sbom.cdx.json`
+(`deno run --allow-read --allow-write scripts/generate_sbom.ts deno.lock sbom.cdx.json`
 → `Wrote 80 components`) and by the unit/integration tests below. `./quality.sh`
 passes cleanly (755 tests, 0 failures).
 

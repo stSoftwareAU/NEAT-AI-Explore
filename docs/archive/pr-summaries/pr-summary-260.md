@@ -26,10 +26,8 @@ flowchart LR
 
 ## Test Plan
 
-- Added
-  `a11y workflow http-server readiness loop uses strict bash flags
-  (#260)` in
-  `tests/a11y_workflow_test.ts` — finds the http-server step and asserts its
+- Added `a11y workflow http-server readiness loop uses strict bash flags (#260)`
+  in `tests/a11y_workflow_test.ts` — finds the http-server step and asserts its
   bash starts with `set -euo pipefail` (or `-Eeuo`).
 - Confirmed the new test fails against the milestone branch before the workflow
   edit and passes after.

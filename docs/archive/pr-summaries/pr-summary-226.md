@@ -18,8 +18,7 @@ Backend/CLI script — no UI to screenshot. Verified via:
 
 The script targets the developer's running dev server (it does not start one
 itself), so end-to-end browser execution requires
-`python3 -m http.server
-8091 --directory docs` (or equivalent) running locally —
+`python3 -m http.server 8091 --directory docs` (or equivalent) running locally —
 out of scope for unattended CI but documented in the script header.
 
 ```mermaid

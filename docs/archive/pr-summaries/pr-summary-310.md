@@ -43,9 +43,8 @@ flowchart LR
     source-text grep over `docs/app.js` symbols).
   - Dropped the now-unused `loadAppJs` helper and `APP_JS_PATH` constant.
   - Strengthened
-    `index.html exposes exactly one Score badge inside the
-    trace bar` to
-    also assert exactly one `.traceScore` badge by class.
+    `index.html exposes exactly one Score badge inside the trace bar` to also
+    assert exactly one `.traceScore` badge by class.
 - Documented the removal in the test file's module docstring (per the "do not
   silently remove tests" guideline).
 - Ran `./quality.sh < /dev/null` — format, lint, and all 727 tests pass.

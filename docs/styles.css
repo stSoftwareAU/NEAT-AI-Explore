@@ -108,7 +108,11 @@ html,
 body {
   height: 100%;
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-size: 14px;
   /* iOS Safari can auto-inflate text sizes (even with a viewport meta), which
      breaks our tight mobile layout. Keep text sizing stable across iPhone. */
@@ -422,7 +426,8 @@ body {
   display: none;
 }
 
-.traceOverflow[data-overflow-mode="collapsed"][data-overflow-open="true"] .traceOverflowMenu {
+.traceOverflow[data-overflow-mode="collapsed"][data-overflow-open="true"]
+  .traceOverflowMenu {
   display: flex;
   flex-direction: column;
   position: absolute;
@@ -438,7 +443,9 @@ body {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 
-.traceOverflow[data-overflow-mode="collapsed"][data-overflow-open="true"] .traceOverflowMenu .button {
+.traceOverflow[data-overflow-mode="collapsed"][data-overflow-open="true"]
+  .traceOverflowMenu
+  .button {
   width: 100%;
   justify-content: flex-start;
 }
@@ -892,7 +899,8 @@ body {
   color: var(--muted);
 }
 
-.observationContributionsDetails[open] > .observationContributionsSummary::before {
+.observationContributionsDetails[open]
+  > .observationContributionsSummary::before {
   transform: rotate(90deg);
 }
 
@@ -1979,7 +1987,9 @@ body {
     min-width: 44px;
   }
 
-  .traceOverflow[data-overflow-mode="collapsed"][data-overflow-open="true"] .traceOverflowMenu .button {
+  .traceOverflow[data-overflow-mode="collapsed"][data-overflow-open="true"]
+    .traceOverflowMenu
+    .button {
     min-height: 44px;
   }
 

@@ -31,8 +31,7 @@ Backend/CLI test-only change — no web interface to screenshot.
 
 **Regression proof.** Temporarily appending `docs/**` to `deno.json`'s
 `lint.exclude` made all 11 module-coverage tests fail
-(`FAILED | 1 passed |
-11 failed`); restoring `deno.json` returned the suite to
+(`FAILED | 1 passed | 11 failed`); restoring `deno.json` returned the suite to
 green. This confirms the "not silently skipped" guarantee survives without
 scraping the summary prose.
 

@@ -30,7 +30,7 @@ class InstallTool(unittest.TestCase):
             "url": self.archive.as_uri(),
             "sha256": hashlib.sha256(self.archive.read_bytes()).hexdigest(),
             "released": "2026-01-01",
-            "executable": "hello-1/hello",
+            "file": "hello-1/hello",
         }
 
     def install(self, name="hello"):
@@ -79,12 +79,26 @@ class InstallTool(unittest.TestCase):
         self.assert_refused(self.install(), "could not download")
 
     def test_refuses_an_archive_without_the_program(self):
-        self.pin["executable"] = "hello-1/absent"
-        self.assert_refused(self.install(), "holds no executable hello-1/absent")
+        self.pin["file"] = "hello-1/absent"
+        self.assert_refused(self.install(), "holds no hello-1/absent")
 
     def test_refuses_another_platform(self):
         self.pin["platform"] = "Plan9-mips"
         self.assert_refused(self.install(), "is pinned for Plan9-mips")
+
+    def test_installs_a_download_that_is_not_an_archive(self):
+        program = self.directory / "hello-linux-x64"
+        program.write_text("#!/bin/sh\necho bare\n", encoding="utf-8")
+        self.pin["url"] = program.as_uri()
+        self.pin["sha256"] = hashlib.sha256(program.read_bytes()).hexdigest()
+        self.pin["file"] = "hello"
+        done = self.install()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(subprocess.check_output([done.stdout.strip()]), b"bare\n")
+
+    def test_a_tool_for_any_platform_is_installed_here(self):
+        self.pin["platform"] = "any"
+        self.assertEqual(self.install().returncode, 0)
 
     def test_refuses_a_tool_that_is_not_pinned(self):
         self.assert_refused(self.install("absent"), "absent is not in")

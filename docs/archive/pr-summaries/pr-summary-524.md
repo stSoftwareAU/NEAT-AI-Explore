@@ -35,9 +35,9 @@ and families are all sorted — so a view can memoise on a serialised model.
 Two deliberate fail-loud / no-silent-cap decisions:
 
 - a snapshot with no creature throws rather than returning an empty model;
-- per-node output attribution is skipped above `maxAttributionNodes` (default
-  400) and `meta.outputSharesComputed` reports `false`, rather than quietly
-  returning empty shares.
+- per-node output attribution is skipped above `maxAttributionNodes`
+  (default 400) and `meta.outputSharesComputed` reports `false`, rather than
+  quietly returning empty shares.
 
 ## Evidence
 

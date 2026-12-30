@@ -27,8 +27,7 @@ type check, formatting and the full Deno test suite.
 
 **Test removed (intentional, documented per the issue's suggested action):**
 
-- `tests/selection_attribution_test.ts::isSelectionSquash is true only for
-  MIN/MAX/IF family`
+- `tests/selection_attribution_test.ts::isSelectionSquash is true only for MIN/MAX/IF family`
   — the function under test no longer exists, so the test cannot be retained.
 
 **Coverage preserved:** the removed test's only unique assertion was that

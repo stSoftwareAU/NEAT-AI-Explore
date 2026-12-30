@@ -24,8 +24,7 @@ the "do not remove existing tests" rule):
   the same id → path mapping (including the unknown-id case returning
   `undefined`) directly against `CANDIDATE_VIEWS`.
 - The convenience call site in
-  `an empty snapshot leaves the view on its own
-  default` now indexes
+  `an empty snapshot leaves the view on its own default` now indexes
   `CANDIDATE_VIEWS` instead.
 
 All other tests in the file are unchanged.

@@ -52,9 +52,8 @@ flowchart LR
 
 - [x] Added `tests/workflow_deploy_environment_test.ts`. The binding test failed
       against the unmodified base workflow with
-      `deploy.yml jobs.deploy must bind
-      to the production Environment`,
-      then passed after the binding was added.
+      `deploy.yml jobs.deploy must bind to the production Environment`, then
+      passed after the binding was added.
 - [x] Three accepted YAML fixtures cover scalar, mapping and wrapped forms. Ten
       rejected fixtures cover absent, wrong, malformed or misplaced bindings,
       including a commented binding and a look-alike inside a multiline `run`.
@@ -66,8 +65,7 @@ flowchart LR
 - Scoped workflow corpus: `.github/workflows/deploy.yml` on base produced the
   expected missing-binding finding; head passed. False positives: 0; false
   negatives: 0. Markdown archives and other workflows are outside this check.
-- `deno test --allow-read tests/workflow_deploy_environment_test.ts
-  tests/workflow_helpers_test.ts`:
+- `deno test --allow-read tests/workflow_deploy_environment_test.ts tests/workflow_helpers_test.ts`:
   passed, 15 tests.
 - `deno lint tests/workflow_deploy_environment_test.ts` and
   `deno check tests/workflow_deploy_environment_test.ts`: passed.

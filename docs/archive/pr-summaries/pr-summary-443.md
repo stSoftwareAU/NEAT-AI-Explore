@@ -51,8 +51,7 @@ flowchart LR
 ## Test Plan
 
 - Rewrote
-  `tests/astral_jsr_migration_test.ts::evidence scripts resolve the JSR
-  astral package, not deno.land/x`
+  `tests/astral_jsr_migration_test.ts::evidence scripts resolve the JSR astral package, not deno.land/x`
   to resolve the module graph via `deno info --json` and assert on resolved
   specifiers rather than source text.
 - Added the `resolveGraphSpecifiers` helper that shells out to `deno info` and

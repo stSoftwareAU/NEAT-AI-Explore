@@ -46,12 +46,10 @@ ok | 763 passed | 0 failed
 ## Test Plan
 
 - Modified
-  `tests/topology_diagram_test.ts::topologyToSvgString: arrow-head sits
-  inside the link tooltip group`
+  `tests/topology_diagram_test.ts::topologyToSvgString: arrow-head sits inside the link tooltip group`
   — now DOM-based, asserts `<title>` + `<polygon>` share each `.topoLink` group.
 - Modified
-  `tests/topology_diagram_test.ts::topologyToSvgString: viewBox
-  accommodates largest dot and arc clearance`
+  `tests/topology_diagram_test.ts::topologyToSvgString: viewBox accommodates largest dot and arc clearance`
   — now asserts the skip arc's path points stay within the viewBox vertically,
   instead of matching the `Q` command.
 - Added local helpers: `pathCoords` (extracts coordinate pairs from a path `d`)

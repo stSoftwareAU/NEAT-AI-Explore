@@ -186,10 +186,11 @@ test("a zero-size rendered box fails loudly rather than dividing by zero", () =>
   for (
     const call of [
       () =>
-        contentPointAt(win, { left: 0, top: 0, width: 0, height: 0 }, {
-          x: 0,
-          y: 0,
-        }),
+        contentPointAt(
+          win,
+          { left: 0, top: 0, width: 0, height: 0 },
+          { x: 0, y: 0 },
+        ),
       () => contentDelta(win, { width: 0, height: 0 }, 1, 1),
     ]
   ) {

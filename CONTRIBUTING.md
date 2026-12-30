@@ -71,14 +71,16 @@ gitGraph
 
 Every PR must pass `./quality.sh` cleanly before review. The script runs:
 
-1. `deno fmt --check` — formatting (Deno is strict; run `deno fmt` to fix).
-2. `deno lint` — linting (config in [`deno.json`](deno.json)).
-3. `deno check helpers/ scripts/ tests/` — TypeScript type checking.
-4. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
+1. `quality/format.sh --check` — formatting of everything but TypeScript, with
+   the pinned dprint (run `quality/format.sh` to fix).
+2. `deno fmt --check` — formatting of TypeScript (run `deno fmt` to fix).
+3. `deno lint` — linting (config in [`deno.json`](deno.json)).
+4. `deno check helpers/ scripts/ tests/` — TypeScript type checking.
+5. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
    when a test fails and when it finds no tests.
-5. `python3 scripts/browser_tests.py` — the browser tests
+6. `python3 scripts/browser_tests.py` — the browser tests
    (`tests/browser/*_test.js`) in the pinned Chromium.
-6. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
+7. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
    reporter hides per-test pass lines but prints every failure in full.
 
 Run locally (always redirect stdin on unattended machines):
@@ -88,8 +90,9 @@ Run locally (always redirect stdin on unattended machines):
 ```
 
 If a check fails, fix the underlying issue rather than excluding files or
-loosening the rule. The lint/format exclusions in `deno.json` are intentionally
-narrow (vendor bundles and a small set of browser-only entry points).
+loosening the rule. The exclusions in `deno.json` and `dprint.json` are
+intentionally narrow (vendor bundles and a small set of browser-only entry
+points).
 
 ---
 
@@ -128,6 +131,7 @@ deno test -A tests/test_helpers_test.ts
 python3 tests/server_test.py Server.test_takes_the_directory_from_serve_dir
 
 # Auto-fix formatting before committing
+quality/format.sh
 deno fmt
 ```
 
@@ -159,7 +163,8 @@ test("the published page has a title", async () => {
 - The page can load only what the repository serves. No other host resolves.
 - `quality/tools.json` pins the browser: version, address, SHA-256 and release
   date. `quality/install_tool.sh chromium` installs it and refuses any other
-  file. To move to a new release, change those four fields together.
+  file. To move to a new release, change those four fields together. dprint and
+  its plugins are pinned there in the same way.
 
 ---
 
