@@ -50,6 +50,13 @@ themselves; minor and major bumps are made manually when warranted.
   in Deno. The cases that list folders or run the build ID script are in
   `tests/entry_page_pwa_wiring_test.py`. A new entry page also goes in
   `tests/browser/entry_pages.json`, and a test says so when it is forgotten.
+- **The SBOM lists the libraries the site ships (#735).** It was built from
+  `deno.lock`, which holds only development tools, and left out the one vendored
+  library. `docs/vendor/manifest.json` now lists each library with its version,
+  source, licence, release date and SHA-256; `scripts/vendored_libraries.py`
+  checks the folder against it on every pull request and writes the SBOM from it
+  in `deploy.yml`, which no longer installs Deno. `fflate.browser.js` is byte
+  for byte fflate 0.8.2.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
