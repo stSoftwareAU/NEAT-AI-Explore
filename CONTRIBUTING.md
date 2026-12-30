@@ -77,12 +77,15 @@ Every PR must pass `./quality.sh` cleanly before review. The script runs:
 3. `quality/lint.sh` — linting of the JavaScript with the pinned Biome (config
    in [`biome.json`](biome.json)). A warning fails too.
 4. `deno lint` — linting of TypeScript (config in [`deno.json`](deno.json)).
-5. `deno check helpers/ scripts/ tests/` — TypeScript type checking.
-6. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
+5. `quality/link.sh` — bundles the published JavaScript with the pinned esbuild
+   into a throwaway directory. It fails on a missing export, an import of a file
+   that is not there and a syntax error.
+6. `deno check` — type checking of the TypeScript that is left.
+7. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
    when a test fails and when it finds no tests.
-7. `python3 scripts/browser_tests.py` — the browser tests
+8. `python3 scripts/browser_tests.py` — the browser tests
    (`tests/browser/*_test.js`) in the pinned Chromium.
-8. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
+9. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
    reporter hides per-test pass lines but prints every failure in full.
 
 Run locally (always redirect stdin on unattended machines):
@@ -166,7 +169,7 @@ test("the published page has a title", async () => {
 - `quality/tools.json` pins the browser: version, address, SHA-256 and release
   date. `quality/install_tool.sh chromium` installs it and refuses any other
   file. To move to a new release, change those four fields together. dprint, its
-  plugins and Biome are pinned there in the same way.
+  plugins, Biome and esbuild are pinned there in the same way.
 
 ---
 
