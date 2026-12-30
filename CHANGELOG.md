@@ -79,6 +79,11 @@ themselves; minor and major bumps are made manually when warranted.
   in Deno. The cases that list folders or run the build ID script are in
   `tests/entry_page_pwa_wiring_test.py`. A new entry page also goes in
   `tests/browser/entry_pages.json`, and a test says so when it is forgotten.
+- **The theme, trace page and module loading tests run in a real browser
+  (#726).** The 9 files (57 cases) are plain JavaScript under `tests/browser/`
+  now, no longer TypeScript in Deno. A new helper, `frame_helpers.js`, gives a
+  test a page of its own. The test that the entry modules load now also fails
+  when a file they import is missing.
 - **The widget tests run in a real browser (#725).** The tests of the front
   page's widgets (10 files, 101 cases) are plain JavaScript under
 - **The diagnostics tests run in a real browser (#724).** The tests of the
