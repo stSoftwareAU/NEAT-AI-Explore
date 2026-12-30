@@ -8,16 +8,17 @@
  * Australian English note: prefer spellings like "behaviour", "colour".
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { computeInboundSynapseImpactAllocation } from "../docs/impact_attribution.js";
-import { computeTopContributingInputs } from "../docs/shared/graph_analysis.js";
+import { computeInboundSynapseImpactAllocation } from "../../docs/impact_attribution.js";
+import { computeTopContributingInputs } from "../../docs/shared/graph_analysis.js";
 
 // ---------------------------------------------------------------------------
 // computeInboundSynapseImpactAllocation: MINIMUM
 // ---------------------------------------------------------------------------
 
-Deno.test("MINIMUM allocation credits share by win fraction, not additive magnitude", () => {
+test("MINIMUM allocation credits share by win fraction, not additive magnitude", () => {
   // Reproduces the issue: `volume` has a much larger mean contribution but it
   // rarely binds the min (liquid stocks). Additive allocation would credit
   // volume ~99%; win-fraction credits it ~10%.
@@ -53,8 +54,8 @@ Deno.test("MINIMUM allocation credits share by win fraction, not additive magnit
   assert(!res.selectionFallback);
 
   const byFrom = new Map(res.synapses.map((s) => [s.fromUuid, s]));
-  const priceRow = byFrom.get("price")!;
-  const volumeRow = byFrom.get("volume")!;
+  const priceRow = byFrom.get("price");
+  const volumeRow = byFrom.get("volume");
 
   // Win-fraction share (not additive 0.1/0.9 vs 0.8/0.9).
   approx(priceRow.share, 0.9);
@@ -70,7 +71,7 @@ Deno.test("MINIMUM allocation credits share by win fraction, not additive magnit
   approx(volumeRow.allocatedImpact ?? 0, 0.1);
 });
 
-Deno.test("MINIMUM allocation surfaces a pre-gate badge only when selection reduced the share", () => {
+test("MINIMUM allocation surfaces a pre-gate badge only when selection reduced the share", () => {
   const price = [-0.9, -0.9, -0.9, -0.9, -0.9, -0.9, -0.9, -0.9, -0.9, 0.9];
   const volume = [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8];
   const res = computeInboundSynapseImpactAllocation({
@@ -96,12 +97,12 @@ Deno.test("MINIMUM allocation surfaces a pre-gate badge only when selection redu
   });
   const byFrom = new Map(res.synapses.map((s) => [s.fromUuid, s]));
   // volume: additive 0.5 → win 0.1 → gate-masked > 0 (badge shows).
-  approx(byFrom.get("volume")!.gateMaskedFraction, 1 - 0.1 / 0.5);
+  approx(byFrom.get("volume").gateMaskedFraction, 1 - 0.1 / 0.5);
   // price: additive 0.5 → win 0.9 → not reduced → no masking.
-  approx(byFrom.get("price")!.gateMaskedFraction, 0);
+  approx(byFrom.get("price").gateMaskedFraction, 0);
 });
 
-Deno.test("selection allocation falls back to even split with a flag when contributions absent", () => {
+test("selection allocation falls back to even split with a flag when contributions absent", () => {
   const res = computeInboundSynapseImpactAllocation({
     toUuid: "output-0",
     neuronImpact: 1,
@@ -114,11 +115,11 @@ Deno.test("selection allocation falls back to even split with a flag when contri
   assertEquals(res.selectionKind, "MINIMUM");
   assert(res.selectionFallback);
   const byFrom = new Map(res.synapses.map((s) => [s.fromUuid, s]));
-  approx(byFrom.get("a")!.share, 0.5);
-  approx(byFrom.get("b")!.share, 0.5);
+  approx(byFrom.get("a").share, 0.5);
+  approx(byFrom.get("b").share, 0.5);
 });
 
-Deno.test("non-selection squash keeps the additive share (regression guard)", () => {
+test("non-selection squash keeps the additive share (regression guard)", () => {
   const res = computeInboundSynapseImpactAllocation({
     toUuid: "hidden-x",
     neuronImpact: 1,
@@ -142,29 +143,18 @@ Deno.test("non-selection squash keeps the additive share (regression guard)", ()
   });
   assertEquals(res.selectionKind, null);
   const byFrom = new Map(res.synapses.map((s) => [s.fromUuid, s]));
-  approx(byFrom.get("a")!.share, 0.8);
-  approx(byFrom.get("b")!.share, 0.2);
-  assertEquals(byFrom.get("a")!.selectionWinShare ?? null, null);
+  approx(byFrom.get("a").share, 0.8);
+  approx(byFrom.get("b").share, 0.2);
+  assertEquals(byFrom.get("a").selectionWinShare ?? null, null);
 });
 
 // ---------------------------------------------------------------------------
 // computeTopContributingInputs: the walk propagates win-fraction share
 // ---------------------------------------------------------------------------
 
-Deno.test("walk attributes MINIMUM output to the operand that usually binds the min", () => {
+test("walk attributes MINIMUM output to the operand that usually binds the min", () => {
   // Graph: input-price → output-0, input-volume → output-0, output-0 = MIN.
-  const edges: Record<
-    string,
-    Array<
-      {
-        fromUuid: string;
-        toUuid: string;
-        weight: number;
-        meanContribution: number;
-        contributions: number[];
-      }
-    >
-  > = {
+  const edges = {
     "output-0": [
       {
         fromUuid: "input-price",
@@ -190,8 +180,8 @@ Deno.test("walk attributes MINIMUM output to the operand that usually binds the 
   });
 
   const byUuid = new Map(res.inputs.map((r) => [r.uuid, r]));
-  const price = byUuid.get("input-price")!;
-  const volume = byUuid.get("input-volume")!;
+  const price = byUuid.get("input-price");
+  const volume = byUuid.get("input-volume");
   // price should dominate (~0.9) rather than volume (~0.9 under additive).
   assert(price.score > volume.score, "price must outrank volume");
   approx(price.score, 0.9);
