@@ -383,7 +383,7 @@ export function computeTopContributingInputs(input) {
  * and reused, giving cost linear/near-linear in synapses.
  *
  * Semantics preserved vs the old walk (pinned by
- * `tests/graph_analysis_exhaustive_test.ts`):
+ * `tests/browser/graph_analysis_exhaustive_test.js`):
  *  - `score(input) = activeFraction · Σ_paths Π share`, then normalised so the
  *    reported shares sum to ~1;
  *  - `path(input)` is the single highest-product path, ordered
