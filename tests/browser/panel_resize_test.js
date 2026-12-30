@@ -1,4 +1,5 @@
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 import {
   clampPanelSize,
   clearPanelSize,
@@ -8,18 +9,18 @@ import {
   parsePanelSize,
   resolveInitialPanelSize,
   savePanelSize,
-} from "../docs/shared/panel_resize.js";
+} from "../../docs/shared/panel_resize.js";
 
 // A tiny in-memory StorageLike for exercising the persistence wrappers.
-function makeStorage(initial: Record<string, string> = {}) {
-  const map = new Map<string, string>(Object.entries(initial));
+function makeStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
   return {
     map,
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    setItem: (k: string, v: string) => {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => {
       map.set(k, v);
     },
-    removeItem: (k: string) => {
+    removeItem: (k) => {
       map.delete(k);
     },
   };
@@ -40,7 +41,7 @@ const throwingStorage = {
 
 // ── PANEL_SIZE_KEYS ─────────────────────────────────────────────────────────
 
-Deno.test("PANEL_SIZE_KEYS are distinct, stable strings", () => {
+test("PANEL_SIZE_KEYS are distinct, stable strings", () => {
   const keys = Object.values(PANEL_SIZE_KEYS);
   assertEquals(keys.length, 3);
   assertEquals(new Set(keys).size, 3);
@@ -49,14 +50,14 @@ Deno.test("PANEL_SIZE_KEYS are distinct, stable strings", () => {
 
 // ── parsePanelSize ──────────────────────────────────────────────────────────
 
-Deno.test("parsePanelSize accepts positive numbers and numeric strings", () => {
+test("parsePanelSize accepts positive numbers and numeric strings", () => {
   assertEquals(parsePanelSize(320), 320);
   assertEquals(parsePanelSize("320"), 320);
   assertEquals(parsePanelSize("320.5"), 320.5);
   assertEquals(parsePanelSize("  280  "), 280);
 });
 
-Deno.test("parsePanelSize rejects missing, corrupt and non-positive values", () => {
+test("parsePanelSize rejects missing, corrupt and non-positive values", () => {
   assertEquals(parsePanelSize(null), null);
   assertEquals(parsePanelSize(undefined), null);
   assertEquals(parsePanelSize(""), null);
@@ -75,7 +76,7 @@ Deno.test("parsePanelSize rejects missing, corrupt and non-positive values", () 
 
 // ── clampPanelSize ──────────────────────────────────────────────────────────
 
-Deno.test("clampPanelSize keeps in-range values and clamps to bounds", () => {
+test("clampPanelSize keeps in-range values and clamps to bounds", () => {
   assertEquals(clampPanelSize(300, 280, 600), 300);
   assertEquals(clampPanelSize(100, 280, 600), 280);
   assertEquals(clampPanelSize(900, 280, 600), 600);
@@ -83,12 +84,12 @@ Deno.test("clampPanelSize keeps in-range values and clamps to bounds", () => {
   assertEquals(clampPanelSize(600, 280, 600), 600);
 });
 
-Deno.test("clampPanelSize fits the viewport when max < min", () => {
+test("clampPanelSize fits the viewport when max < min", () => {
   // Viewport smaller than the minimum usable width: fitting wins.
   assertEquals(clampPanelSize(300, 280, 200), 200);
 });
 
-Deno.test("clampPanelSize returns null for non-finite inputs", () => {
+test("clampPanelSize returns null for non-finite inputs", () => {
   assertEquals(clampPanelSize(NaN, 280, 600), null);
   assertEquals(clampPanelSize(Infinity, 280, 600), null);
   assertEquals(clampPanelSize(300, NaN, 600), null);
@@ -97,7 +98,7 @@ Deno.test("clampPanelSize returns null for non-finite inputs", () => {
 
 // ── resolveInitialPanelSize ─────────────────────────────────────────────────
 
-Deno.test("resolveInitialPanelSize restores a valid stored value", () => {
+test("resolveInitialPanelSize restores a valid stored value", () => {
   assertEquals(
     resolveInitialPanelSize({
       stored: "420",
@@ -109,7 +110,7 @@ Deno.test("resolveInitialPanelSize restores a valid stored value", () => {
   );
 });
 
-Deno.test("resolveInitialPanelSize clamps a stored value that no longer fits", () => {
+test("resolveInitialPanelSize clamps a stored value that no longer fits", () => {
   // Window shrank since last visit — a 900px panel is clamped to the max.
   assertEquals(
     resolveInitialPanelSize({
@@ -132,7 +133,7 @@ Deno.test("resolveInitialPanelSize clamps a stored value that no longer fits", (
   );
 });
 
-Deno.test("resolveInitialPanelSize falls back to the clamped default", () => {
+test("resolveInitialPanelSize falls back to the clamped default", () => {
   assertEquals(
     resolveInitialPanelSize({
       stored: null,
@@ -165,7 +166,7 @@ Deno.test("resolveInitialPanelSize falls back to the clamped default", () => {
 
 // ── computeDragPanelSize ────────────────────────────────────────────────────
 
-Deno.test("computeDragPanelSize adds the signed delta and clamps", () => {
+test("computeDragPanelSize adds the signed delta and clamps", () => {
   assertEquals(
     computeDragPanelSize({ startSize: 320, delta: 40, min: 280, max: 600 }),
     360,
@@ -182,7 +183,7 @@ Deno.test("computeDragPanelSize adds the signed delta and clamps", () => {
   );
 });
 
-Deno.test("computeDragPanelSize returns null for non-finite inputs", () => {
+test("computeDragPanelSize returns null for non-finite inputs", () => {
   assertEquals(
     computeDragPanelSize({ startSize: NaN, delta: 40, min: 280, max: 600 }),
     null,
@@ -195,7 +196,7 @@ Deno.test("computeDragPanelSize returns null for non-finite inputs", () => {
 
 // ── loadPanelSize / savePanelSize / clearPanelSize ──────────────────────────
 
-Deno.test("savePanelSize then loadPanelSize round-trips a value", () => {
+test("savePanelSize then loadPanelSize round-trips a value", () => {
   const storage = makeStorage();
   const key = PANEL_SIZE_KEYS.explorerNeuron;
   assertEquals(savePanelSize(key, 415, storage), true);
@@ -203,13 +204,13 @@ Deno.test("savePanelSize then loadPanelSize round-trips a value", () => {
   assertEquals(loadPanelSize(key, storage), 415);
 });
 
-Deno.test("loadPanelSize returns null for missing or corrupt entries", () => {
+test("loadPanelSize returns null for missing or corrupt entries", () => {
   const storage = makeStorage({ [PANEL_SIZE_KEYS.graphHud]: "not-a-number" });
   assertEquals(loadPanelSize(PANEL_SIZE_KEYS.graphHud, storage), null);
   assertEquals(loadPanelSize("no.such.key", storage), null);
 });
 
-Deno.test("savePanelSize refuses non-positive/non-finite sizes", () => {
+test("savePanelSize refuses non-positive/non-finite sizes", () => {
   const storage = makeStorage();
   const key = PANEL_SIZE_KEYS.graphLegend;
   assertEquals(savePanelSize(key, 0, storage), false);
@@ -219,21 +220,21 @@ Deno.test("savePanelSize refuses non-positive/non-finite sizes", () => {
   assertEquals(storage.map.has(key), false);
 });
 
-Deno.test("clearPanelSize removes a persisted value", () => {
+test("clearPanelSize removes a persisted value", () => {
   const storage = makeStorage({ [PANEL_SIZE_KEYS.graphHud]: "300" });
   assertEquals(clearPanelSize(PANEL_SIZE_KEYS.graphHud, storage), true);
   assertEquals(storage.map.has(PANEL_SIZE_KEYS.graphHud), false);
   assertEquals(loadPanelSize(PANEL_SIZE_KEYS.graphHud, storage), null);
 });
 
-Deno.test("persistence helpers stay defensive when storage throws", () => {
+test("persistence helpers stay defensive when storage throws", () => {
   const key = PANEL_SIZE_KEYS.explorerNeuron;
   assertEquals(loadPanelSize(key, throwingStorage), null);
   assertEquals(savePanelSize(key, 320, throwingStorage), false);
   assertEquals(clearPanelSize(key, throwingStorage), false);
 });
 
-Deno.test("persistence helpers no-op safely when storage is unavailable", () => {
+test("persistence helpers no-op safely when storage is unavailable", () => {
   const key = PANEL_SIZE_KEYS.explorerNeuron;
   assertEquals(loadPanelSize(key, null), null);
   assertEquals(savePanelSize(key, 320, null), false);

@@ -48,6 +48,9 @@ themselves; minor and major bumps are made manually when warranted.
 - **The compare tests run in a real browser (#722).** The tests of the compare
   page (2 files, 11 cases) are plain JavaScript under `tests/browser/` now, no
   longer TypeScript in Deno. No case was dropped.
+- **The graph tests run in a real browser (#718).** The tests of the graph view
+  and its modules (10 files, 147 cases) are plain JavaScript under
+  `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
 - **The SBOM lists the libraries the site ships (#735).** It was built from
   `deno.lock`, which holds only development tools, and left out the one vendored
   library. `docs/vendor/manifest.json` now lists each library with its version,

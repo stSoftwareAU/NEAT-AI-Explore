@@ -1,13 +1,12 @@
-import { approx, assert, assertEquals } from "./test_helpers.ts";
-
-type Synapse = { fromUuid: string; toUuid: string; weight: number };
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
 import {
   computeImpactBreakdownToOutputs,
   computeInboundSynapseImpactAllocation,
-} from "../docs/impact_attribution.js";
+} from "../../docs/impact_attribution.js";
 
-Deno.test("computeImpactBreakdownToOutputs splits impact across outputs and paths", () => {
+test("computeImpactBreakdownToOutputs splits impact across outputs and paths", () => {
   // Graph:
   // A -> output-0 (w 1)
   // A -> B (w 1) -> output-0 (w 1)
@@ -17,7 +16,7 @@ Deno.test("computeImpactBreakdownToOutputs splits impact across outputs and path
   // - output-0: 1 (direct) + 1 (via B) = 2
   // - output-1: 2
   // Shares: 0.5 / 0.5
-  const synapses: Synapse[] = [
+  const synapses = [
     { fromUuid: "hidden-A", toUuid: "output-0", weight: 1 },
     { fromUuid: "hidden-A", toUuid: "hidden-B", weight: 1 },
     { fromUuid: "hidden-B", toUuid: "output-0", weight: 1 },
@@ -69,9 +68,9 @@ Deno.test("computeImpactBreakdownToOutputs splits impact across outputs and path
   assert(out0Paths.has("hidden-A→hidden-B→output-0"));
 });
 
-Deno.test("computeImpactBreakdownToOutputs avoids cycles", () => {
+test("computeImpactBreakdownToOutputs avoids cycles", () => {
   // Cycle: A -> B -> A, plus B -> output-0.
-  const synapses: Synapse[] = [
+  const synapses = [
     { fromUuid: "hidden-A", toUuid: "hidden-B", weight: 1 },
     { fromUuid: "hidden-B", toUuid: "hidden-A", weight: 1 },
     { fromUuid: "hidden-B", toUuid: "output-0", weight: 1 },
@@ -93,18 +92,17 @@ Deno.test("computeImpactBreakdownToOutputs avoids cycles", () => {
   assertEquals(res.truncated, false);
 });
 
-Deno.test("computeImpactBreakdownToOutputs returns empty for null/undefined input", () => {
-  // deno-lint-ignore no-explicit-any
-  const res = computeImpactBreakdownToOutputs(null as any);
+test("computeImpactBreakdownToOutputs returns empty for null/undefined input", () => {
+  const res = computeImpactBreakdownToOutputs(null);
   assertEquals(res.outputs.length, 0);
   assertEquals(res.totalScore, 0);
   assertEquals(res.truncated, false);
 });
 
-Deno.test("computeImpactBreakdownToOutputs handles start node that is an output", () => {
+test("computeImpactBreakdownToOutputs handles start node that is an output", () => {
   // When the start node IS an output, the DFS records the self-path at depth 0
   // and returns (the path to self is complete). It does not continue exploring.
-  const synapses: Synapse[] = [
+  const synapses = [
     { fromUuid: "output-0", toUuid: "output-1", weight: 3 },
   ];
 
@@ -124,10 +122,10 @@ Deno.test("computeImpactBreakdownToOutputs handles start node that is an output"
   assertEquals(res.totalPathsEnumerated, 1);
 });
 
-Deno.test("computeImpactBreakdownToOutputs sets truncated when maxPaths exceeded", () => {
+test("computeImpactBreakdownToOutputs sets truncated when maxPaths exceeded", () => {
   // Fan-out graph: A -> B_i (w 1) -> output-0 (w 1) for many B_i.
   // With 10 B nodes, there are 10 paths. Set maxPaths=5 to force truncation.
-  const synapses: Synapse[] = [];
+  const synapses = [];
   for (let i = 0; i < 10; i++) {
     synapses.push({ fromUuid: "A", toUuid: `B${i}`, weight: 1 });
     synapses.push({ fromUuid: `B${i}`, toUuid: "output-0", weight: 1 });
@@ -144,7 +142,7 @@ Deno.test("computeImpactBreakdownToOutputs sets truncated when maxPaths exceeded
   assertEquals(res.truncated, true);
 });
 
-Deno.test("computeImpactBreakdownToOutputs threads through to allocation: squash cap composes (TANH)", () => {
+test("computeImpactBreakdownToOutputs threads through to allocation: squash cap composes (TANH)", () => {
   // Combined check: when the allocation step is called for a TANH receiver
   // with a strong inbound signal, the cap is honoured. This guards the
   // wiring used by the impact-attribution panel and graph_analysis walk.
@@ -159,8 +157,8 @@ Deno.test("computeImpactBreakdownToOutputs threads through to allocation: squash
   approx(res.synapses[0]?.allocatedImpact ?? 0, 1, 1e-9);
 });
 
-Deno.test("computeImpactBreakdownToOutputs collectPaths stores all paths", () => {
-  const synapses: Synapse[] = [
+test("computeImpactBreakdownToOutputs collectPaths stores all paths", () => {
+  const synapses = [
     { fromUuid: "A", toUuid: "output-0", weight: 1 },
     { fromUuid: "A", toUuid: "B", weight: 2 },
     { fromUuid: "B", toUuid: "output-0", weight: 1 },
@@ -183,7 +181,7 @@ Deno.test("computeImpactBreakdownToOutputs collectPaths stores all paths", () =>
     Array.isArray(out0.paths),
     "Expected paths array when collectPaths=true",
   );
-  assertEquals(out0.paths!.length, 2);
+  assertEquals(out0.paths.length, 2);
 
   // Direct path score = 1, via-B path score = 2
   // Total = 3, so share = 1.0
