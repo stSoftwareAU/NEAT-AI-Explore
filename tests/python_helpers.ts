@@ -3,11 +3,12 @@
  */
 
 // runpy's default run name is not `__main__`, so the script's CLI never fires,
-// and run_path writes no bytecode into the tree.
+// and run_path writes no bytecode into the tree. Bytes come back as an array.
 const CALL = `
 import json, runpy, sys
 namespace = runpy.run_path(sys.argv[1])
-print(json.dumps(namespace[sys.argv[2]](*json.loads(sys.argv[3]))))
+result = namespace[sys.argv[2]](*json.loads(sys.argv[3]))
+print(json.dumps(result, default=list))
 `;
 
 /** Return `fn(...args)` from `script`; throws with stderr when it fails. */
