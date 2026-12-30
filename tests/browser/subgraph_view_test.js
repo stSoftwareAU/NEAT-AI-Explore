@@ -15,14 +15,15 @@
  *    observation-summary tooltips from Issue #521.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { buildAggregatedGraphModel } from "../docs/shared/aggregated_graph_model.js";
-import { extractTooltips } from "../docs/shared/ui_helpers.js";
+import { buildAggregatedGraphModel } from "../../docs/shared/aggregated_graph_model.js";
+import { extractTooltips } from "../../docs/shared/ui_helpers.js";
 import {
   computeDagLayout,
   dagLayoutToSvgString,
-} from "../docs/shared/dag_layout.js";
+} from "../../docs/shared/dag_layout.js";
 import {
   buildSubgraphSource,
   DEFAULT_IMPACT_THRESHOLD,
@@ -30,23 +31,20 @@ import {
   describeSubgraphPath,
   extractTopImpactSubgraph,
   subgraphLegendHtml,
-} from "../docs/shared/subgraph_model.js";
+} from "../../docs/shared/subgraph_model.js";
 import {
   phaseProgressPercent,
   runSubgraphDerivation,
   SUBGRAPH_PHASES,
-} from "../docs/shared/subgraph_worker_client.js";
-import { deriveSubgraphFromRequest } from "../docs/shared/subgraph_derivation.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/shared/subgraph_worker_client.js";
+import { deriveSubgraphFromRequest } from "../../docs/shared/subgraph_derivation.js";
 
 /**
  * Six observations across three families feeding three hidden neurons and one
  * output. The weights are deliberately graded so the contribution ranking is
  * unambiguous: input-0 ≫ input-2 ≫ input-1 ≫ input-3 ≫ input-4 ≫ input-5.
  */
-function fixtureSnapshot(): Any {
+function fixtureSnapshot() {
   return {
     tooltips: {
       "input-0": {
@@ -112,7 +110,7 @@ function fixtureSnapshot(): Any {
   };
 }
 
-function source(snapshot: Any = fixtureSnapshot()): Any {
+function source(snapshot = fixtureSnapshot()) {
   return buildSubgraphSource(snapshot);
 }
 
@@ -120,7 +118,7 @@ function source(snapshot: Any = fixtureSnapshot()): Any {
 // (a) Top-N extraction: non-empty and impact-ordered.
 // ---------------------------------------------------------------------------
 
-Deno.test("extractTopImpactSubgraph returns a non-empty, impact-ordered subgraph", () => {
+test("extractTopImpactSubgraph returns a non-empty, impact-ordered subgraph", () => {
   const subgraph = extractTopImpactSubgraph(source(), { topPaths: 4 });
 
   assert(
@@ -140,9 +138,9 @@ Deno.test("extractTopImpactSubgraph returns a non-empty, impact-ordered subgraph
   }
 });
 
-Deno.test("every extracted path runs from an observation to the output", () => {
+test("every extracted path runs from an observation to the output", () => {
   const subgraph = extractTopImpactSubgraph(source(), { topPaths: 6 });
-  for (const path of subgraph.paths as Any[]) {
+  for (const path of subgraph.paths) {
     assert(
       path.path[0].startsWith("input-"),
       `path should start at an observation, got ${path.path[0]}`,
@@ -157,53 +155,53 @@ Deno.test("every extracted path runs from an observation to the output", () => {
   }
 });
 
-Deno.test("top-2 extraction keeps exactly the two strongest observations", () => {
+test("top-2 extraction keeps exactly the two strongest observations", () => {
   const subgraph = extractTopImpactSubgraph(source(), {
     topPaths: 2,
     impactThreshold: 0,
   });
   assertEquals(subgraph.paths.length, 2);
   assertEquals(
-    subgraph.paths.map((p: Any) => p.inputUuid).join(","),
+    subgraph.paths.map((p) => p.inputUuid).join(","),
     "input-0,input-2",
     "the two strongest contributors drive hidden-A and hidden-B",
   );
 });
 
-Deno.test("extracted nodes and edges are a consistent subset of the aggregated model", () => {
+test("extracted nodes and edges are a consistent subset of the aggregated model", () => {
   const src = source();
   const subgraph = extractTopImpactSubgraph(src, { topPaths: 3 });
 
-  const modelNodeIds = new Set(src.model.nodes.map((n: Any) => n.id));
-  const keptIds = new Set(subgraph.nodes.map((n: Any) => n.id));
+  const modelNodeIds = new Set(src.model.nodes.map((n) => n.id));
+  const keptIds = new Set(subgraph.nodes.map((n) => n.id));
   assert(
     subgraph.nodes.length < src.model.nodes.length,
     "a top-3 subgraph must be smaller than the whole aggregated model",
   );
-  for (const node of subgraph.nodes as Any[]) {
+  for (const node of subgraph.nodes) {
     assert(modelNodeIds.has(node.id), `${node.id} is not a model node`);
   }
-  for (const edge of subgraph.edges as Any[]) {
+  for (const edge of subgraph.edges) {
     assert(keptIds.has(edge.from), `dangling edge source ${edge.from}`);
     assert(keptIds.has(edge.to), `dangling edge target ${edge.to}`);
   }
 });
 
-Deno.test("the output node is always part of the extracted subgraph", () => {
+test("the output node is always part of the extracted subgraph", () => {
   const subgraph = extractTopImpactSubgraph(source(), { topPaths: 1 });
-  const outputIds = subgraph.meta.outputNodeIds as string[];
+  const outputIds = subgraph.meta.outputNodeIds;
   assert(outputIds.length > 0, "subgraph should report its output node");
-  const keptIds = new Set(subgraph.nodes.map((n: Any) => n.id));
+  const keptIds = new Set(subgraph.nodes.map((n) => n.id));
   for (const id of outputIds) {
     assert(keptIds.has(id), `output node ${id} must be rendered`);
   }
 });
 
-Deno.test("extraction groups observations into families via the aggregated model", () => {
+test("extraction groups observations into families via the aggregated model", () => {
   const subgraph = extractTopImpactSubgraph(source(), { topPaths: 2 });
-  const familyNodes = subgraph.nodes.filter((n: Any) => n.kind === "family");
+  const familyNodes = subgraph.nodes.filter((n) => n.kind === "family");
   assertEquals(
-    familyNodes.map((n: Any) => n.id).sort().join(","),
+    familyNodes.map((n) => n.id).sort().join(","),
     "family:equities,family:rates",
     "top-2 paths enter through the rates and equities families",
   );
@@ -213,7 +211,7 @@ Deno.test("extraction groups observations into families via the aggregated model
 // (b) Dead-zone summary — exact arithmetic, nothing silently dropped.
 // ---------------------------------------------------------------------------
 
-Deno.test("dead-zone counts equal total minus subgraph, for nodes and neurons", () => {
+test("dead-zone counts equal total minus subgraph, for nodes and neurons", () => {
   const subgraph = extractTopImpactSubgraph(source(), { topPaths: 2 });
   const dz = subgraph.deadZone;
 
@@ -244,7 +242,7 @@ Deno.test("dead-zone counts equal total minus subgraph, for nodes and neurons", 
   assertEquals(dz.totalObservations, 6);
 });
 
-Deno.test("widening the extraction shrinks the dead zone", () => {
+test("widening the extraction shrinks the dead zone", () => {
   const src = source();
   const narrow = extractTopImpactSubgraph(src, {
     topPaths: 2,
@@ -261,7 +259,7 @@ Deno.test("widening the extraction shrinks the dead zone", () => {
   assertEquals(wide.deadZone.excludedObservations, 0);
 });
 
-Deno.test("unreachable neurons are reported separately as a hard dead zone", () => {
+test("unreachable neurons are reported separately as a hard dead zone", () => {
   const snapshot = fixtureSnapshot();
   // A neuron that feeds nothing can never influence the Score.
   snapshot.creature.neurons.push({
@@ -284,7 +282,7 @@ Deno.test("unreachable neurons are reported separately as a hard dead zone", () 
 // (c) The N / threshold control changes the extracted set.
 // ---------------------------------------------------------------------------
 
-Deno.test("changing N changes the extracted set", () => {
+test("changing N changes the extracted set", () => {
   const src = source();
   const two = extractTopImpactSubgraph(src, {
     topPaths: 2,
@@ -305,7 +303,7 @@ Deno.test("changing N changes the extracted set", () => {
   assertEquals(six.meta.topPaths, 6);
 });
 
-Deno.test("raising the impact threshold drops the weakest paths", () => {
+test("raising the impact threshold drops the weakest paths", () => {
   const src = source();
   const all = extractTopImpactSubgraph(src, {
     topPaths: 100,
@@ -320,7 +318,7 @@ Deno.test("raising the impact threshold drops the weakest paths", () => {
     strong.paths.length < all.paths.length,
     "a 10% threshold must exclude the weak contributors",
   );
-  for (const path of strong.paths as Any[]) {
+  for (const path of strong.paths) {
     assert(
       path.score >= 0.1,
       `every retained path must clear the threshold, got ${path.score}`,
@@ -329,7 +327,7 @@ Deno.test("raising the impact threshold drops the weakest paths", () => {
   assertEquals(strong.meta.impactThreshold, 0.1);
 });
 
-Deno.test("a threshold above every score yields an explicit empty subgraph", () => {
+test("a threshold above every score yields an explicit empty subgraph", () => {
   // An empty result is a legitimate control setting, not a fault: it must be
   // reported honestly (with the whole network in the dead zone) rather than
   // throwing or quietly falling back to the strongest path.
@@ -345,7 +343,7 @@ Deno.test("a threshold above every score yields an explicit empty subgraph", () 
   );
 });
 
-Deno.test("a multi-output network sums each observation's contribution across outputs", () => {
+test("a multi-output network sums each observation's contribution across outputs", () => {
   const snapshot = fixtureSnapshot();
   snapshot.creature.output = 2;
   snapshot.creature.neurons.push({
@@ -364,13 +362,13 @@ Deno.test("a multi-output network sums each observation's contribution across ou
     impactThreshold: 0,
   });
   const total = subgraph.paths.reduce(
-    (acc: number, p: Any) => acc + p.score,
+    (acc, p) => acc + p.score,
     0,
   );
   approx(total, 1, 1e-9, "shares must stay normalised across both outputs");
 
   const outputs = new Set(
-    subgraph.paths.map((p: Any) => p.path[p.path.length - 1]),
+    subgraph.paths.map((p) => p.path[p.path.length - 1]),
   );
   for (const uuid of outputs) {
     assert(
@@ -379,27 +377,27 @@ Deno.test("a multi-output network sums each observation's contribution across ou
     );
   }
   assertEquals(
-    (subgraph.meta.outputNodeIds as string[]).length >= 1,
+    subgraph.meta.outputNodeIds.length >= 1,
     true,
     "at least one output node must be rendered",
   );
 });
 
-Deno.test("the extraction defaults are usable without any options", () => {
+test("the extraction defaults are usable without any options", () => {
   const subgraph = extractTopImpactSubgraph(source());
   assertEquals(subgraph.meta.topPaths, DEFAULT_TOP_PATHS);
   assertEquals(subgraph.meta.impactThreshold, DEFAULT_IMPACT_THRESHOLD);
   assert(subgraph.paths.length > 0, "defaults must render something");
 });
 
-Deno.test("extractTopImpactSubgraph accepts a raw snapshot as well as a source", () => {
+test("extractTopImpactSubgraph accepts a raw snapshot as well as a source", () => {
   const fromSnapshot = extractTopImpactSubgraph(fixtureSnapshot(), {
     topPaths: 3,
   });
   const fromSource = extractTopImpactSubgraph(source(), { topPaths: 3 });
   assertEquals(
-    fromSnapshot.paths.map((p: Any) => p.inputUuid).join(","),
-    fromSource.paths.map((p: Any) => p.inputUuid).join(","),
+    fromSnapshot.paths.map((p) => p.inputUuid).join(","),
+    fromSource.paths.map((p) => p.inputUuid).join(","),
   );
 });
 
@@ -407,7 +405,7 @@ Deno.test("extractTopImpactSubgraph accepts a raw snapshot as well as a source",
 // (d) Failure surfaces loudly.
 // ---------------------------------------------------------------------------
 
-Deno.test("buildSubgraphSource throws when the snapshot carries no creature", () => {
+test("buildSubgraphSource throws when the snapshot carries no creature", () => {
   let threw = false;
   try {
     buildSubgraphSource({});
@@ -417,18 +415,18 @@ Deno.test("buildSubgraphSource throws when the snapshot carries no creature", ()
   assert(threw, "a missing creature is a fault to surface, not an empty model");
 });
 
-Deno.test("buildSubgraphSource throws when no observation reaches the output", () => {
+test("buildSubgraphSource throws when no observation reaches the output", () => {
   const snapshot = fixtureSnapshot();
   // Strip the observation layer: the hidden neurons still feed the output but
   // nothing upstream can be attributed, so there is no subgraph to show.
   snapshot.creature.synapses = snapshot.creature.synapses.filter((
-    s: Any,
+    s,
   ) => !s.fromUuid.startsWith("input-"));
   let message = "";
   try {
     buildSubgraphSource(snapshot);
   } catch (e) {
-    message = (e as Error).message;
+    message = e.message;
   }
   assert(
     message.includes("output"),
@@ -440,7 +438,7 @@ Deno.test("buildSubgraphSource throws when no observation reaches the output", (
 // (e) Rendering + tooltips (Issue #521 parity).
 // ---------------------------------------------------------------------------
 
-Deno.test("the extracted subgraph renders through the shared layered layout", () => {
+test("the extracted subgraph renders through the shared layered layout", () => {
   const subgraph = extractTopImpactSubgraph(source(), { topPaths: 4 });
   const layout = computeDagLayout(subgraph, { snapshot: fixtureSnapshot() });
   const svg = dagLayoutToSvgString(layout);
@@ -453,7 +451,7 @@ Deno.test("the extracted subgraph renders through the shared layered layout", ()
     layout.nodes.length,
   );
 
-  const output = layout.nodes.find((n: Any) => n.isOutput);
+  const output = layout.nodes.find((n) => n.isOutput);
   assert(output, "the layout should mark the output node");
   assertEquals(
     output.column,
@@ -462,7 +460,7 @@ Deno.test("the extracted subgraph renders through the shared layered layout", ()
   );
 });
 
-Deno.test("subgraph node tooltips carry the observation summaries (Issue #521)", () => {
+test("subgraph node tooltips carry the observation summaries (Issue #521)", () => {
   const snapshot = fixtureSnapshot();
   const { labels, descriptions } = extractTooltips(snapshot);
   const subgraph = extractTopImpactSubgraph(buildSubgraphSource(snapshot), {
@@ -470,7 +468,7 @@ Deno.test("subgraph node tooltips carry the observation summaries (Issue #521)",
   });
   const layout = computeDagLayout(subgraph, { snapshot });
 
-  const rates = layout.nodes.find((n: Any) => n.id === "family:rates") as Any;
+  const rates = layout.nodes.find((n) => n.id === "family:rates");
   assert(rates, "the rates family should be on a top path");
   assert(
     rates.tooltip.includes(labels["input-0"]),
@@ -482,7 +480,7 @@ Deno.test("subgraph node tooltips carry the observation summaries (Issue #521)",
   );
 });
 
-Deno.test("describeSubgraphPath renders the observation summary, share and hops", () => {
+test("describeSubgraphPath renders the observation summary, share and hops", () => {
   const snapshot = fixtureSnapshot();
   const { labels, descriptions } = extractTooltips(snapshot);
   const subgraph = extractTopImpactSubgraph(buildSubgraphSource(snapshot), {
@@ -505,7 +503,7 @@ Deno.test("describeSubgraphPath renders the observation summary, share and hops"
   );
 });
 
-Deno.test("describeSubgraphPath degrades to the uuid when no summary is known", () => {
+test("describeSubgraphPath degrades to the uuid when no summary is known", () => {
   const text = describeSubgraphPath({
     inputUuid: "input-9",
     score: 0.25,
@@ -516,7 +514,7 @@ Deno.test("describeSubgraphPath degrades to the uuid when no summary is known", 
   assert(text.includes("25.0%"), "should still report the share");
 });
 
-Deno.test("subgraphLegendHtml explains the impact encodings and the dead zone", () => {
+test("subgraphLegendHtml explains the impact encodings and the dead zone", () => {
   const html = subgraphLegendHtml();
   assert(html.includes("<dl"), "legend should be a definition list");
   assert(
@@ -525,7 +523,7 @@ Deno.test("subgraphLegendHtml explains the impact encodings and the dead zone", 
   );
 });
 
-Deno.test("extraction is deterministic for the same source and controls", () => {
+test("extraction is deterministic for the same source and controls", () => {
   const src = source();
   const a = extractTopImpactSubgraph(src, { topPaths: 4 });
   const b = extractTopImpactSubgraph(src, { topPaths: 4 });
@@ -552,36 +550,28 @@ Deno.test("extraction is deterministic for the same source and controls", () => 
 
 /** Minimal structured-worker double: scripts a message/error sequence. */
 class FakeWorker {
-  // deno-lint-ignore no-explicit-any
-  private listeners: Record<string, Array<(ev: any) => void>> = {};
-  // deno-lint-ignore no-explicit-any
-  posted: any[] = [];
+  listeners = {};
+  posted = [];
   terminated = false;
 
-  constructor(
-    private script: (
-      api: { message: (m: Any) => void; error: (m: string) => void },
-    ) => void,
-  ) {}
+  constructor(script) {
+    this.script = script;
+  }
 
-  // deno-lint-ignore no-explicit-any
-  addEventListener(type: string, fn: (ev: any) => void) {
+  addEventListener(type, fn) {
     (this.listeners[type] ??= []).push(fn);
   }
-  // deno-lint-ignore no-explicit-any
-  removeEventListener(type: string, fn: (ev: any) => void) {
+  removeEventListener(type, fn) {
     this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn);
   }
-  // deno-lint-ignore no-explicit-any
-  private emit(type: string, ev: any) {
+  emit(type, ev) {
     for (const fn of [...(this.listeners[type] ?? [])]) fn(ev);
   }
-  // deno-lint-ignore no-explicit-any
-  postMessage(msg: any) {
+  postMessage(msg) {
     this.posted.push(msg);
     const api = {
-      message: (m: Any) => this.emit("message", { data: m }),
-      error: (m: string) => this.emit("error", { message: m }),
+      message: (m) => this.emit("message", { data: m }),
+      error: (m) => this.emit("error", { message: m }),
     };
     // Mimic a real worker: the round-trip is asynchronous.
     queueMicrotask(() => this.script(api));
@@ -591,12 +581,10 @@ class FakeWorker {
   }
 }
 
-Deno.test("phaseProgressPercent advances monotonically through every phase", () => {
+test("phaseProgressPercent advances monotonically through every phase", () => {
   // Each phase entry (fraction 0) must be a distinct forward step, so the bar
   // never stalls or moves backwards across download → gunzip → parse → rank.
-  const entries = SUBGRAPH_PHASES.map((p: string) =>
-    phaseProgressPercent(p as Any, 0)
-  );
+  const entries = SUBGRAPH_PHASES.map((p) => phaseProgressPercent(p, 0));
   for (let i = 1; i < entries.length; i++) {
     assert(
       entries[i] > entries[i - 1],
@@ -621,9 +609,9 @@ Deno.test("phaseProgressPercent advances monotonically through every phase", () 
   );
 });
 
-Deno.test("runSubgraphDerivation returns the worker's result via a message round-trip", async () => {
-  const phases: string[] = [];
-  const progress: number[] = [];
+test("runSubgraphDerivation returns the worker's result via a message round-trip", async () => {
+  const phases = [];
+  const progress = [];
   const sentinel = { source: { rankedPaths: [{ inputUuid: "input-0" }] } };
 
   const worker = new FakeWorker(({ message }) => {
@@ -636,9 +624,9 @@ Deno.test("runSubgraphDerivation returns the worker's result via a message round
   });
 
   const request = { type: "url", url: "https://example.test/snap.json.gz" };
-  const result = await runSubgraphDerivation(worker as Any, request as Any, {
-    onPhase: (p: string) => phases.push(p),
-    onProgress: (p: Any) => progress.push(p.receivedBytes / p.totalBytes),
+  const result = await runSubgraphDerivation(worker, request, {
+    onPhase: (p) => phases.push(p),
+    onProgress: (p) => progress.push(p.receivedBytes / p.totalBytes),
   });
 
   // The derivation result came back across the worker boundary — the page did
@@ -657,57 +645,57 @@ Deno.test("runSubgraphDerivation returns the worker's result via a message round
   assertEquals(progress.length, 1, "download progress is reported");
 });
 
-Deno.test("runSubgraphDerivation surfaces a worker error message loudly", async () => {
+test("runSubgraphDerivation surfaces a worker error message loudly", async () => {
   const worker = new FakeWorker(({ message }) => {
     message({ type: "phase", phase: "download" });
     message({ type: "error", message: "gunzip failed: corrupt stream" });
   });
 
-  let caught: Error | null = null;
+  let caught = null;
   try {
-    await runSubgraphDerivation(worker as Any, { type: "url", url: "x" });
+    await runSubgraphDerivation(worker, { type: "url", url: "x" });
   } catch (e) {
-    caught = e as Error;
+    caught = e;
   }
   assert(caught, "a worker error must reject, not resolve silently");
   assert(
-    caught!.message.includes("corrupt stream"),
+    caught.message.includes("corrupt stream"),
     `the loud error must carry the worker message, got: ${caught?.message}`,
   );
 });
 
-Deno.test("runSubgraphDerivation rejects on a worker 'error' event", async () => {
+test("runSubgraphDerivation rejects on a worker 'error' event", async () => {
   const worker = new FakeWorker(({ error }) => {
     error("Worker script failed to import");
   });
 
-  let caught: Error | null = null;
+  let caught = null;
   try {
-    await runSubgraphDerivation(worker as Any, { type: "url", url: "x" });
+    await runSubgraphDerivation(worker, { type: "url", url: "x" });
   } catch (e) {
-    caught = e as Error;
+    caught = e;
   }
   assert(caught, "an error event must reject rather than hang the spinner");
-  assert(caught!.message.includes("import"));
+  assert(caught.message.includes("import"));
 });
 
 // -- The real DOM-free pipeline: honest phases end-to-end ---------------------
 
-/** Gzip a string with the platform CompressionStream (Deno + browsers). */
-async function gzip(text: string): Promise<Uint8Array> {
+/** Gzip a string with the platform CompressionStream. */
+async function gzip(text) {
   const stream = new Blob([new TextEncoder().encode(text)]).stream()
     .pipeThrough(new CompressionStream("gzip"));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-Deno.test("deriveSubgraphFromRequest walks download→gunzip→parse→rank for a URL", async () => {
+test("deriveSubgraphFromRequest walks download→gunzip→parse→rank for a URL", async () => {
   const gz = await gzip(JSON.stringify(fixtureSnapshot()));
   const savedFetch = globalThis.fetch;
-  const phases: string[] = [];
+  const phases = [];
   try {
     globalThis.fetch = () =>
       Promise.resolve(
-        new Response(gz as Any, {
+        new Response(gz, {
           status: 200,
           headers: {
             "content-type": "application/gzip",
@@ -718,7 +706,7 @@ Deno.test("deriveSubgraphFromRequest walks download→gunzip→parse→rank for 
 
     const result = await deriveSubgraphFromRequest(
       { type: "url", url: "https://example.test/snap.json.gz" },
-      { onPhase: (p: string) => phases.push(p) },
+      { onPhase: (p) => phases.push(p) },
     );
 
     assertEquals(
@@ -740,14 +728,14 @@ Deno.test("deriveSubgraphFromRequest walks download→gunzip→parse→rank for 
   }
 });
 
-Deno.test("deriveSubgraphFromRequest walks gunzip→parse→rank for an uploaded .gz file", async () => {
+test("deriveSubgraphFromRequest walks gunzip→parse→rank for an uploaded .gz file", async () => {
   const gz = await gzip(JSON.stringify(fixtureSnapshot()));
-  const file = new File([gz as Any], "snapshot.json.gz");
-  const phases: string[] = [];
+  const file = new File([gz], "snapshot.json.gz");
+  const phases = [];
 
   const result = await deriveSubgraphFromRequest(
     { type: "file", file },
-    { onPhase: (p: string) => phases.push(p) },
+    { onPhase: (p) => phases.push(p) },
   );
 
   assertEquals(
@@ -758,24 +746,24 @@ Deno.test("deriveSubgraphFromRequest walks gunzip→parse→rank for an uploaded
   assert(result.source.rankedPaths.length > 0);
 });
 
-Deno.test("deriveSubgraphFromRequest fails loud when the download fails", async () => {
+test("deriveSubgraphFromRequest fails loud when the download fails", async () => {
   const savedFetch = globalThis.fetch;
   try {
     globalThis.fetch = () =>
       Promise.resolve(new Response("nope", { status: 500 }));
 
-    let caught: Error | null = null;
+    let caught = null;
     try {
       await deriveSubgraphFromRequest({
         type: "url",
         url: "https://example.test/snap.json.gz",
       });
     } catch (e) {
-      caught = e as Error;
+      caught = e;
     }
     assert(caught, "a failed download must throw, never yield an empty result");
     assert(
-      caught!.message.includes("500"),
+      caught.message.includes("500"),
       `the error must name the fault, got: ${caught?.message}`,
     );
   } finally {
@@ -783,13 +771,13 @@ Deno.test("deriveSubgraphFromRequest fails loud when the download fails", async 
   }
 });
 
-Deno.test("path shares are normalised against the whole ranked set", () => {
+test("path shares are normalised against the whole ranked set", () => {
   const src = source();
   const all = extractTopImpactSubgraph(src, {
     topPaths: 100,
     impactThreshold: 0,
   });
-  const total = all.paths.reduce((acc: number, p: Any) => acc + p.score, 0);
+  const total = all.paths.reduce((acc, p) => acc + p.score, 0);
   approx(total, 1, 1e-9, "every contributing path should sum to the Score");
 
   // The aggregated model the subgraph is carved from is shared, not rebuilt.
