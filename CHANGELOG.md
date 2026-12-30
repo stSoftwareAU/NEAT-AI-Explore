@@ -66,6 +66,10 @@ themselves; minor and major bumps are made manually when warranted.
   npm's `http-server`. `semver-bump.yml` no longer installs Deno. The server
   sends the same content types and now also refuses a symlink that leads out of
   the served folder.
+- **Python draws the icons and the favicon (#733).** `scripts/render_icons.py`
+  replaces the icon half of `scripts/generate_pwa_assets.ts` and all of
+  `scripts/raster.ts`, with the standard library only. It draws the same pixels:
+  the tests compare every icon with a checksum taken from the TypeScript.
 - **Pages deploys from its own job.** `.github/workflows/deploy.yml` built,
   uploaded and deployed the site in one job, and the deploy step sometimes ran
   before GitHub listed the artefact, failing the run (16 and 23 December).
