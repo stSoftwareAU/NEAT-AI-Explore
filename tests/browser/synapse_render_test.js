@@ -8,11 +8,12 @@
  * string in the "synapseFrom" cell must be HTML-escaped.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
-import { buildSynapseFromCellHtml } from "../docs/shared/synapse_render.js";
+import { buildSynapseFromCellHtml } from "../../docs/shared/synapse_render.js";
 
-Deno.test("buildSynapseFromCellHtml escapes neuron type", () => {
+test("buildSynapseFromCellHtml escapes neuron type", () => {
   const html = buildSynapseFromCellHtml(
     `<span class="neuronUuid">input-0</span>`,
     "<img src=x onerror=alert(1)>",
@@ -29,7 +30,7 @@ Deno.test("buildSynapseFromCellHtml escapes neuron type", () => {
   );
 });
 
-Deno.test("buildSynapseFromCellHtml escapes ampersands and quotes in type", () => {
+test("buildSynapseFromCellHtml escapes ampersands and quotes in type", () => {
   const html = buildSynapseFromCellHtml(
     `<span class="neuronUuid">u</span>`,
     `a & b "c" 'd'`,
@@ -37,7 +38,7 @@ Deno.test("buildSynapseFromCellHtml escapes ampersands and quotes in type", () =
   assert(html.includes("a &amp; b &quot;c&quot; &#39;d&#39;"));
 });
 
-Deno.test("buildSynapseFromCellHtml preserves trusted nameHtml", () => {
+test("buildSynapseFromCellHtml preserves trusted nameHtml", () => {
   // nameHtml is built by the caller from already-escaped snapshot strings,
   // so the helper must not double-escape it.
   const nameHtml = `<span class="neuronUuid">input-0</span>`;
@@ -49,12 +50,12 @@ Deno.test("buildSynapseFromCellHtml preserves trusted nameHtml", () => {
   );
 });
 
-Deno.test("buildSynapseFromCellHtml coerces non-string type", () => {
+test("buildSynapseFromCellHtml coerces non-string type", () => {
   const html = buildSynapseFromCellHtml(`x`, null);
   assert(html.includes(`<span class="neuronType">null</span>`));
 });
 
-Deno.test("buildSynapseFromCellHtml wraps in synapseFrom container", () => {
+test("buildSynapseFromCellHtml wraps in synapseFrom container", () => {
   const html = buildSynapseFromCellHtml("name", "hidden");
   // Sanity: the result contains the structural wrapper used by the CSS.
   assertEquals(html.startsWith(`<div class="synapseFrom">`), true);

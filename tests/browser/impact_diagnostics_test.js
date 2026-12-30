@@ -1,4 +1,5 @@
-import { approx, assert } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert } from "./test_helpers.js";
 
 import {
   computeGradientProxyImpact,
@@ -6,9 +7,9 @@ import {
   computePreActivations,
   computeSquashDerivativeStats,
   squashDerivative,
-} from "../docs/impact_diagnostics.js";
+} from "../../docs/impact_diagnostics.js";
 
-Deno.test("squashDerivative TANH is 1 - tanh^2", () => {
+test("squashDerivative TANH is 1 - tanh^2", () => {
   const x = 0.7;
   const t = Math.tanh(x);
   const r = squashDerivative("TANH", x);
@@ -16,7 +17,7 @@ Deno.test("squashDerivative TANH is 1 - tanh^2", () => {
   approx(r.d, 1 - t * t);
 });
 
-Deno.test("squashDerivative SWISH matches NEAT-AI derivative", () => {
+test("squashDerivative SWISH matches NEAT-AI derivative", () => {
   const x = 0.7;
   const sig = 1 / (1 + Math.exp(-x));
   const expected = sig + x * sig * (1 - sig);
@@ -28,7 +29,7 @@ Deno.test("squashDerivative SWISH matches NEAT-AI derivative", () => {
   approx(r.d, expected, 1e-12);
 });
 
-Deno.test("viewer recognises all NEAT-AI activation names (24-Dec-2025)", () => {
+test("viewer recognises all NEAT-AI activation names (24-Dec-2025)", () => {
   // Keep this list in sync with ../NEAT-AI/src/methods/activations/Activations.ts
   // (but do not import it here, so this repo stays standalone on CI).
   const names = [
@@ -92,7 +93,7 @@ Deno.test("viewer recognises all NEAT-AI activation names (24-Dec-2025)", () => 
   }
 });
 
-Deno.test("gradient proxy matches a simple 1-edge network", () => {
+test("gradient proxy matches a simple 1-edge network", () => {
   // hidden -> output (w=2), output squash identity
   const neuronsByUuid = new Map([
     ["hidden-0", {
@@ -151,29 +152,13 @@ Deno.test("gradient proxy matches a simple 1-edge network", () => {
   approx(terms[0].term ?? 0, 2);
 });
 
-Deno.test("summariseSeriesStats computes basic stats", async () => {
+test("summariseSeriesStats computes basic stats", async () => {
   // Use a dynamic import here because some editor linters can lag behind JS
-  // named export discovery, even though Deno's runtime/type-checker is fine.
+  // named export discovery.
   const mod = await import(
-    "../docs/impact_diagnostics.js"
-  ) as unknown as Record<
-    string,
-    unknown
-  >;
-  const summariseSeriesStats = mod.summariseSeriesStats as
-    | ((arr: number[], options?: { sampleSize?: number }) => {
-      n: number;
-      mean: number;
-      std: number;
-      min: number;
-      max: number;
-      meanAbs: number;
-      maxAbs: number;
-      p01: number;
-      p50: number;
-      p99: number;
-    })
-    | undefined;
+    "../../docs/impact_diagnostics.js"
+  );
+  const summariseSeriesStats = mod.summariseSeriesStats;
 
   assert(
     typeof summariseSeriesStats === "function",
@@ -194,24 +179,11 @@ Deno.test("summariseSeriesStats computes basic stats", async () => {
   assert(s.p01 < -1.5, "Expected p01 to be near the lower end");
 });
 
-Deno.test("summariseDeadZoneStats detects clamp and dead ReLU rates", async () => {
+test("summariseDeadZoneStats detects clamp and dead ReLU rates", async () => {
   // Use dynamic import here because some editor linters can lag behind JS
-  // named export discovery, even though Deno's runtime/type-checker is fine.
-  // (Keeps `deno lint` happy in this repo.)
-  const mod =
-    (await import("../docs/impact_diagnostics.js")) as unknown as Record<
-      string,
-      unknown
-    >;
-  const summariseDeadZoneStats = mod.summariseDeadZoneStats as
-    | ((squash: string, preActs: number[]) => {
-      n: number;
-      fracClamped: number | null;
-      fracAtZero: number | null;
-      nonFiniteCount: number;
-      firstNonFiniteIndex: number | null;
-    })
-    | undefined;
+  // named export discovery.
+  const mod = await import("../../docs/impact_diagnostics.js");
+  const summariseDeadZoneStats = mod.summariseDeadZoneStats;
 
   assert(
     typeof summariseDeadZoneStats === "function",
@@ -238,21 +210,10 @@ Deno.test("summariseDeadZoneStats detects clamp and dead ReLU rates", async () =
   approx(relu.fracAtZero ?? 0, 3 / 5, 1e-12);
 });
 
-Deno.test("summariseErrorConcentration flags heavy-tail distributions", async () => {
+test("summariseErrorConcentration flags heavy-tail distributions", async () => {
   // Use dynamic import here for the same reason as summariseSeriesStats above.
-  const mod =
-    (await import("../docs/impact_diagnostics.js")) as unknown as Record<
-      string,
-      unknown
-    >;
-  const summariseErrorConcentration = mod.summariseErrorConcentration as
-    | ((contrib: number[], options?: { topK?: number }) => {
-      n: number;
-      total: number;
-      topK: { index: number; value: number; shareOfTotal: number }[];
-      topKShare: number;
-    })
-    | undefined;
+  const mod = await import("../../docs/impact_diagnostics.js");
+  const summariseErrorConcentration = mod.summariseErrorConcentration;
 
   assert(
     typeof summariseErrorConcentration === "function",
@@ -272,16 +233,16 @@ Deno.test("summariseErrorConcentration flags heavy-tail distributions", async ()
 
 // --- Derivative correctness tests for smooth squash functions ---
 
-Deno.test("squashDerivative LOGISTIC is sigmoid(x)*(1-sigmoid(x))", () => {
+test("squashDerivative LOGISTIC is sigmoid(x)*(1-sigmoid(x))", () => {
   const x = 0.7;
   const y = 1 / (1 + Math.exp(-x));
   const r = squashDerivative("LOGISTIC", x);
   assert(r.d != null);
-  approx(r.d!, y * (1 - y), 1e-12);
+  approx(r.d, y * (1 - y), 1e-12);
   assert(r.nonSmooth === false);
 });
 
-Deno.test("squashDerivative IDENTITY is always 1", () => {
+test("squashDerivative IDENTITY is always 1", () => {
   for (const x of [-10, 0, 5.5]) {
     const r = squashDerivative("IDENTITY", x);
     assert(r.d === 1, `Expected d=1 at x=${x}`);
@@ -289,7 +250,7 @@ Deno.test("squashDerivative IDENTITY is always 1", () => {
   }
 });
 
-Deno.test("squashDerivative RELU is 1 for positive, 0 for negative", () => {
+test("squashDerivative RELU is 1 for positive, 0 for negative", () => {
   const pos = squashDerivative("RELU", 2);
   assert(pos.d === 1);
   const neg = squashDerivative("RELU", -1);
@@ -297,56 +258,56 @@ Deno.test("squashDerivative RELU is 1 for positive, 0 for negative", () => {
   assert(pos.nonSmooth === true);
 });
 
-Deno.test("squashDerivative SELU matches standard SELU constants", () => {
+test("squashDerivative SELU matches standard SELU constants", () => {
   const lambda = 1.0507009873554805;
   const alpha = 1.6732632423543772;
 
   // Positive region: d = lambda
   const pos = squashDerivative("SELU", 2);
   assert(pos.d != null);
-  approx(pos.d!, lambda, 1e-12);
+  approx(pos.d, lambda, 1e-12);
 
   // Negative region: d = lambda * alpha * exp(x)
   const x = -0.5;
   const neg = squashDerivative("SELU", x);
   assert(neg.d != null);
-  approx(neg.d!, lambda * alpha * Math.exp(x), 1e-12);
+  approx(neg.d, lambda * alpha * Math.exp(x), 1e-12);
 });
 
-Deno.test("squashDerivative GELU derivative is correct at x=0", () => {
+test("squashDerivative GELU derivative is correct at x=0", () => {
   // At x=0, GELU(0)=0 and GELU'(0)=0.5 (by symmetry of the CDF).
   const r = squashDerivative("GELU", 0);
   assert(r.d != null);
-  approx(r.d!, 0.5, 1e-6);
+  approx(r.d, 0.5, 1e-6);
   assert(r.nonSmooth === false);
 });
 
-Deno.test("squashDerivative SOFTPLUS is logistic(x)", () => {
+test("squashDerivative SOFTPLUS is logistic(x)", () => {
   const x = 1.5;
   const expected = 1 / (1 + Math.exp(-x));
   const r = squashDerivative("Softplus", x);
   assert(r.d != null);
-  approx(r.d!, expected, 1e-12);
+  approx(r.d, expected, 1e-12);
 });
 
-Deno.test("squashDerivative SOFTSIGN is 1/(1+|x|)^2", () => {
+test("squashDerivative SOFTSIGN is 1/(1+|x|)^2", () => {
   const x = -2;
   const denom = 1 + Math.abs(x);
   const expected = 1 / (denom * denom);
   const r = squashDerivative("SOFTSIGN", x);
   assert(r.d != null);
-  approx(r.d!, expected, 1e-12);
+  approx(r.d, expected, 1e-12);
 });
 
-Deno.test("squashDerivative GAUSSIAN is -2x*exp(-x^2)", () => {
+test("squashDerivative GAUSSIAN is -2x*exp(-x^2)", () => {
   const x = 0.5;
   const expected = -2 * x * Math.exp(-x * x);
   const r = squashDerivative("GAUSSIAN", x);
   assert(r.d != null);
-  approx(r.d!, expected, 1e-12);
+  approx(r.d, expected, 1e-12);
 });
 
-Deno.test("squashDerivative ELU matches expected values", () => {
+test("squashDerivative ELU matches expected values", () => {
   // Positive region: d = 1
   const pos = squashDerivative("ELU", 3);
   assert(pos.d === 1);
@@ -355,40 +316,35 @@ Deno.test("squashDerivative ELU matches expected values", () => {
   const x = -1;
   const neg = squashDerivative("ELU", x);
   assert(neg.d != null);
-  approx(neg.d!, Math.exp(x), 1e-12);
+  approx(neg.d, Math.exp(x), 1e-12);
 });
 
-Deno.test("squashDerivative MISH derivative is finite across range", () => {
+test("squashDerivative MISH derivative is finite across range", () => {
   // Mish is smooth; verify derivative is finite and reasonable across a range.
   for (const x of [-5, -1, 0, 1, 5]) {
     const r = squashDerivative("Mish", x);
     assert(r.d != null, `Mish derivative should not be null at x=${x}`);
-    assert(Number.isFinite(r.d!), `Mish derivative should be finite at x=${x}`);
+    assert(Number.isFinite(r.d), `Mish derivative should be finite at x=${x}`);
     assert(r.nonSmooth === false);
   }
 
   // At x=0, Mish'(0) = tanh(ln2) + 0 = tanh(ln2) ≈ 0.6
   const r0 = squashDerivative("Mish", 0);
   assert(r0.d != null);
-  approx(r0.d!, Math.tanh(Math.log(2)), 1e-9);
+  approx(r0.d, Math.tanh(Math.log(2)), 1e-9);
 });
 
-Deno.test("squashDerivative COSINE is -sin(x)", () => {
+test("squashDerivative COSINE is -sin(x)", () => {
   const x = 1.2;
   const r = squashDerivative("Cosine", x);
   assert(r.d != null);
-  approx(r.d!, -Math.sin(x), 1e-12);
+  approx(r.d, -Math.sin(x), 1e-12);
 });
 
-Deno.test("summariseSeriesStats handles empty and non-finite values", async () => {
-  const { summariseSeriesStats } = (await import(
-    "../docs/impact_diagnostics.js"
-  )) as unknown as {
-    summariseSeriesStats: (
-      arr: number[],
-      opts?: { sampleSize?: number },
-    ) => { n: number; mean: number; min: number; max: number };
-  };
+test("summariseSeriesStats handles empty and non-finite values", async () => {
+  const { summariseSeriesStats } = await import(
+    "../../docs/impact_diagnostics.js"
+  );
 
   // Empty array returns zeros.
   const empty = summariseSeriesStats([]);
@@ -406,21 +362,9 @@ Deno.test("summariseSeriesStats handles empty and non-finite values", async () =
   approx(withNaN.max, 3, 1e-12);
 });
 
-Deno.test("summariseDeadZoneStats detects RELU6 clamped regions", async () => {
-  const mod =
-    (await import("../docs/impact_diagnostics.js")) as unknown as Record<
-      string,
-      // deno-lint-ignore no-explicit-any
-      any
-    >;
-  const summariseDeadZoneStats = mod.summariseDeadZoneStats as (
-    squash: string,
-    preActs: number[],
-  ) => {
-    n: number;
-    fracClamped: number | null;
-    fracAtZero: number | null;
-  };
+test("summariseDeadZoneStats detects RELU6 clamped regions", async () => {
+  const mod = await import("../../docs/impact_diagnostics.js");
+  const summariseDeadZoneStats = mod.summariseDeadZoneStats;
 
   // RELU6 clamps outside [0, 6].
   const relu6 = summariseDeadZoneStats("RELU6", [-1, 0, 3, 6, 7]);
