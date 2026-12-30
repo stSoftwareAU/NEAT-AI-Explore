@@ -1,10 +1,12 @@
 """Tests for the pinned tool installer (`quality/install_tool.sh`, #717)."""
 
 import hashlib
+import io
 import json
 import os
 import platform
 import subprocess
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -95,6 +97,21 @@ class InstallTool(unittest.TestCase):
         done = self.install()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(subprocess.check_output([done.stdout.strip()]), b"bare\n")
+
+    def test_unpacks_an_npm_package(self):
+        package = self.directory / "hello-1.0.tgz"
+        text = b"#!/bin/sh\necho packed\n"
+        program = tarfile.TarInfo("package/bin/hello")
+        program.mode = 0o755
+        program.size = len(text)
+        with tarfile.open(package, "w:gz") as archive:
+            archive.addfile(program, io.BytesIO(text))
+        self.pin["url"] = package.as_uri()
+        self.pin["sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
+        self.pin["file"] = "package/bin/hello"
+        done = self.install()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(subprocess.check_output([done.stdout.strip()]), b"packed\n")
 
     def test_a_tool_for_any_platform_is_installed_here(self):
         self.pin["platform"] = "any"

@@ -5,8 +5,8 @@ set -euo pipefail
 #
 # The pin file names one release of each tool. The download is used only if its
 # SHA-256 is the committed one, and is kept in the user's cache directory, so
-# the next run starts at once. A `.zip` download is unpacked. Any other download
-# is the tool's one file (#730).
+# the next run starts at once. A `.zip` or `.tgz` download is unpacked. Any other
+# download is the tool's one file (#730).
 #
 # Usage:
 #   quality/install_tool.sh NAME [PINS]
@@ -78,6 +78,9 @@ print(digest.hexdigest())
 
   if [[ "$url" == *.zip ]]; then
     unzip -q "$work/download" -d "$work/tool" >&2
+  elif [[ "$url" == *.tgz ]]; then
+    mkdir "$work/tool"
+    tar -xzf "$work/download" -C "$work/tool" --no-same-owner >&2
   else
     mkdir "$work/tool"
     chmod +x "$work/download"

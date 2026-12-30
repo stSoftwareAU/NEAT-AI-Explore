@@ -55,10 +55,12 @@ jobs:
         run: quality/lint.sh
       - name: Lint (TypeScript)
         run: deno lint
+      # A missing export or an unresolved import in the published JavaScript (#732).
+      - name: Links between scripts
+        run: quality/link.sh
       - name: Type check
-        # Issue #210 — keep aligned with quality.sh; cover docs/ so type
-        # errors in the published PWA are not invisible to CI.
-        run: deno check helpers/ scripts/ tests/ docs/
+        # The TypeScript that is left. Keep aligned with quality.sh.
+        run: deno check scripts/ tests/*.ts docs/evidence/
       - name: Vendored libraries
         # Every file in docs/vendor/ must match its manifest entry (#735).
         run: python3 scripts/vendored_libraries.py check

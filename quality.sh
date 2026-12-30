@@ -7,6 +7,7 @@ set -euo pipefail
 # - Update Deno (best-effort; doesn't fail if Deno is managed by brew/asdf)
 # - Format check
 # - Lint
+# - Links between the published scripts
 # - Type check
 # - Tests
 #
@@ -70,10 +71,14 @@ echo "==> Lint"
 deno lint
 
 echo ""
+echo "==> Links between scripts"
+# A missing export or an unresolved import in the published JavaScript (#732).
+"$ROOT_DIR/quality/link.sh"
+
+echo ""
 echo "==> Type check"
-# Issue #210 — type-check the whole repo (no path allowlist) so errors under
-# docs/ are caught before they can ship.
-deno check helpers/ scripts/ tests/ docs/
+# The TypeScript that is left. Deno goes with the last of it (#704).
+deno check scripts/ tests/*.ts docs/evidence/
 
 echo ""
 echo "==> Vendored libraries"

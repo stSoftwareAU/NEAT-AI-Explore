@@ -70,5 +70,13 @@
     "sha256": "d28f1c467655b1e1dd0a90e3459d6f954c50a9e9f463838042fd82ddb2dee400",
     "released": "2026-12-22",
     "file": "biome"
+  },
+  "esbuild": {
+    "version": "0.28.2",
+    "platform": "Linux-x86_64",
+    "url": "https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz",
+    "sha256": "9573bb2233aab0f9ea7647d5cca9726113cc1768de61d66b17267f4db84488f6",
+    "released": "2026-08-08",
+    "file": "package/bin/esbuild"
   }
 }
