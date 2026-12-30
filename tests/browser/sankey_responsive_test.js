@@ -17,25 +17,23 @@
  *      the same space.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
-import { buildAggregatedGraphModel } from "../docs/shared/aggregated_graph_model.js";
+import { buildAggregatedGraphModel } from "../../docs/shared/aggregated_graph_model.js";
 import {
   buildSankeyFlow,
   DEFAULT_MAX_NODES_PER_LAYER,
-} from "../docs/shared/sankey_flow.js";
+} from "../../docs/shared/sankey_flow.js";
 import {
   PHONE_MAX_WIDTH,
   sankeyLayoutForWidth,
   sankeyViewWidth,
-} from "../docs/shared/sankey_responsive.js";
+} from "../../docs/shared/sankey_responsive.js";
 import {
   computeSankeyGeometry,
   truncateLabel,
-} from "../docs/shared/sankey_layout.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/shared/sankey_layout.js";
 
 const PHONE_WIDTH = 390; // iPhone 14 CSS width.
 const DESKTOP_WIDTH = 1440;
@@ -45,13 +43,13 @@ const DESKTOP_WIDTH = 1440;
  * layer 0 explodes into 40 single-observation families) feeding six hidden
  * neurons into one output.
  */
-function wideSnapshot(): unknown {
+function wideSnapshot() {
   const inputs = 40;
   const hidden = 6;
-  const neurons: Any[] = [];
-  const synapses: Any[] = [];
-  const impacts: Record<string, number> = { "output-0": 1 };
-  const tooltips: Record<string, unknown> = {};
+  const neurons = [];
+  const synapses = [];
+  const impacts = { "output-0": 1 };
+  const tooltips = {};
 
   for (let h = 0; h < hidden; h++) {
     neurons.push({
@@ -95,14 +93,14 @@ function wideSnapshot(): unknown {
   };
 }
 
-function flowFor(maxNodesPerLayer: number) {
-  const model = buildAggregatedGraphModel(wideSnapshot()) as Any;
-  return buildSankeyFlow(model, { maxNodesPerLayer }) as Any;
+function flowFor(maxNodesPerLayer) {
+  const model = buildAggregatedGraphModel(wideSnapshot());
+  return buildSankeyFlow(model, { maxNodesPerLayer });
 }
 
 // ── Breakpoint ────────────────────────────────────────────────────────────
 
-Deno.test("the phone layout applies at and below the 640px breakpoint", () => {
+test("the phone layout applies at and below the 640px breakpoint", () => {
   assertEquals(PHONE_MAX_WIDTH, 640);
   assertEquals(sankeyLayoutForWidth(PHONE_WIDTH).isNarrow, true);
   assertEquals(sankeyLayoutForWidth(PHONE_MAX_WIDTH).isNarrow, true);
@@ -110,7 +108,7 @@ Deno.test("the phone layout applies at and below the 640px breakpoint", () => {
   assertEquals(sankeyLayoutForWidth(DESKTOP_WIDTH).isNarrow, false);
 });
 
-Deno.test("the desktop layout is unchanged by the phone work", () => {
+test("the desktop layout is unchanged by the phone work", () => {
   const desktop = sankeyLayoutForWidth(DESKTOP_WIDTH);
   assertEquals(desktop.maxNodesPerLayer, DEFAULT_MAX_NODES_PER_LAYER);
   assertEquals(desktop.viewHeight, 620);
@@ -125,11 +123,11 @@ Deno.test("the desktop layout is unchanged by the phone work", () => {
   assertEquals(sankeyViewWidth(desktop, 4), 880);
 });
 
-Deno.test("a missing viewport width fails loudly rather than guessing", () => {
+test("a missing viewport width fails loudly rather than guessing", () => {
   for (const bad of [0, -1, Number.NaN, undefined, null, "wide"]) {
     let threw = false;
     try {
-      sankeyLayoutForWidth(bad as Any);
+      sankeyLayoutForWidth(bad);
     } catch {
       threw = true;
     }
@@ -139,7 +137,7 @@ Deno.test("a missing viewport width fails loudly rather than guessing", () => {
 
 // ── Responsive per-layer budget ───────────────────────────────────────────
 
-Deno.test("the phone layout keeps fewer nodes per layer than the desktop", () => {
+test("the phone layout keeps fewer nodes per layer than the desktop", () => {
   const phone = sankeyLayoutForWidth(PHONE_WIDTH);
   const desktop = sankeyLayoutForWidth(DESKTOP_WIDTH);
   assert(
@@ -149,10 +147,10 @@ Deno.test("the phone layout keeps fewer nodes per layer than the desktop", () =>
   assert(phone.maxNodesPerLayer >= 4, "folding to fewer than 4 hides too much");
 });
 
-Deno.test("the phone budget is what the flow actually folds to", () => {
+test("the phone budget is what the flow actually folds to", () => {
   const phone = sankeyLayoutForWidth(PHONE_WIDTH);
   const flow = flowFor(phone.maxNodesPerLayer);
-  const perLayer = new Map<number, number>();
+  const perLayer = new Map();
   for (const node of flow.nodes) {
     perLayer.set(node.layer, (perLayer.get(node.layer) ?? 0) + 1);
   }
@@ -165,12 +163,12 @@ Deno.test("the phone budget is what the flow actually folds to", () => {
     );
   }
   // 40 families fold to the budget plus the one "other" node holding the tail.
-  const layerZero = flow.nodes.filter((n: Any) => n.layer === 0);
+  const layerZero = flow.nodes.filter((n) => n.layer === 0);
   assertEquals(layerZero.length, phone.maxNodesPerLayer + 1);
-  assertEquals(layerZero.filter((n: Any) => n.kind === "other").length, 1);
+  assertEquals(layerZero.filter((n) => n.kind === "other").length, 1);
 });
 
-Deno.test("the phone layout narrows the view and widens the tap targets", () => {
+test("the phone layout narrows the view and widens the tap targets", () => {
   const phone = sankeyLayoutForWidth(PHONE_WIDTH);
   const desktop = sankeyLayoutForWidth(DESKTOP_WIDTH);
   assert(
@@ -189,7 +187,7 @@ Deno.test("the phone layout narrows the view and widens the tap targets", () => 
 
 // ── Label visibility at a phone width ─────────────────────────────────────
 
-Deno.test("the phone layout labels more of the diagram than the desktop one would", () => {
+test("the phone layout labels more of the diagram than the desktop one would", () => {
   const phone = sankeyLayoutForWidth(PHONE_WIDTH);
   const desktop = sankeyLayoutForWidth(DESKTOP_WIDTH);
 
@@ -203,8 +201,8 @@ Deno.test("the phone layout labels more of the diagram than the desktop one woul
     desktop,
   );
 
-  const share = (g: Any) =>
-    g.nodes.filter((n: Any) => n.showLabel).length / g.nodes.length;
+  const share = (g) =>
+    g.nodes.filter((n) => n.showLabel).length / g.nodes.length;
 
   assert(
     share(phoneGeom) > share(desktopGeom),
@@ -216,7 +214,7 @@ Deno.test("the phone layout labels more of the diagram than the desktop one woul
   );
 });
 
-Deno.test("every phone band clears the phone band floor", () => {
+test("every phone band clears the phone band floor", () => {
   const phone = sankeyLayoutForWidth(PHONE_WIDTH);
   const geometry = computeSankeyGeometry(
     flowFor(phone.maxNodesPerLayer),
@@ -235,7 +233,7 @@ Deno.test("every phone band clears the phone band floor", () => {
   }
 });
 
-Deno.test("geometry stays inside the view box it declares", () => {
+test("geometry stays inside the view box it declares", () => {
   for (const width of [PHONE_WIDTH, DESKTOP_WIDTH]) {
     const layout = sankeyLayoutForWidth(width);
     const geometry = computeSankeyGeometry(
@@ -257,7 +255,7 @@ Deno.test("geometry stays inside the view box it declares", () => {
   }
 });
 
-Deno.test("labels are truncated to the live layout's budget", () => {
+test("labels are truncated to the live layout's budget", () => {
   assertEquals(truncateLabel("short", 22), "short");
   assertEquals(truncateLabel("a".repeat(30), 12).length, 12);
   assert(truncateLabel("a".repeat(30), 12).endsWith("…"));
@@ -271,11 +269,11 @@ Deno.test("labels are truncated to the live layout's budget", () => {
   );
 });
 
-Deno.test("computeSankeyGeometry fails loudly on a malformed flow or layout", () => {
+test("computeSankeyGeometry fails loudly on a malformed flow or layout", () => {
   const layout = sankeyLayoutForWidth(DESKTOP_WIDTH);
   let threw = false;
   try {
-    computeSankeyGeometry(null as Any, layout);
+    computeSankeyGeometry(null, layout);
   } catch {
     threw = true;
   }
@@ -283,17 +281,17 @@ Deno.test("computeSankeyGeometry fails loudly on a malformed flow or layout", ()
 
   threw = false;
   try {
-    computeSankeyGeometry({ nodes: [], links: [] } as Any, null as Any);
+    computeSankeyGeometry({ nodes: [], links: [] }, null);
   } catch {
     threw = true;
   }
   assert(threw, "missing layout constants must throw");
 });
 
-Deno.test("an empty flow lays out to nothing rather than throwing", () => {
+test("an empty flow lays out to nothing rather than throwing", () => {
   const layout = sankeyLayoutForWidth(PHONE_WIDTH);
   const geometry = computeSankeyGeometry(
-    { nodes: [], links: [] } as Any,
+    { nodes: [], links: [] },
     layout,
   );
   assertEquals(geometry.nodes.length, 0);

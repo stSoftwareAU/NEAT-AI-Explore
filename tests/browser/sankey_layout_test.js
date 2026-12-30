@@ -17,13 +17,11 @@
  * snapshot produces but a folded synthetic snapshot hides.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
-import { sankeyLayoutForWidth } from "../docs/shared/sankey_responsive.js";
-import { computeSankeyGeometry } from "../docs/shared/sankey_layout.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+import { sankeyLayoutForWidth } from "../../docs/shared/sankey_responsive.js";
+import { computeSankeyGeometry } from "../../docs/shared/sankey_layout.js";
 
 const PHONE_WIDTH = 390; // iPhone 14 CSS width.
 const DESKTOP_WIDTH = 1440;
@@ -35,14 +33,14 @@ const DESKTOP_WIDTH = 1440;
  * `minBand` floor and their stacked span dwarfs the hub's own bar — the shape
  * that ballooned and overflowed before the fix.
  */
-function hubFlow(hubBands: number) {
-  const nodes: Any[] = [
+function hubFlow(hubBands) {
+  const nodes = [
     { id: "B", label: "Big source", layer: 0, value: 100 },
     { id: "HB", label: "Big hidden", layer: 1, value: 100 },
     { id: "H", label: "Tiny hub", layer: 1, value: 0.001 * hubBands },
     { id: "O", label: "Score", layer: 2, value: 100 + 0.001 * hubBands },
   ];
-  const links: Any[] = [
+  const links = [
     { id: "B=>HB", source: "B", target: "HB", value: 100, weight: 1 },
     { id: "HB=>O", source: "HB", target: "O", value: 100, weight: 1 },
     {
@@ -66,7 +64,7 @@ function hubFlow(hubBands: number) {
   return { nodes, links, totalScore: 100 + 0.001 * hubBands };
 }
 
-Deno.test("no node's bar or bands overflow the canvas", () => {
+test("no node's bar or bands overflow the canvas", () => {
   for (const width of [PHONE_WIDTH, DESKTOP_WIDTH]) {
     const layout = sankeyLayoutForWidth(width);
     const geometry = computeSankeyGeometry(hubFlow(5), layout);
@@ -84,15 +82,15 @@ Deno.test("no node's bar or bands overflow the canvas", () => {
   }
 });
 
-Deno.test("every band fits inside both node bars it connects", () => {
+test("every band fits inside both node bars it connects", () => {
   for (const width of [PHONE_WIDTH, DESKTOP_WIDTH]) {
     const layout = sankeyLayoutForWidth(width);
     const geometry = computeSankeyGeometry(hubFlow(5), layout);
-    const rectById = new Map(geometry.nodes.map((n: Any) => [n.id, n]));
+    const rectById = new Map(geometry.nodes.map((n) => [n.id, n]));
 
     for (const link of geometry.links) {
-      const src = rectById.get((link.link as Any).source) as Any;
-      const tgt = rectById.get((link.link as Any).target) as Any;
+      const src = rectById.get(link.link.source);
+      const tgt = rectById.get(link.link.target);
       assert(src && tgt, `band ${link.id} must connect two placed nodes`);
       const half = link.thickness / 2;
       // The band's source/target edges must sit within the node bar's extent —
@@ -111,18 +109,18 @@ Deno.test("every band fits inside both node bars it connects", () => {
   }
 });
 
-Deno.test("the sum of a node's inbound bands never exceeds its bar height", () => {
+test("the sum of a node's inbound bands never exceeds its bar height", () => {
   const layout = sankeyLayoutForWidth(PHONE_WIDTH);
   const geometry = computeSankeyGeometry(hubFlow(5), layout);
-  const rectById = new Map(geometry.nodes.map((n: Any) => [n.id, n]));
+  const rectById = new Map(geometry.nodes.map((n) => [n.id, n]));
 
-  const inboundSpan = new Map<string, number>();
+  const inboundSpan = new Map();
   for (const link of geometry.links) {
-    const target = (link.link as Any).target;
+    const target = link.link.target;
     inboundSpan.set(target, (inboundSpan.get(target) ?? 0) + link.thickness);
   }
   for (const [id, span] of inboundSpan) {
-    const rect = rectById.get(id) as Any;
+    const rect = rectById.get(id);
     assert(
       span <= rect.h + 1e-6,
       `node ${id} inbound bands span ${span} but the bar is only ${rect.h} tall`,
@@ -130,7 +128,7 @@ Deno.test("the sum of a node's inbound bands never exceeds its bar height", () =
   }
 });
 
-Deno.test("bands are filled ribbon polygons, not stroked centre-lines", () => {
+test("bands are filled ribbon polygons, not stroked centre-lines", () => {
   const layout = sankeyLayoutForWidth(PHONE_WIDTH);
   const geometry = computeSankeyGeometry(hubFlow(5), layout);
   assert(geometry.links.length > 0, "the fixture must render some bands");
@@ -148,7 +146,7 @@ Deno.test("bands are filled ribbon polygons, not stroked centre-lines", () => {
   }
 });
 
-Deno.test("bands still carry a positive thickness and endpoints", () => {
+test("bands still carry a positive thickness and endpoints", () => {
   const layout = sankeyLayoutForWidth(PHONE_WIDTH);
   const geometry = computeSankeyGeometry(hubFlow(5), layout);
   for (const link of geometry.links) {
@@ -156,7 +154,7 @@ Deno.test("bands still carry a positive thickness and endpoints", () => {
       link.thickness >= layout.minBand - 1e-9,
       `band ${link.id} below floor`,
     );
-    for (const k of ["sx", "sy", "tx", "ty"] as const) {
+    for (const k of ["sx", "sy", "tx", "ty"]) {
       assert(Number.isFinite(link[k]), `band ${link.id} has a non-finite ${k}`);
     }
   }

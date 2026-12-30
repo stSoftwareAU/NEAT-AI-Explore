@@ -10,22 +10,20 @@
  * view can re-expand or re-weight them.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
 import {
   assignNeuronLayers,
   buildAggregatedGraphModel,
   DEFAULT_COLLAPSE_THRESHOLD,
-} from "../docs/shared/aggregated_graph_model.js";
-
-// deno-lint-ignore no-explicit-any
-type Model = any;
+} from "../../docs/shared/aggregated_graph_model.js";
 
 /**
  * Four observations across three families feeding three hidden neurons and a
  * single output. `hidden-Z` is deliberately unreachable to any output.
  */
-function fixtureSnapshot(): unknown {
+function fixtureSnapshot() {
   return {
     tooltips: {
       "input-0": { label: "Cash rate", group: "rates" },
@@ -63,16 +61,16 @@ function fixtureSnapshot(): unknown {
   };
 }
 
-function nodeById(model: Model, id: string): Model {
-  return model.nodes.find((n: Model) => n.id === id);
+function nodeById(model, id) {
+  return model.nodes.find((n) => n.id === id);
 }
 
-function edgeBetween(model: Model, from: string, to: string): Model {
-  return model.edges.find((e: Model) => e.from === from && e.to === to);
+function edgeBetween(model, from, to) {
+  return model.edges.find((e) => e.from === from && e.to === to);
 }
 
-Deno.test("buildAggregatedGraphModel returns nodes, edges, layers and families", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("buildAggregatedGraphModel returns nodes, edges, layers and families", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   assert(Array.isArray(model.nodes), "nodes must be an array");
   assert(Array.isArray(model.edges), "edges must be an array");
@@ -81,11 +79,11 @@ Deno.test("buildAggregatedGraphModel returns nodes, edges, layers and families",
   assertEquals(model.meta.collapseThreshold, DEFAULT_COLLAPSE_THRESHOLD);
 });
 
-Deno.test("inputs collapse into one family node per observation family", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("inputs collapse into one family node per observation family", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   assertEquals(
-    model.families.map((f: Model) => f.key).join(","),
+    model.families.map((f) => f.key).join(","),
     "equities,rates,ungrouped",
   );
 
@@ -104,8 +102,8 @@ Deno.test("inputs collapse into one family node per observation family", () => {
   );
 });
 
-Deno.test("layers are topological with outputs on the final layer", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("layers are topological with outputs on the final layer", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   assertEquals(model.layers.length, 3);
   assertEquals(nodeById(model, "family:rates").layer, 0);
@@ -123,7 +121,7 @@ Deno.test("layers are topological with outputs on the final layer", () => {
   }
 });
 
-Deno.test("assignNeuronLayers ranks a chain and pins outputs last", () => {
+test("assignNeuronLayers ranks a chain and pins outputs last", () => {
   const { layerByUuid, layerCount } = assignNeuronLayers({
     synapses: [
       { fromUuid: "input-0", toUuid: "hidden-A" },
@@ -143,7 +141,7 @@ Deno.test("assignNeuronLayers ranks a chain and pins outputs last", () => {
   assertEquals(layerCount, 4);
 });
 
-Deno.test("assignNeuronLayers terminates on a recurrent graph", () => {
+test("assignNeuronLayers terminates on a recurrent graph", () => {
   const { layerByUuid, layerCount } = assignNeuronLayers({
     synapses: [
       { fromUuid: "input-0", toUuid: "hidden-A" },
@@ -165,8 +163,8 @@ Deno.test("assignNeuronLayers terminates on a recurrent graph", () => {
   }
 });
 
-Deno.test("neurons that cannot reach an output are dropped", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("neurons that cannot reach an output are dropped", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   assertEquals(nodeById(model, "neuron:hidden-Z"), undefined);
   assertEquals(model.meta.droppedNeuronCount, 1);
@@ -178,8 +176,8 @@ Deno.test("neurons that cannot reach an output are dropped", () => {
   }
 });
 
-Deno.test("per-node impact aggregates member impacts", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("per-node impact aggregates member impacts", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   // Exported impacts are used verbatim for individually-kept neurons.
   approx(nodeById(model, "neuron:hidden-A").impact, 0.7);
@@ -192,11 +190,11 @@ Deno.test("per-node impact aggregates member impacts", () => {
   approx(nodeById(model, "family:equities").impact, 0.29, 1e-9);
 });
 
-Deno.test("per-edge impact allocates the target's impact across inbound edges", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("per-edge impact allocates the target's impact across inbound edges", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
-  const inbound = model.edges.filter((e: Model) => e.to === "neuron:output-0");
-  const total = inbound.reduce((acc: number, e: Model) => acc + e.impact, 0);
+  const inbound = model.edges.filter((e) => e.to === "neuron:output-0");
+  const total = inbound.reduce((acc, e) => acc + e.impact, 0);
   approx(total, nodeById(model, "neuron:output-0").impact, 1e-9);
 
   // Shares follow |weight| when no meanContribution is recorded: 1.5 / 2.51.
@@ -207,8 +205,8 @@ Deno.test("per-edge impact allocates the target's impact across inbound edges", 
   );
 });
 
-Deno.test("aggregate edges merge parallel member synapses", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("aggregate edges merge parallel member synapses", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   const edge = edgeBetween(model, "family:rates", "neuron:hidden-A");
   assertEquals(edge.memberCount, 2);
@@ -217,8 +215,8 @@ Deno.test("aggregate edges merge parallel member synapses", () => {
   approx(edge.absWeight, 1.5);
 });
 
-Deno.test("the default collapse threshold folds low-impact neurons into a layer node", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("the default collapse threshold folds low-impact neurons into a layer node", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   // hidden-C's impact (0.001) is below 1% of the strongest neuron (0.7).
   assertEquals(nodeById(model, "neuron:hidden-C"), undefined);
@@ -229,20 +227,20 @@ Deno.test("the default collapse threshold folds low-impact neurons into a layer 
   approx(collapsed.impact, 0.001);
 });
 
-Deno.test("a zero collapse threshold keeps every neuron individually", () => {
+test("a zero collapse threshold keeps every neuron individually", () => {
   const model = buildAggregatedGraphModel(fixtureSnapshot(), {
     collapseThreshold: 0,
-  }) as Model;
+  });
 
   assert(nodeById(model, "neuron:hidden-C"), "hidden-C must survive");
   assertEquals(nodeById(model, "collapsed:layer-1"), undefined);
   assertEquals(model.meta.collapsedNeuronCount, 0);
 });
 
-Deno.test("a higher collapse threshold folds more neurons into the same aggregate", () => {
+test("a higher collapse threshold folds more neurons into the same aggregate", () => {
   const model = buildAggregatedGraphModel(fixtureSnapshot(), {
     collapseThreshold: 0.5,
-  }) as Model;
+  });
 
   assert(nodeById(model, "neuron:hidden-A"), "the strongest neuron is kept");
   assertEquals(nodeById(model, "neuron:hidden-B"), undefined);
@@ -253,13 +251,13 @@ Deno.test("a higher collapse threshold folds more neurons into the same aggregat
   assert(nodeById(model, "neuron:output-0"), "outputs are always kept");
 });
 
-Deno.test("aggregate node identity is stable across collapse thresholds", () => {
+test("aggregate node identity is stable across collapse thresholds", () => {
   const loose = buildAggregatedGraphModel(fixtureSnapshot(), {
     collapseThreshold: 0,
-  }) as Model;
+  });
   const tight = buildAggregatedGraphModel(fixtureSnapshot(), {
     collapseThreshold: 0.5,
-  }) as Model;
+  });
 
   // Family and kept-neuron ids do not change when the threshold moves, so a
   // view can re-render without losing the user's selection.
@@ -269,14 +267,14 @@ Deno.test("aggregate node identity is stable across collapse thresholds", () => 
   assertEquals(nodeById(tight, "neuron:hidden-A").id, "neuron:hidden-A");
 });
 
-Deno.test("the model is deterministic for identical input", () => {
-  const first = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
-  const second = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("the model is deterministic for identical input", () => {
+  const first = buildAggregatedGraphModel(fixtureSnapshot());
+  const second = buildAggregatedGraphModel(fixtureSnapshot());
   assertEquals(JSON.stringify(first), JSON.stringify(second));
 });
 
-Deno.test("per-node output attribution is attached from the aggregated graph", () => {
-  const model = buildAggregatedGraphModel(fixtureSnapshot()) as Model;
+test("per-node output attribution is attached from the aggregated graph", () => {
+  const model = buildAggregatedGraphModel(fixtureSnapshot());
 
   const rates = nodeById(model, "family:rates");
   assertEquals(rates.outputShares.length, 1);
@@ -288,10 +286,10 @@ Deno.test("per-node output attribution is attached from the aggregated graph", (
   assertEquals(nodeById(model, "neuron:output-0").outputShares.length, 0);
 });
 
-Deno.test("output attribution is skipped, and flagged, above the node budget", () => {
+test("output attribution is skipped, and flagged, above the node budget", () => {
   const model = buildAggregatedGraphModel(fixtureSnapshot(), {
     maxAttributionNodes: 2,
-  }) as Model;
+  });
 
   assertEquals(model.meta.outputSharesComputed, false);
   for (const node of model.nodes) {
@@ -299,14 +297,14 @@ Deno.test("output attribution is skipped, and flagged, above the node budget", (
   }
 });
 
-Deno.test("a recurrent snapshot still produces a finite model", () => {
-  const snapshot = fixtureSnapshot() as Model;
+test("a recurrent snapshot still produces a finite model", () => {
+  const snapshot = fixtureSnapshot();
   snapshot.creature.synapses.push({
     fromUuid: "hidden-B",
     toUuid: "hidden-A",
     weight: 0.25,
   });
-  const model = buildAggregatedGraphModel(snapshot) as Model;
+  const model = buildAggregatedGraphModel(snapshot);
 
   assert(model.nodes.length > 0, "recurrent graph must still yield nodes");
   for (const node of model.nodes) {
@@ -318,7 +316,7 @@ Deno.test("a recurrent snapshot still produces a finite model", () => {
   }
 });
 
-Deno.test("buildAggregatedGraphModel fails loudly without a creature", () => {
+test("buildAggregatedGraphModel fails loudly without a creature", () => {
   let threw = false;
   try {
     buildAggregatedGraphModel({});

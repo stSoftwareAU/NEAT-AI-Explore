@@ -15,25 +15,23 @@
  *   4. the published page really declares the panel the view drives.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { loadDocument, parseHtml } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadDocument, parseHtml } from "./dom_helpers.js";
 
-import { buildAggregatedGraphModel } from "../docs/shared/aggregated_graph_model.js";
+import { buildAggregatedGraphModel } from "../../docs/shared/aggregated_graph_model.js";
 import {
   buildSankeyFlow,
   DEFAULT_FOLDED_TAIL_PAGE_SIZE,
   rankFoldedTail,
-} from "../docs/shared/sankey_flow.js";
+} from "../../docs/shared/sankey_flow.js";
 import {
   attachFoldPanelDismissers,
   attachFoldTrigger,
   createFoldPanelController,
   formatSharePercent,
   summariseFoldedTail,
-} from "../docs/sankey/fold_panel.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/sankey/fold_panel.js";
 
 const PAGE_MARKUP = `<!DOCTYPE html><html><body>
   <div id="diagram"><g class="sankeyNode" tabindex="0"></g></div>
@@ -53,9 +51,9 @@ const PAGE_MARKUP = `<!DOCTYPE html><html><body>
  * non-zero contribution and `deadCount` families wired through a zero-weight
  * synapse, which contribute nothing at all.
  */
-function foldedTailSnapshot(minorCount: number, deadCount: number): unknown {
-  const tooltips: Record<string, unknown> = {};
-  const synapses: Array<Record<string, unknown>> = [
+function foldedTailSnapshot(minorCount, deadCount) {
+  const tooltips = {};
+  const synapses = [
     { fromUuid: "hidden-A", toUuid: "output-0", weight: 1 },
   ];
   const total = minorCount + deadCount;
@@ -90,8 +88,8 @@ function foldedTailSnapshot(minorCount: number, deadCount: number): unknown {
 function foldFixture(minorCount = 20, deadCount = 6) {
   const flow = buildSankeyFlow(
     buildAggregatedGraphModel(foldedTailSnapshot(minorCount, deadCount)),
-  ) as Any;
-  const node = flow.nodes.find((n: Any) => n.kind === "other");
+  );
+  const node = flow.nodes.find((n) => n.kind === "other");
   assert(node, "the fixture must fold layer 0 into an 'other' node");
   const doc = parseHtml(PAGE_MARKUP);
   const controller = createFoldPanelController(doc);
@@ -99,21 +97,21 @@ function foldFixture(minorCount = 20, deadCount = 6) {
 }
 
 /** Look up a panel element, failing the test if the markup lost it. */
-function el(doc: Any, id: string): Any {
+function el(doc, id) {
   const found = doc.getElementById(id);
   assert(found, `#${id} must exist in the panel markup`);
   return found;
 }
 
-function rows(doc: Any): Any[] {
-  return Array.from(el(doc, "foldPanelList").children) as Any[];
+function rows(doc) {
+  return Array.from(el(doc, "foldPanelList").children);
 }
 
-function click(el: Any): void {
+function click(el) {
   el.dispatchEvent(new Event("click", { bubbles: true }));
 }
 
-Deno.test("selecting a folded node lists what was folded, weakest first", () => {
+test("selecting a folded node lists what was folded, weakest first", () => {
   const f = foldFixture(20, 6);
   assertEquals(f.controller.isOpen(), false, "the panel starts closed");
 
@@ -150,7 +148,7 @@ Deno.test("selecting a folded node lists what was folded, weakest first", () => 
   }
 });
 
-Deno.test("members with no flow are marked dead, not merely minor", () => {
+test("members with no flow are marked dead, not merely minor", () => {
   const f = foldFixture(20, 6);
   f.controller.open(f.node, { totalScore: f.flow.totalScore });
 
@@ -180,7 +178,7 @@ Deno.test("members with no flow are marked dead, not merely minor", () => {
   );
 });
 
-Deno.test("a 2,128-member fold renders one bounded page at a time", () => {
+test("a 2,128-member fold renders one bounded page at a time", () => {
   const f = foldFixture(2000, 140);
   const total = f.controller.open(f.node, { totalScore: f.flow.totalScore });
   assertEquals(total, 2128);
@@ -218,9 +216,9 @@ Deno.test("a 2,128-member fold renders one bounded page at a time", () => {
   assertEquals(el(f.doc, "foldPanelNext").getAttribute("disabled"), "");
 });
 
-Deno.test("activating a folded node opens the list by click and by keyboard", () => {
+test("activating a folded node opens the list by click and by keyboard", () => {
   const f = foldFixture(20, 6);
-  const group = f.doc.querySelector(".sankeyNode") as Any;
+  const group = f.doc.querySelector(".sankeyNode");
   attachFoldTrigger(group, f.node, f.controller, {
     totalScore: f.flow.totalScore,
   });
@@ -232,13 +230,13 @@ Deno.test("activating a folded node opens the list by click and by keyboard", ()
   f.controller.close();
   assertEquals(f.controller.isOpen(), false);
 
-  const key = new Event("keydown", { bubbles: true }) as Any;
+  const key = new Event("keydown", { bubbles: true });
   key.key = "Enter";
   group.dispatchEvent(key);
   assert(f.controller.isOpen(), "Enter must open the list for keyboard users");
 });
 
-Deno.test("the list closes on the close button and on Escape", () => {
+test("the list closes on the close button and on Escape", () => {
   const f = foldFixture(20, 6);
   attachFoldPanelDismissers(f.doc, f.controller);
 
@@ -248,13 +246,13 @@ Deno.test("the list closes on the close button and on Escape", () => {
   assertEquals(rows(f.doc).length, 0, "closing must clear the rendered page");
 
   f.controller.open(f.node, { totalScore: f.flow.totalScore });
-  const escape = new Event("keydown", { bubbles: true }) as Any;
+  const escape = new Event("keydown", { bubbles: true });
   escape.key = "Escape";
   f.doc.dispatchEvent(escape);
   assertEquals(f.controller.isOpen(), false, "Escape must dismiss");
 });
 
-Deno.test("a thin contribution is never displayed as zero", () => {
+test("a thin contribution is never displayed as zero", () => {
   assertEquals(formatSharePercent(0), "0%");
   assertEquals(formatSharePercent(-1), "0%");
   assertEquals(formatSharePercent(Number.NaN), "0%");
@@ -263,7 +261,7 @@ Deno.test("a thin contribution is never displayed as zero", () => {
   assertEquals(formatSharePercent(0.1234), "12.34%");
 });
 
-Deno.test("an unrankable fold says so instead of inventing dead zones", () => {
+test("an unrankable fold says so instead of inventing dead zones", () => {
   // No impact anywhere in the tail but flow through the band: there is no
   // ranking signal, so the split is even and nothing is called dead.
   const node = {
@@ -278,7 +276,7 @@ Deno.test("an unrankable fold says so instead of inventing dead zones", () => {
       { id: "family:c", kind: "family", label: "C", impact: 0, memberCount: 1 },
     ],
   };
-  const ranked = rankFoldedTail(node, { totalScore: 1 }) as Any;
+  const ranked = rankFoldedTail(node, { totalScore: 1 });
   assertEquals(ranked.basis, "even");
   assertEquals(ranked.deadCount, 0);
   assert(summariseFoldedTail(ranked).includes("no impact attributed"));
@@ -289,7 +287,7 @@ Deno.test("an unrankable fold says so instead of inventing dead zones", () => {
   assertEquals(rows(doc).length, 3);
 });
 
-Deno.test("a missing panel fails loudly rather than dropping the fold silently", () => {
+test("a missing panel fails loudly rather than dropping the fold silently", () => {
   const doc = parseHtml(
     `<!DOCTYPE html><html><body><div id="diagram"></div></body></html>`,
   );
@@ -302,16 +300,16 @@ Deno.test("a missing panel fails loudly rather than dropping the fold silently",
   assert(threw, "missing panel markup must throw, not silently no-op");
 });
 
-Deno.test("the published Sankey page declares the fold panel the view drives", async () => {
+test("the published Sankey page declares the fold panel the view drives", async () => {
   const doc = await loadDocument(
-    new URL("../docs/sankey/index.html", import.meta.url),
+    "/docs/sankey/index.html",
   );
   // Building the controller from the real page fails if any element is renamed
   // or removed, so the markup cannot drift away from the view.
-  const controller = createFoldPanelController(doc as unknown as Any);
+  const controller = createFoldPanelController(doc);
   assertEquals(controller.isOpen(), false);
 
-  const panel = doc.getElementById("foldPanel")!;
+  const panel = doc.getElementById("foldPanel");
   assertEquals(panel.getAttribute("aria-hidden"), "true");
   assertEquals(panel.getAttribute("aria-labelledby"), "foldPanelTitle");
 });

@@ -47,6 +47,8 @@ themselves; minor and major bumps are made manually when warranted.
 
 - **The compare tests run in a real browser (#722).** The tests of the compare
   page (2 files, 11 cases) are plain JavaScript under `tests/browser/` now, no
+- **The sankey tests run in a real browser (#719).** The tests of the Sankey
+  view (9 files, 108 cases) are plain JavaScript under `tests/browser/` now, no
   longer TypeScript in Deno. No case was dropped.
 - **The graph tests run in a real browser (#718).** The tests of the graph view
   and its modules (10 files, 147 cases) are plain JavaScript under
