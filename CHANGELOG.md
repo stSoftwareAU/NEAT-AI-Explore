@@ -45,6 +45,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **A pinned tool or browser library must be a day old (#736).** The required
+  `dependency-quarantine` check now also reads `quality/tools.json` and
+  `docs/vendor/manifest.json`. It fails on a release younger than
+  `VIBE_BUMP_QUARANTINE_HOURS`, and on a pin without a version, a checksum or a
+  release date.
 - **The screenshots are taken by a Python script (#734).**
   `scripts/capture_screenshots.py` replaces `scripts/generate_pwa_assets.ts`. It
   drives the pinned Chromium with the standard library only, without Playwright.

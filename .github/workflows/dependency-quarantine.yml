@@ -15,6 +15,10 @@ name: Dependency Quarantine
 # direct and transitive — rather than the newest release on the registry,
 # so an unrelated PR is unaffected by someone else publishing today while a
 # freshly-published resolution is blocked.
+#
+# `scripts/pin_quarantine_check.py` applies the same window to the pins that no
+# lockfile holds: the tools in `quality/tools.json` and the browser libraries in
+# `docs/vendor/manifest.json` (#736).
 
 on:
   pull_request:
@@ -51,10 +55,17 @@ jobs:
       # actions/checkout@v6.0.2
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          # The gate only reads deno.json / deno.lock; it never pushes back or
-          # fetches private submodules, so the GITHUB_TOKEN must not be written
+          # The gates only read files of the branch; they never push back or
+          # fetch private submodules, so the GITHUB_TOKEN must not be written
           # to .git/config where a compromised step could read it (#616).
           persist-credentials: false
+      - name: Pinned tool and library quarantine gate
+        # Fails the PR when a pin was released less than
+        # VIBE_BUMP_QUARANTINE_HOURS hours ago, by the date beside it, or has no
+        # version, checksum or release date.
+        env:
+          VIBE_BUMP_QUARANTINE_HOURS: ${{ vars.VIBE_BUMP_QUARANTINE_HOURS || '24' }}
+        run: python3 scripts/pin_quarantine_check.py
       # denoland/setup-deno@v2.0.4
       - uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
         with:

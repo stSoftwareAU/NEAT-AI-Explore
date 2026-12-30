@@ -100,6 +100,12 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   versions. Our own `@stsoftware` and `@stsoftwareau` scopes bypass the gate: a
   new release is how a fix reaches this repository
   (NEAT-AI-Backpropagation#261).
+- **PR quarantine of pinned files**: the same required check,
+  `dependency-quarantine`, also runs `scripts/pin_quarantine_check.py`. It
+  applies the window to the tools in `quality/tools.json` and the browser
+  libraries in `docs/vendor/manifest.json`, by the release date beside each pin.
+  The hours count from the end of that day in UTC. A pin without a version, a
+  checksum or a release date fails too.
 - **PR dependency quarantine**: `.github/workflows/dependency-quarantine.yml`
   runs `scripts/jsr_quarantine_check.ts --lock deno.lock` on every pull request.
   It is a required status check on both the `Develop` and
