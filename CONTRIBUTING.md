@@ -122,7 +122,7 @@ deno test -A
 # Run a single test file
 python3 tests/server_test.py
 python3 scripts/browser_tests.py tests/browser/number_format_test.js
-deno test -A tests/snapshot_loader_test.ts
+deno test -A tests/test_helpers_test.ts
 
 # Run a single Python test
 python3 tests/server_test.py Server.test_takes_the_directory_from_serve_dir

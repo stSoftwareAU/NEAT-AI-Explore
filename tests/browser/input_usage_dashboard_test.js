@@ -1,11 +1,12 @@
-import { assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
 
 import {
   buildGraphIndex,
   computeReachableToOutputs,
-} from "../docs/shared/graph_analysis.js";
+} from "../../docs/shared/graph_analysis.js";
 
-Deno.test("observations reachability: unused inputs are not reachable to outputs", () => {
+test("observations reachability: unused inputs are not reachable to outputs", () => {
   const synapses = [
     { fromUuid: "input-0", toUuid: "hidden-A", weight: 1 },
     { fromUuid: "hidden-A", toUuid: "output-0", weight: 1 },
@@ -27,7 +28,7 @@ Deno.test("observations reachability: unused inputs are not reachable to outputs
   assert(!reachable.has("input-1"), "input-1 should be unused (unreachable)");
 });
 
-Deno.test("disconnected inputs (out-degree=0) are always unused (unreachable to outputs)", () => {
+test("disconnected inputs (out-degree=0) are always unused (unreachable to outputs)", () => {
   // Issue #55: "disconnected" and "unused" are redundant for input neurons.
   // An input with out-degree=0 has no outgoing synapses, so it cannot reach
   // any output. Therefore, every disconnected input is also unused.

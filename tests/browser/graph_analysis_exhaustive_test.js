@@ -18,33 +18,13 @@
  * new propagation agree to the bit, not merely within a tolerance.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
 import {
   allocationStepsForNode,
   computeTopContributingInputs,
-} from "../docs/shared/graph_analysis.js";
-
-type Edge = {
-  fromUuid: string;
-  toUuid: string;
-  weight: number;
-  meanContribution?: number | null;
-  contributions?: number[] | null;
-};
-
-type WalkInput = {
-  uuid: string;
-  score: number;
-  path: string[];
-  gateMaskedFraction?: number;
-};
-
-type WalkResult = {
-  focusUuid: string;
-  inputs: WalkInput[];
-  truncated: boolean;
-};
+} from "../../docs/shared/graph_analysis.js";
 
 /**
  * Golden reference: a faithful copy of the pre-#559 exhaustive walk (the
@@ -55,23 +35,22 @@ type WalkResult = {
  * fixtures here none of them bite, so it enumerates every path.
  */
 function referenceExhaustiveWalk(
-  focusUuid: string,
-  getInboundEdges: (toUuid: string) => Edge[],
-  getNeuronSquash: (uuid: string) => string | null = () => null,
-  getRecordedActivationMax: (uuid: string) => number | null = () => null,
-): WalkResult {
+  focusUuid,
+  getInboundEdges,
+  getNeuronSquash = () => null,
+  getRecordedActivationMax = () => null,
+) {
   const maxDepth = 32;
   const maxWork = 100000;
   const maxInboundPerNode = Number.MAX_SAFE_INTEGER;
   const queueCap = 5000;
 
-  const scoreByInput = new Map<string, number>();
-  const bestPathByInput = new Map<string, string[]>();
-  const bestScoreByInput = new Map<string, number>();
-  const gateMaskedByInput = new Map<string, number>();
+  const scoreByInput = new Map();
+  const bestPathByInput = new Map();
+  const bestScoreByInput = new Map();
+  const gateMaskedByInput = new Map();
 
-  type Item = { uuid: string; score: number; depth: number; path: string[] };
-  const queue: Item[] = [{
+  const queue = [{
     uuid: focusUuid,
     score: 1,
     depth: 0,
@@ -80,7 +59,7 @@ function referenceExhaustiveWalk(
   let work = 0;
   let truncated = false;
 
-  function push(item: Item) {
+  function push(item) {
     queue.push(item);
     queue.sort((a, b) => b.score - a.score);
     if (queue.length > queueCap) queue.length = queueCap;
@@ -157,9 +136,9 @@ function referenceExhaustiveWalk(
 
 /** Assert two walk results are equal: order, scores, paths and gate fractions. */
 function assertResultsEqual(
-  actual: WalkResult,
-  expected: WalkResult,
-  label: string,
+  actual,
+  expected,
+  label,
 ) {
   assertEquals(actual.focusUuid, expected.focusUuid, `${label}: focusUuid`);
   assertEquals(actual.truncated, expected.truncated, `${label}: truncated`);
@@ -189,7 +168,7 @@ function assertResultsEqual(
 
 // A diamond: output-0 ← {hidden-a, hidden-b} ← {input-0, input-1}.
 // All shares are exact binary fractions.
-const DIAMOND: Record<string, Edge[]> = {
+const DIAMOND = {
   "output-0": [
     {
       fromUuid: "hidden-a",
@@ -215,7 +194,7 @@ const DIAMOND: Record<string, Edge[]> = {
 };
 
 // A deeper DAG with a shared intermediate (hidden-z reached from x and y).
-const SHARED: Record<string, Edge[]> = {
+const SHARED = {
   "output-0": [
     {
       fromUuid: "hidden-x",
@@ -253,24 +232,24 @@ const SHARED: Record<string, Edge[]> = {
   ],
 };
 
-const edgesOf = (g: Record<string, Edge[]>) => (uuid: string) => g[uuid] ?? [];
+const edgesOf = (g) => (uuid) => g[uuid] ?? [];
 
-Deno.test("exhaustive mode: memoised propagation matches the pre-#559 walk (diamond)", () => {
+test("exhaustive mode: memoised propagation matches the pre-#559 walk (diamond)", () => {
   const actual = computeTopContributingInputs({
     focusUuid: "output-0",
     getInboundEdges: edgesOf(DIAMOND),
     exhaustive: true,
-  }) as WalkResult;
+  });
   const expected = referenceExhaustiveWalk("output-0", edgesOf(DIAMOND));
   assertResultsEqual(actual, expected, "diamond");
 });
 
-Deno.test("exhaustive mode: hand-computed scores and best paths (diamond)", () => {
+test("exhaustive mode: hand-computed scores and best paths (diamond)", () => {
   const res = computeTopContributingInputs({
     focusUuid: "output-0",
     getInboundEdges: edgesOf(DIAMOND),
     exhaustive: true,
-  }) as WalkResult;
+  });
 
   assert(!res.truncated, "memoised propagation is complete, never truncated");
   assertEquals(res.inputs.map((r) => r.uuid).join(","), "input-1,input-0");
@@ -288,12 +267,12 @@ Deno.test("exhaustive mode: hand-computed scores and best paths (diamond)", () =
   );
 });
 
-Deno.test("exhaustive mode: matches the pre-#559 walk on a shared intermediate", () => {
+test("exhaustive mode: matches the pre-#559 walk on a shared intermediate", () => {
   const actual = computeTopContributingInputs({
     focusUuid: "output-0",
     getInboundEdges: edgesOf(SHARED),
     exhaustive: true,
-  }) as WalkResult;
+  });
   const expected = referenceExhaustiveWalk("output-0", edgesOf(SHARED));
   assertResultsEqual(actual, expected, "shared");
 
@@ -312,10 +291,10 @@ Deno.test("exhaustive mode: matches the pre-#559 walk on a shared intermediate",
   );
 });
 
-Deno.test("exhaustive mode: recurrent back-edge terminates and normalises", () => {
+test("exhaustive mode: recurrent back-edge terminates and normalises", () => {
   // hidden-a and hidden-b feed each other (a cycle). The propagation must skip
   // the back-edge, terminate, and still return normalised shares that sum to 1.
-  const RECUR: Record<string, Edge[]> = {
+  const RECUR = {
     "output-0": [
       {
         fromUuid: "hidden-a",
@@ -357,7 +336,7 @@ Deno.test("exhaustive mode: recurrent back-edge terminates and normalises", () =
     focusUuid: "output-0",
     getInboundEdges: edgesOf(RECUR),
     exhaustive: true,
-  }) as WalkResult;
+  });
 
   assert(!res.truncated, "propagation completes on a recurrent graph");
   const total = res.inputs.reduce((acc, r) => acc + r.score, 0);
@@ -368,7 +347,7 @@ Deno.test("exhaustive mode: recurrent back-edge terminates and normalises", () =
   }
 });
 
-Deno.test("non-exhaustive mode is unchanged (byte-for-byte snapshot)", () => {
+test("non-exhaustive mode is unchanged (byte-for-byte snapshot)", () => {
   // The default path (exhaustive omitted) other views rely on must not drift.
   // On this fixture no cap bites, so the snapshot is exact.
   const res = computeTopContributingInputs({
@@ -377,7 +356,7 @@ Deno.test("non-exhaustive mode is unchanged (byte-for-byte snapshot)", () => {
     maxDepth: 6,
     maxWork: 200,
     maxInboundPerNode: 10,
-  }) as WalkResult;
+  });
 
   const snapshot = {
     focusUuid: "output-0",
@@ -397,5 +376,5 @@ Deno.test("non-exhaustive mode is unchanged (byte-for-byte snapshot)", () => {
       },
     ],
   };
-  assertResultsEqual(res, snapshot as WalkResult, "non-exhaustive");
+  assertResultsEqual(res, snapshot, "non-exhaustive");
 });
