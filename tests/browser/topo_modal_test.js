@@ -3,7 +3,7 @@
  *
  * The controller is a thin, DOM-agnostic wrapper that drives a click-to-pop-out
  * modal for the network-topology diagram. It is constructed with mock element
- * references so the behaviour can be exercised in Deno without a real browser.
+ * references, so these tests need no real page.
  *
  * Acceptance coverage:
  *   - open() renders into the body, reveals the modal + backdrop, focuses the
@@ -13,45 +13,45 @@
  *   - The close button, the backdrop, and the Escape key all trigger close.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { createTopoModalController } from "../docs/shared/topo_modal.js";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { createTopoModalController } from "../../docs/shared/topo_modal.js";
 
 // ---------------------------------------------------------------------------
 // Minimal DOM mocks. We only stub what the controller actually touches.
 // ---------------------------------------------------------------------------
 
-// deno-lint-ignore no-explicit-any
-type AnyFn = (...args: any[]) => any;
-
 class MockElement {
   hidden = true;
   innerHTML = "";
-  attributes: Record<string, string> = {};
-  listeners: Record<string, AnyFn[]> = {};
+  attributes = {};
+  listeners = {};
   focusCount = 0;
-  style: Record<string, string> = {};
-  ownerDocument: MockDocument | null = null;
-  children: MockElement[] = [];
-  matchesSelector: ((sel: string) => boolean) | null = null;
+  style = {};
+  ownerDocument = null;
+  children = [];
+  matchesSelector = null;
 
-  constructor(public tag = "div") {}
+  constructor(tag = "div") {
+    this.tag = tag;
+  }
 
-  setAttribute(name: string, value: string) {
+  setAttribute(name, value) {
     this.attributes[name] = value;
   }
-  getAttribute(name: string) {
+  getAttribute(name) {
     return this.attributes[name];
   }
-  addEventListener(name: string, fn: AnyFn) {
+  addEventListener(name, fn) {
     (this.listeners[name] ??= []).push(fn);
   }
-  removeEventListener(name: string, fn: AnyFn) {
+  removeEventListener(name, fn) {
     const arr = this.listeners[name];
     if (!arr) return;
     const i = arr.indexOf(fn);
     if (i >= 0) arr.splice(i, 1);
   }
-  dispatch(name: string, ev: unknown) {
+  dispatch(name, ev) {
     for (const fn of this.listeners[name] ?? []) fn(ev);
   }
   focus() {
@@ -60,13 +60,13 @@ class MockElement {
   }
   // The controller looks up child elements via querySelector(...). We back
   // that with a tiny registry the test sets up manually.
-  querySelector(sel: string): MockElement | null {
+  querySelector(sel) {
     const child = this.children.find((c) =>
       c.matchesSelector ? c.matchesSelector(sel) : false
     );
     return child ?? null;
   }
-  querySelectorAll(_sel: string): MockElement[] {
+  querySelectorAll(_sel) {
     // Used by modal_focus.getFocusableElements — we only need the close button
     // to be discoverable as a focusable element. Return all children that have
     // matchesSelector returning truthy for the focusable button case.
@@ -75,35 +75,24 @@ class MockElement {
 }
 
 class MockDocument {
-  activeElement: MockElement | null = null;
+  activeElement = null;
   documentElement = new MockElement("html");
-  listeners: Record<string, AnyFn[]> = {};
-  addEventListener(name: string, fn: AnyFn) {
+  listeners = {};
+  addEventListener(name, fn) {
     (this.listeners[name] ??= []).push(fn);
   }
-  removeEventListener(name: string, fn: AnyFn) {
+  removeEventListener(name, fn) {
     const arr = this.listeners[name];
     if (!arr) return;
     const i = arr.indexOf(fn);
     if (i >= 0) arr.splice(i, 1);
   }
-  dispatch(name: string, ev: unknown) {
+  dispatch(name, ev) {
     for (const fn of this.listeners[name] ?? []) fn(ev);
   }
 }
 
-interface Harness {
-  modal: MockElement;
-  backdrop: MockElement;
-  closeBtn: MockElement;
-  body: MockElement;
-  doc: MockDocument;
-  controller: ReturnType<typeof createTopoModalController>;
-  renderCalls: MockElement[];
-}
-
-// deno-lint-ignore no-explicit-any
-function buildHarness(extraOpts: Record<string, any> = {}): Harness {
+function buildHarness(extraOpts = {}) {
   const doc = new MockDocument();
   const modal = new MockElement("div");
   modal.ownerDocument = doc;
@@ -117,16 +106,13 @@ function buildHarness(extraOpts: Record<string, any> = {}): Harness {
   modal.children = [closeBtn, body];
   // Backdrop sits as a sibling of the modal in the DOM, so the controller
   // accepts it as an explicit option rather than via querySelector.
-  const renderCalls: MockElement[] = [];
+  const renderCalls = [];
   const controller = createTopoModalController({
-    // deno-lint-ignore no-explicit-any
-    modal: modal as any,
-    // deno-lint-ignore no-explicit-any
-    backdrop: backdrop as any,
-    // deno-lint-ignore no-explicit-any
-    doc: doc as any,
-    render: (target: unknown) => {
-      renderCalls.push(target as MockElement);
+    modal: modal,
+    backdrop: backdrop,
+    doc: doc,
+    render: (target) => {
+      renderCalls.push(target);
     },
     ...extraOpts,
   });
@@ -137,11 +123,10 @@ function buildHarness(extraOpts: Record<string, any> = {}): Harness {
 // Tests.
 // ---------------------------------------------------------------------------
 
-Deno.test("createTopoModalController.open: reveals modal, renders body, focuses close button", () => {
+test("createTopoModalController.open: reveals modal, renders body, focuses close button", () => {
   const h = buildHarness();
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
 
   assertEquals(h.modal.hidden, false, "modal should be visible");
   assertEquals(h.backdrop.hidden, false, "backdrop should be visible");
@@ -156,11 +141,10 @@ Deno.test("createTopoModalController.open: reveals modal, renders body, focuses 
   );
 });
 
-Deno.test("createTopoModalController.close: hides modal, restores focus to opener", () => {
+test("createTopoModalController.close: hides modal, restores focus to opener", () => {
   const h = buildHarness();
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
   h.controller.close();
 
   assertEquals(h.modal.hidden, true, "modal should hide on close");
@@ -174,20 +158,18 @@ Deno.test("createTopoModalController.close: hides modal, restores focus to opene
   );
 });
 
-Deno.test("createTopoModalController: clicking the backdrop closes the modal", () => {
+test("createTopoModalController: clicking the backdrop closes the modal", () => {
   const h = buildHarness();
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
   h.backdrop.dispatch("click", {});
   assertEquals(h.modal.hidden, true, "backdrop click should close the modal");
 });
 
-Deno.test("createTopoModalController: clicking the close button closes the modal", () => {
+test("createTopoModalController: clicking the close button closes the modal", () => {
   const h = buildHarness();
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
   h.closeBtn.dispatch("click", {});
   assertEquals(
     h.modal.hidden,
@@ -196,37 +178,35 @@ Deno.test("createTopoModalController: clicking the close button closes the modal
   );
 });
 
-Deno.test("createTopoModalController: Escape on document closes the modal", () => {
+test("createTopoModalController: Escape on document closes the modal", () => {
   const h = buildHarness();
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
   h.doc.dispatch("keydown", { key: "Escape" });
   assertEquals(h.modal.hidden, true, "Escape should close the modal");
 });
 
-Deno.test("createTopoModalController: keys other than Escape do nothing", () => {
+test("createTopoModalController: keys other than Escape do nothing", () => {
   const h = buildHarness();
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
   h.doc.dispatch("keydown", { key: "Enter" });
   assertEquals(h.modal.hidden, false, "Enter should not close the modal");
 });
 
-Deno.test("createTopoModalController.close: no-op when already closed", () => {
+test("createTopoModalController.close: no-op when already closed", () => {
   const h = buildHarness();
   // No open() — close() should be safe to call.
   h.controller.close();
   assertEquals(h.modal.hidden, true);
 });
 
-Deno.test("createTopoModalController: focus trap is engaged on open, released on close", () => {
+test("createTopoModalController: focus trap is engaged on open, released on close", () => {
   // Assert the observable contract via the injectable installFocusTrap seam:
   // open() engages the trap exactly once and close() releases it. This stays
   // green regardless of *how* installFocusTrap traps focus (keydown listener,
   // focusin, inert attribute, ...). The trapping behaviour itself is covered
-  // behaviourally in tests/modal_focus_test.ts.
+  // behaviourally in tests/browser/modal_focus_test.js.
   let installs = 0;
   let cleanups = 0;
   const h = buildHarness({
@@ -238,8 +218,7 @@ Deno.test("createTopoModalController: focus trap is engaged on open, released on
     },
   });
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
   assertEquals(installs, 1, "open() should engage the focus trap once");
   assertEquals(cleanups, 0, "open() should not release the focus trap");
   h.controller.close();
@@ -247,12 +226,11 @@ Deno.test("createTopoModalController: focus trap is engaged on open, released on
   assertEquals(installs, 1, "close() should not re-engage the focus trap");
 });
 
-Deno.test("createTopoModalController.isOpen reflects modal state", () => {
+test("createTopoModalController.isOpen reflects modal state", () => {
   const h = buildHarness();
   assertEquals(h.controller.isOpen(), false);
   const trigger = new MockElement("button");
-  // deno-lint-ignore no-explicit-any
-  h.controller.open(trigger as any);
+  h.controller.open(trigger);
   assertEquals(h.controller.isOpen(), true);
   h.controller.close();
   assertEquals(h.controller.isOpen(), false);
