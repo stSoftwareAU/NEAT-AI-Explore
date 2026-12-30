@@ -50,6 +50,8 @@ themselves; minor and major bumps are made manually when warranted.
   now, no longer TypeScript in Deno. A new helper, `frame_helpers.js`, gives a
   test a page of its own. The test that the entry modules load now also fails
   when a file they import is missing.
+- **The subgraph tests run in a real browser (#721).** The tests of the subgraph
+  view and its cache (2 files, 40 cases) are plain JavaScript under
 - **The sankey tests run in a real browser (#719).** The tests of the Sankey
   view (9 files, 108 cases) are plain JavaScript under `tests/browser/` now, no
   longer TypeScript in Deno. No case was dropped.
