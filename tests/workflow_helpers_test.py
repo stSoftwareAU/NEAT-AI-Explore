@@ -10,10 +10,10 @@ import yaml
 from workflow_helpers import (
     checkout_steps,
     collect_action_refs,
-    jobs_with_checkout,
     list_workflow_files,
     load_workflow,
     parse_workflow,
+    step_script,
     steps,
     triggers,
 )
@@ -72,12 +72,11 @@ class WorkflowHelpers(unittest.TestCase):
         self.assertEqual(checkout_steps({}), [])
         self.assertEqual(checkout_steps({"steps": []}), [])
 
-    def test_names_only_the_jobs_that_check_out(self):
-        jobs = {
-            "build": {"steps": [{"uses": "actions/checkout@abc"}]},
-            "notify": {"steps": [{"run": "echo done"}]},
-        }
-        self.assertEqual(jobs_with_checkout({"jobs": jobs}), ["build"])
+    def test_a_step_is_found_by_its_name(self):
+        script = step_script("deno-quality.yml", "quality", "Lint")
+        self.assertEqual(script, "deno lint")
+        with self.assertRaises(LookupError):
+            step_script("deno-quality.yml", "quality", "No such step")
 
     def test_action_refs_match_the_whole_name(self):
         artifact = {ref for _, ref in collect_action_refs("actions/upload-artifact")}
