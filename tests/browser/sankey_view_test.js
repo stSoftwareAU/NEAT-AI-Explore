@@ -17,9 +17,10 @@
  * before merge — the failure-detection contract from the issue.
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
-import { buildAggregatedGraphModel } from "../docs/shared/aggregated_graph_model.js";
+import { buildAggregatedGraphModel } from "../../docs/shared/aggregated_graph_model.js";
 import {
   bandWidth,
   buildSankeyFlow,
@@ -28,17 +29,14 @@ import {
   DEFAULT_MAX_SANKEY_NODES,
   traceLinkFlow,
   traceNodeFlow,
-} from "../docs/shared/sankey_flow.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/shared/sankey_flow.js";
 
 /**
  * Small, hand-checkable snapshot: two rate observations and one equity feeding
  * two strong hidden neurons plus one deliberately weak hidden neuron, all into
  * a single output. Mirrors the aggregated-model fixture so the numbers line up.
  */
-function smallSnapshot(): unknown {
+function smallSnapshot() {
   return {
     tooltips: {
       "input-0": {
@@ -92,11 +90,11 @@ function smallSnapshot(): unknown {
  * families, two strong hidden pathways, and a large fan of weak hidden neurons
  * that must collapse. Exercises the readability budget and the collapse logic.
  */
-function scaledSnapshot(weakCount = 200): unknown {
-  const tooltips: Record<string, unknown> = {};
-  const neurons: Array<Record<string, unknown>> = [];
-  const synapses: Array<Record<string, unknown>> = [];
-  const impacts: Record<string, number> = { "output-0": 1 };
+function scaledSnapshot(weakCount = 200) {
+  const tooltips = {};
+  const neurons = [];
+  const synapses = [];
+  const impacts = { "output-0": 1 };
 
   const families = ["rates", "equities", "macro", "fx"];
   const inputCount = 8;
@@ -169,16 +167,16 @@ function scaledSnapshot(weakCount = 200): unknown {
  * own single-observation family, mirroring the published snapshot's 2,132
  * families. Exercises the Sankey's per-layer rank folding at layer 0.
  */
-function manyFamiliesSnapshot(inputCount = 60): unknown {
-  const tooltips: Record<string, unknown> = {};
-  const neurons: Array<Record<string, unknown>> = [
+function manyFamiliesSnapshot(inputCount = 60) {
+  const tooltips = {};
+  const neurons = [
     { uuid: "hidden-A", type: "hidden", squash: "TANH" },
     { uuid: "output-0", type: "output", squash: "IDENTITY" },
   ];
-  const synapses: Array<Record<string, unknown>> = [
+  const synapses = [
     { fromUuid: "hidden-A", toUuid: "output-0", weight: 1 },
   ];
-  const impacts: Record<string, number> = { "output-0": 1, "hidden-A": 1 };
+  const impacts = { "output-0": 1, "hidden-A": 1 };
 
   for (let i = 0; i < inputCount; i++) {
     // Distinct group per input → a distinct family per observation.
@@ -202,16 +200,16 @@ function manyFamiliesSnapshot(inputCount = 60): unknown {
   };
 }
 
-function flowFrom(snapshot: unknown, options: Any = {}): Any {
+function flowFrom(snapshot, options = {}) {
   const model = buildAggregatedGraphModel(snapshot);
   return buildSankeyFlow(model, options);
 }
 
-function nodeById(flow: Any, id: string): Any {
-  return flow.nodes.find((n: Any) => n.id === id);
+function nodeById(flow, id) {
+  return flow.nodes.find((n) => n.id === id);
 }
 
-Deno.test("buildSankeyFlow builds flow data from the aggregated model without throwing", () => {
+test("buildSankeyFlow builds flow data from the aggregated model without throwing", () => {
   const flow = flowFrom(smallSnapshot());
   assert(Array.isArray(flow.nodes), "nodes must be an array");
   assert(Array.isArray(flow.links), "links must be an array");
@@ -220,13 +218,13 @@ Deno.test("buildSankeyFlow builds flow data from the aggregated model without th
   assert(flow.links.length > 0, "flow must have links");
 });
 
-Deno.test("the Score total is the summed output impact", () => {
+test("the Score total is the summed output impact", () => {
   const flow = flowFrom(smallSnapshot());
   approx(flow.totalScore, 1);
   approx(flow.meta.totalScore, 1);
 });
 
-Deno.test("family→output flow sums back to the Score total (conserved Sankey)", () => {
+test("family→output flow sums back to the Score total (conserved Sankey)", () => {
   const flow = flowFrom(smallSnapshot());
 
   // Flow entering the output column equals the Score.
@@ -237,15 +235,15 @@ Deno.test("family→output flow sums back to the Score total (conserved Sankey)"
   approx(flow.meta.sourceFlowTotal, flow.totalScore, 1e-9);
 
   const familyTotal = flow.nodes
-    .filter((n: Any) => n.kind === "family")
-    .reduce((acc: number, n: Any) => acc + n.value, 0);
+    .filter((n) => n.kind === "family")
+    .reduce((acc, n) => acc + n.value, 0);
   approx(familyTotal, flow.totalScore, 1e-9);
 });
 
-Deno.test("flow is conserved at every node (inbound bands = throughput = outbound bands)", () => {
+test("flow is conserved at every node (inbound bands = throughput = outbound bands)", () => {
   const flow = flowFrom(smallSnapshot());
-  const inbound = new Map<string, number>();
-  const outbound = new Map<string, number>();
+  const inbound = new Map();
+  const outbound = new Map();
   for (const link of flow.links) {
     inbound.set(link.target, (inbound.get(link.target) ?? 0) + link.value);
     outbound.set(link.source, (outbound.get(link.source) ?? 0) + link.value);
@@ -253,7 +251,7 @@ Deno.test("flow is conserved at every node (inbound bands = throughput = outboun
   for (const node of flow.nodes) {
     if (!node.isOutput && outbound.has(node.id)) {
       approx(
-        outbound.get(node.id)!,
+        outbound.get(node.id),
         node.value,
         1e-9,
         `${node.id} outbound bands must equal its throughput`,
@@ -261,7 +259,7 @@ Deno.test("flow is conserved at every node (inbound bands = throughput = outboun
     }
     if (node.kind !== "family" && inbound.has(node.id)) {
       approx(
-        inbound.get(node.id)!,
+        inbound.get(node.id),
         node.value,
         1e-9,
         `${node.id} inbound bands must equal its throughput`,
@@ -270,16 +268,14 @@ Deno.test("flow is conserved at every node (inbound bands = throughput = outboun
   }
 });
 
-Deno.test("band width is proportional to contribution to the Score", () => {
+test("band width is proportional to contribution to the Score", () => {
   const flow = flowFrom(smallSnapshot());
 
   // hidden-A carries a bigger share of the output than hidden-B (weights 1.5 vs
   // 1.0), so its band into the output must be wider.
-  const toOutput = flow.links.filter((l: Any) =>
-    l.target === "neuron:output-0"
-  );
-  const a = toOutput.find((l: Any) => l.source === "neuron:hidden-A");
-  const b = toOutput.find((l: Any) => l.source === "neuron:hidden-B");
+  const toOutput = flow.links.filter((l) => l.target === "neuron:output-0");
+  const a = toOutput.find((l) => l.source === "neuron:hidden-A");
+  const b = toOutput.find((l) => l.source === "neuron:hidden-B");
   assert(a && b, "both strong pathways must reach the output");
   assert(a.value > b.value, "the stronger contributor must carry more flow");
 
@@ -294,7 +290,7 @@ Deno.test("band width is proportional to contribution to the Score", () => {
   approx(bandWidth(2 * a.value, pxPerUnit), 2 * bandWidth(a.value, pxPerUnit));
 });
 
-Deno.test("bandWidth floors a positive band and zeroes a non-positive one", () => {
+test("bandWidth floors a positive band and zeroes a non-positive one", () => {
   assertEquals(bandWidth(0, 100), 0);
   assertEquals(bandWidth(-1, 100), 0);
   assertEquals(bandWidth(5, 0), 0);
@@ -302,20 +298,20 @@ Deno.test("bandWidth floors a positive band and zeroes a non-positive one", () =
   assertEquals(bandWidth(1e-9, 1, 2), 2);
 });
 
-Deno.test("hidden-A's band into the output matches the model's allocation share", () => {
+test("hidden-A's band into the output matches the model's allocation share", () => {
   const flow = flowFrom(smallSnapshot());
-  const a = flow.links.find((l: Any) =>
+  const a = flow.links.find((l) =>
     l.source === "neuron:hidden-A" && l.target === "neuron:output-0"
   );
   // Shares follow |weight| with no meanContribution: 1.5 / (1.5 + 1 + 0.01).
   approx(a.value, 1.5 / 2.51, 1e-9);
 });
 
-Deno.test("low-impact flows collapse and the diagram stays within the readability budget", () => {
+test("low-impact flows collapse and the diagram stays within the readability budget", () => {
   const flow = flowFrom(scaledSnapshot(200));
 
   // The weak fan folded into a single collapsed node instead of 200 bands.
-  const collapsed = flow.nodes.filter((n: Any) => n.kind === "collapsed");
+  const collapsed = flow.nodes.filter((n) => n.kind === "collapsed");
   assert(collapsed.length >= 1, "weak neurons must collapse into a layer node");
 
   // Node and link counts stay legible despite the scaled network.
@@ -337,13 +333,13 @@ Deno.test("low-impact flows collapse and the diagram stays within the readabilit
   );
 });
 
-Deno.test("the Score is still conserved after aggressive collapse", () => {
+test("the Score is still conserved after aggressive collapse", () => {
   const flow = flowFrom(scaledSnapshot(200));
   approx(flow.meta.inboundToOutputs, flow.totalScore, 1e-6);
   approx(flow.meta.sourceFlowTotal, flow.totalScore, 1e-6);
 });
 
-Deno.test("family nodes surface the #521 observation-summary tooltip", () => {
+test("family nodes surface the #521 observation-summary tooltip", () => {
   const flow = flowFrom(smallSnapshot(), {
     labels: {
       "input-0": "Cash rate",
@@ -369,9 +365,9 @@ Deno.test("family nodes surface the #521 observation-summary tooltip", () => {
   );
 });
 
-Deno.test("collapsed nodes describe themselves as folded, not blank", () => {
+test("collapsed nodes describe themselves as folded, not blank", () => {
   const flow = flowFrom(scaledSnapshot(50));
-  const collapsed = flow.nodes.find((n: Any) => n.kind === "collapsed");
+  const collapsed = flow.nodes.find((n) => n.kind === "collapsed");
   assert(collapsed, "a collapsed node must exist");
   assert(
     /low-impact/.test(collapsed.label),
@@ -383,17 +379,17 @@ Deno.test("collapsed nodes describe themselves as folded, not blank", () => {
   );
 });
 
-Deno.test("thousands of single-observation families fold into a readable diagram", () => {
+test("thousands of single-observation families fold into a readable diagram", () => {
   const flow = flowFrom(manyFamiliesSnapshot(60));
 
   // Layer 0 held 60 families; rank folding keeps the budget plus one "other".
-  const layer0 = flow.nodes.filter((n: Any) => n.layer === 0);
+  const layer0 = flow.nodes.filter((n) => n.layer === 0);
   assert(
     layer0.length <= DEFAULT_MAX_NODES_PER_LAYER + 1,
     `layer 0 must fold to the per-layer budget, got ${layer0.length}`,
   );
 
-  const other = flow.nodes.find((n: Any) => n.kind === "other");
+  const other = flow.nodes.find((n) => n.kind === "other");
   assert(other, "the folded tail must appear as an 'other' node");
   assert(
     /minor observation families/.test(other.label),
@@ -403,7 +399,7 @@ Deno.test("thousands of single-observation families fold into a readable diagram
   assert(flow.meta.withinBudget, "the folded diagram must fit the budget");
 });
 
-Deno.test("folding preserves Score conservation (the tail is not lost)", () => {
+test("folding preserves Score conservation (the tail is not lost)", () => {
   const flow = flowFrom(manyFamiliesSnapshot(60));
   // Every family's contribution — including the folded tail — still reaches the
   // Score, so the decomposition remains honest after aggregation.
@@ -411,13 +407,13 @@ Deno.test("folding preserves Score conservation (the tail is not lost)", () => {
   approx(flow.meta.inboundToOutputs, flow.totalScore, 1e-9);
 });
 
-Deno.test("a small snapshot below the per-layer budget folds nothing", () => {
+test("a small snapshot below the per-layer budget folds nothing", () => {
   const flow = flowFrom(smallSnapshot());
   assertEquals(flow.meta.foldedNodeCount, 0);
-  assertEquals(flow.nodes.some((n: Any) => n.kind === "other"), false);
+  assertEquals(flow.nodes.some((n) => n.kind === "other"), false);
 });
 
-Deno.test("the flow model is deterministic for identical input", () => {
+test("the flow model is deterministic for identical input", () => {
   const first = flowFrom(scaledSnapshot(30));
   const second = flowFrom(scaledSnapshot(30));
   assertEquals(JSON.stringify(first), JSON.stringify(second));
@@ -432,7 +428,7 @@ Deno.test("the flow model is deterministic for identical input", () => {
  * the output OUT; ISO is an isolated node with no bands. Only `links` is read by
  * the trace helper, so a synthetic flow gives exact, deterministic control.
  */
-function fixtureFlow(): Any {
+function fixtureFlow() {
   return {
     nodes: [
       { id: "A" },
@@ -449,9 +445,9 @@ function fixtureFlow(): Any {
   };
 }
 
-const json = (v: unknown) => JSON.stringify(v);
+const json = (v) => JSON.stringify(v);
 
-Deno.test("traceNodeFlow returns exactly the reachable upstream and downstream bands", () => {
+test("traceNodeFlow returns exactly the reachable upstream and downstream bands", () => {
   const trace = traceNodeFlow(fixtureFlow(), "H");
   // Upstream: both feeder bands. Downstream: the single band to the output.
   assertEquals(json(trace.upstreamLinkIds), json(["A->H", "B->H"]));
@@ -461,7 +457,7 @@ Deno.test("traceNodeFlow returns exactly the reachable upstream and downstream b
   assertEquals(json(trace.nodeIds), json(["A", "B", "H", "OUT"]));
 });
 
-Deno.test("traceNodeFlow follows a family all the way to the output", () => {
+test("traceNodeFlow follows a family all the way to the output", () => {
   const trace = traceNodeFlow(fixtureFlow(), "A");
   // A has no upstream; downstream reaches H then OUT — the full flow to output.
   assertEquals(json(trace.upstreamLinkIds), json([]));
@@ -469,7 +465,7 @@ Deno.test("traceNodeFlow follows a family all the way to the output", () => {
   assertEquals(json(trace.nodeIds), json(["A", "H", "OUT"]));
 });
 
-Deno.test("traceNodeFlow traces an isolated node to itself with no bands", () => {
+test("traceNodeFlow traces an isolated node to itself with no bands", () => {
   const trace = traceNodeFlow(fixtureFlow(), "ISO");
   assertEquals(json(trace.linkIds), json([]));
   assertEquals(json(trace.upstreamLinkIds), json([]));
@@ -477,30 +473,30 @@ Deno.test("traceNodeFlow traces an isolated node to itself with no bands", () =>
   assertEquals(json(trace.nodeIds), json(["ISO"]));
 });
 
-Deno.test("traceNodeFlow on a real snapshot: the output pulls in every band", () => {
+test("traceNodeFlow on a real snapshot: the output pulls in every band", () => {
   const flow = flowFrom(smallSnapshot());
   const outputId = flow.meta.outputNodeIds[0];
   const trace = traceNodeFlow(flow, outputId);
   // Everything that reaches the Score is upstream of the output; nothing is
   // downstream of it.
-  const allLinkIds = flow.links.map((l: Any) => l.id).sort();
+  const allLinkIds = flow.links.map((l) => l.id).sort();
   assertEquals(json(trace.upstreamLinkIds), json(allLinkIds));
   assertEquals(json(trace.downstreamLinkIds), json([]));
 });
 
-Deno.test("traceLinkFlow highlights a band and both its endpoints", () => {
+test("traceLinkFlow highlights a band and both its endpoints", () => {
   const trace = traceLinkFlow(fixtureFlow(), "A->H");
   assertEquals(json(trace.linkIds), json(["A->H"]));
   assertEquals(json(trace.nodeIds), json(["A", "H"]));
 });
 
-Deno.test("traceLinkFlow returns an empty trace for an unknown band", () => {
+test("traceLinkFlow returns an empty trace for an unknown band", () => {
   const trace = traceLinkFlow(fixtureFlow(), "does-not-exist");
   assertEquals(json(trace.linkIds), json([]));
   assertEquals(json(trace.nodeIds), json([]));
 });
 
-Deno.test("the trace helpers tolerate a flow with no links", () => {
+test("the trace helpers tolerate a flow with no links", () => {
   assertEquals(
     json(traceNodeFlow({}, "X")),
     json({
@@ -516,11 +512,11 @@ Deno.test("the trace helpers tolerate a flow with no links", () => {
   );
 });
 
-Deno.test("buildSankeyFlow fails loudly on a missing or malformed model", () => {
+test("buildSankeyFlow fails loudly on a missing or malformed model", () => {
   for (const bad of [null, undefined, {}, { nodes: [], edges: [] }]) {
     let threw = false;
     try {
-      buildSankeyFlow(bad as Any);
+      buildSankeyFlow(bad);
     } catch {
       threw = true;
     }
