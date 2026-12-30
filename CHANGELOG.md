@@ -45,6 +45,10 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
+  every `tests/*_test.py` with the standard library's `unittest`, locally and in
+  the `Quality Gate` job, and fails when it finds no tests. The tests of the
+  local server and the version guard are the first to move there from Deno.
 - **A version bump that cannot be pushed now fails its check
   (NEAT-AI-core#1105).** `semver-bump.yml` pushed with `git push || echo`, so a
   refused push passed. It now uses the family's shared `bot-push` action from
