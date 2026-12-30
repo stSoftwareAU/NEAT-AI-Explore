@@ -22,10 +22,3 @@ WORKDIR /src
 # docs/ is served as-is (`./helpers/server.sh` serves it on port 8000).
 RUN deno install --frozen --lock=deno.lock \
     && deno check helpers/ scripts/ tests/ docs/
-
-# Smoke-run the snapshot loader tests; a failure warns rather than aborting the
-# build. The full suite is `deno test -A --reporter=dot` from /src.
-RUN (deno test -A --reporter=dot \
-      tests/snapshot_loader_test.ts tests/snapshot_loader_gunzip_test.ts \
-      tests/snapshot_loader_fetch_test.ts \
-      || echo "WARNING: smoke tests reported failures")
