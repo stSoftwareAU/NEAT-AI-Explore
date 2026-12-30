@@ -37,19 +37,20 @@ Most important:
   response as app shell;
 - the CSP meta tags in each `docs/**/index.html` (`script-src 'self'`).
 
-Lower priority: `scripts/` (evidence capture, asset generation, ruleset and
-quarantine checks run by maintainers or CI), `helpers/server.py` (local dev
-server only) and `quality/` shell gates.
+Lower priority: `scripts/` (asset generation, the test runner and the checks of
+pinned files, run by maintainers or CI), `helpers/server.py` (local dev server
+only) and `quality/` shell gates.
 
 ## How to exercise it
 
-From `/src`: `deno test -A --reporter=dot` runs the suite (about 130 files under
-`tests/`, mostly DOM-free module tests with `@b-fuze/deno-dom`);
-`tests/browser/snapshot_loader*_test.js`, `tests/browser/csp_meta_test.js` and
-`tests/browser/pwa_test.js` are the closest to the trust boundary.
-`deno check helpers/ scripts/ tests/ docs/` type-checks everything. No browser
-is installed in the image, so reproduce DOM issues with a deno-dom test or a
-crafted snapshot.
+From `/src`: `python3 scripts/browser_tests.py` runs `tests/browser/` in the
+headless Chromium that the image holds, each file in a page of its own. Add file
+names to run only those. `tests/browser/snapshot_loader*_test.js`,
+`tests/browser/csp_meta_test.js` and `tests/browser/pwa_test.js` are the closest
+to the trust boundary. Reproduce a DOM issue with a test beside them or with a
+crafted snapshot. `quality/python_tests.sh` runs the tests of the scripts, the
+workflows and the local server, and `./quality.sh` runs every check. Neither
+needs the network.
 
 ## How you rate severity
 

@@ -13,17 +13,17 @@ model, and the conventions every PR is expected to follow.
 
 ## 🧰 Prerequisites
 
-- [Deno](https://deno.com/) (a recent stable release; `quality.sh` runs
-  `deno upgrade` on a best-effort basis).
 - A POSIX shell (`bash`) for running `quality.sh`.
-- Python 3 (3.9 or later, standard library only) for the local server and the
-  publishing scripts, which the tests run. The tests of the workflows also need
-  PyYAML (`python3 -m pip install pyyaml`).
-- `curl` and `unzip`, which install the headless Chromium that the browser tests
-  run in. It is kept in `~/.cache/neat-ai-explore`. It is built for Linux x64;
-  on another host, set `BROWSER_TESTS_CHROMIUM` to your own Chrome or Chromium.
+- Python 3 (3.9 or later, standard library only) for the local server, the
+  scripts and their tests. The tests of the workflows also need PyYAML
+  (`python3 -m pip install pyyaml`).
+- `curl` and `unzip`, which install the tools pinned in `quality/tools.json`:
+  dprint, Biome, esbuild and the headless Chromium that the browser tests run
+  in. They are kept in `~/.cache/neat-ai-explore`. They are built for Linux x64;
+  on another host, name your own with `FORMAT_DPRINT`, `LINT_BIOME`,
+  `LINK_ESBUILD` and `BROWSER_TESTS_CHROMIUM`.
   `python3 scripts/capture_screenshots.py`, which takes the PWA screenshots,
-  uses the same one.
+  uses the same Chromium.
 
 No `node_modules`, no build step — the app is plain HTML/JS/CSS served from
 `docs/`.
@@ -70,22 +70,21 @@ gitGraph
 
 Every PR must pass `./quality.sh` cleanly before review. The script runs:
 
-1. `quality/format.sh --check` — formatting of everything but TypeScript, with
-   the pinned dprint (run `quality/format.sh` to fix).
-2. `deno fmt --check` — formatting of TypeScript (run `deno fmt` to fix).
+1. `bash -n` and ShellCheck — the shell scripts. ShellCheck is skipped when it
+   is not installed; CI always runs it.
+2. `quality/format.sh --check` — formatting of every file, with the pinned
+   dprint (run `quality/format.sh` to fix).
 3. `quality/lint.sh` — linting of the JavaScript with the pinned Biome (config
    in [`biome.json`](biome.json)). A warning fails too.
-4. `deno lint` — linting of TypeScript (config in [`deno.json`](deno.json)).
-5. `quality/link.sh` — bundles the published JavaScript with the pinned esbuild
+4. `quality/link.sh` — bundles the published JavaScript with the pinned esbuild
    into a throwaway directory. It fails on a missing export, an import of a file
    that is not there and a syntax error.
-6. `deno check` — type checking of the TypeScript that is left.
-7. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
+5. `python3 scripts/vendored_libraries.py check` — every file in `docs/vendor/`
+   matches its entry in the manifest.
+6. `quality/python_tests.sh` — the Python tests (`tests/*_test.py`). It fails
    when a test fails and when it finds no tests.
-8. `python3 scripts/browser_tests.py` — the browser tests
+7. `python3 scripts/browser_tests.py` — the browser tests
    (`tests/browser/*_test.js`) in the pinned Chromium.
-9. `deno test -A --reporter=dot` — the Deno tests (`tests/*_test.ts`); the dot
-   reporter hides per-test pass lines but prints every failure in full.
 
 Run locally (always redirect stdin on unattended machines):
 
@@ -94,7 +93,7 @@ Run locally (always redirect stdin on unattended machines):
 ```
 
 If a check fails, fix the underlying issue rather than excluding files or
-loosening the rule. The exclusions in `deno.json` and `dprint.json` are
+loosening the rule. The exclusions in `biome.json` and `dprint.json` are
 intentionally narrow (vendor bundles and a small set of browser-only entry
 points).
 
@@ -102,21 +101,19 @@ points).
 
 ## 🧪 Tests
 
-- Tests live in `tests/`. The suite is moving from Deno TypeScript to Python and
-  plain JavaScript (#704), so all three are there for now.
+- Tests live in `tests/`.
   - Tests of browser code are `tests/browser/<name>_test.js`. See
     [Browser tests](#browser-tests).
   - Tests of the Python scripts and the workflows are `tests/<name>_test.py`,
     written with the standard library's `unittest`. PyYAML is the one package
     they use beyond it, only to read the workflows
     (`tests/workflow_helpers.py`).
-  - The rest are Deno TypeScript, `tests/<name>_test.ts`.
 - Write **"what" tests**: import a module, call a function with known inputs,
   and assert on the result. Do **not** write tests that read source files as
   text and grep for implementation patterns — those break on any refactor and
   verify nothing useful.
 - Test browser-only code (DOM, WebGL, Service Worker) in the browser. Never fake
-  it in Deno.
+  it.
 - See the README's [Testable Modules](README.md#what-can-be-unit-tested) table
   for the canonical list of pure, DOM-free modules.
 
@@ -124,19 +121,16 @@ points).
 # Run all tests
 quality/python_tests.sh
 python3 scripts/browser_tests.py
-deno test -A
 
 # Run a single test file
 python3 tests/server_test.py
 python3 scripts/browser_tests.py tests/browser/number_format_test.js
-deno test -A tests/test_helpers_test.ts
 
 # Run a single Python test
 python3 tests/server_test.py Server.test_takes_the_directory_from_serve_dir
 
 # Auto-fix formatting before committing
 quality/format.sh
-deno fmt
 ```
 
 ### Browser tests
@@ -225,35 +219,19 @@ GitHub renders Mermaid blocks natively.
 
 - Do not commit secrets, dotenv files, or `*.config*.json`. The repo's
   `.gitignore` and pre-commit safety net block hidden paths by default.
-- Dependency bumps go through `.github/workflows/upgrade-dependencies.yml`,
-  which runs a JSR quarantine check (`scripts/jsr_quarantine_check.ts`) before
-  applying updates. External packages younger than the quarantine window are
-  rejected.
-- Hand-edited dependency changes are gated too: every pull request runs the same
-  script in `--lock` mode (`.github/workflows/dependency-quarantine.yml`, a
-  required status check), so a version resolved in `deno.lock` — direct or
-  transitive — that was published inside the quarantine window blocks the merge.
-  If you add a dependency, commit the refreshed `deno.lock` with it; the gate
-  fails closed on a manifest entry the lockfile does not resolve.
+- A tool or a browser library is pinned to one release by version, SHA-256 and
+  release date. The required `dependency-quarantine` check
+  (`scripts/pin_quarantine_check.py`) blocks a release that is less than
+  `VIBE_BUMP_QUARANTINE_HOURS` (default 24) old. See
+  [`SECURITY.md`](SECURITY.md#-emergency-dependency-bump) for an urgent fix.
+- To update a tool, change its entry in `quality/tools.json`: the version, the
+  address, the SHA-256 of the download and the release date.
 - To add or update a browser library, put its file in `docs/vendor/` and its
   release, licence and SHA-256 in `docs/vendor/manifest.json`. Then run
   `python3 scripts/vendored_libraries.py check`; CI runs it on every pull
   request.
 - GitHub Actions are pinned to commit SHAs, not floating tags. Keep them that
   way.
-- Four workflows open with the same `actions/checkout` + `denoland/setup-deno`
-  preamble. The pair cannot be factored into a local composite action — the
-  runner reads `uses: ./.github/actions/...` from the workspace, which only
-  exists once `actions/checkout` has run — so CI polices the copies instead:
-  they must agree on the pinned SHA
-  (`tests/workflow_setup_deno_consistency_test.ts`), every one must read the
-  Deno version from `.deno-version`, and no job may install Deno before checking
-  the repository out (`scripts/check-deno-pin.sh`, run by `quality.sh` and by
-  `tests/deno_pin_check_test.ts` in CI). Bump the action pin in all four, or the
-  gate fails.
-- `.deno-version` and `scripts/check-deno-pin.sh` are byte-for-byte copies of
-  NEAT-AI-core's `Develop` files (NEAT-AI-core#1059). Never edit either here; a
-  Deno upgrade or a checker change is made in NEAT-AI-core and copied over.
 
 ---
 

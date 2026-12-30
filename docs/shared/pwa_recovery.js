@@ -20,7 +20,7 @@
  * or a syntax error in the deployed JS).
  *
  * All side-effect surfaces (storage, caches, navigator.serviceWorker,
- * location.reload) are injected so the logic is testable under Deno.
+ * location.reload) are injected so the logic is testable.
  */
 
 const RECOVERY_FLAG_KEY = "neatAiExplore_pwaRecoveryAttempt";

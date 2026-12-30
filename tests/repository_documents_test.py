@@ -1,9 +1,13 @@
 """Tests for the documents of the repository and what `docs/` publishes."""
 
 import json
+import subprocess
+import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+
+from workflow_helpers import git
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS = REPO_ROOT / "docs"
@@ -11,6 +15,49 @@ DOCS = REPO_ROOT / "docs"
 
 def read(path):
     return (REPO_ROOT / path).read_text(encoding="utf-8")
+
+
+class RetiredRuntime(unittest.TestCase):
+    """The repository dropped it in #704. Only its history still names it."""
+
+    NAME = "De" + "no"  # In two parts, to keep the name out of here.
+    HISTORY = ("CHANGELOG.md", "docs/archive", "docs/evidence")
+
+    def files_that_name_it(self, root):
+        outside = [f":(exclude){path}" for path in self.HISTORY]
+        search = ["git", "grep", "-ilw", "--untracked", self.NAME, "--", *outside]
+        found = subprocess.run(
+            search, cwd=root, stdout=subprocess.PIPE, text=True, check=False
+        )
+        # 1 is no match. Anything else is a search that did not run.
+        self.assertIn(found.returncode, (0, 1))
+        return found.stdout.split()
+
+    def test_only_the_history_names_it(self):
+        self.assertEqual(self.files_that_name_it(REPO_ROOT), [])
+
+    def test_a_new_mention_is_found(self):
+        with tempfile.TemporaryDirectory() as root:
+            git(root, "init", "-q")
+            for name in ("README.md", "scripts/a.sh", *self.HISTORY):
+                path = Path(root, name)
+                path = path if path.suffix else path / "old.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(f"run {self.NAME.lower()} test\n", encoding="utf-8")
+            Path(root, "other.md").write_text(f"{self.NAME}minator\n", encoding="utf-8")
+            self.assertEqual(
+                self.files_that_name_it(root), ["README.md", "scripts/a.sh"]
+            )
+
+    def test_no_typescript_is_left(self):
+        found = subprocess.run(
+            ["git", "ls-files", "*.ts", "*.tsx"],
+            cwd=REPO_ROOT,
+            stdout=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(found.stdout, "")
 
 
 class RootDocuments(unittest.TestCase):
@@ -24,10 +71,15 @@ class RootDocuments(unittest.TestCase):
         text = read("SECURITY.md").lower()
         for need, words in {
             "a private way to report": ("vulnerabilit", "security@stsoftware.com.au"),
-            "an emergency bump": ("emergency", "deno outdated", "quarantine"),
+            "an emergency bump": (
+                "emergency",
+                "quality/tools.json",
+                "docs/vendor/manifest.json",
+                "quarantine",
+            ),
             "how to lift the quarantine and put it back": (
                 "vibe_bump_quarantine_hours",
-                "workflow_dispatch",
+                "re-run",
                 "restore",
             ),
         }.items():

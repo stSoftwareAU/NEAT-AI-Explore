@@ -6,9 +6,8 @@
  * input observations by their multi-hop share of the output and shows each
  * observation's tooltip group as a small subtitle.
  *
- * This module is intentionally DOM-free so it can be unit-tested under
- * Deno. The browser bootstrap (docs/app.js) is responsible for plugging it
- * into the DOM and for sourcing the inputs from
+ * This module is intentionally DOM-free so it can be unit-tested.
+ * The browser bootstrap (docs/app.js) is responsible for plugging it into the DOM and for sourcing the inputs from
  * `computeTopContributingInputs`.
  */
 

@@ -4,7 +4,7 @@
  * The page never runs `buildSubgraphSource` itself on the hot path: it posts a
  * request to the worker and awaits a `done` message carrying the ranked source.
  * This module owns that message round-trip and the honest phase → percent
- * mapping, and is DOM-free so it can be driven by a fake worker under Deno.
+ * mapping, and is DOM-free so it can be driven by a fake worker in a test.
  *
  * @module
  */

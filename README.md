@@ -4,7 +4,6 @@
 
 [![Licence: Apache 2.0](https://img.shields.io/badge/Licence-Apache%202.0-blue.svg)](LICENSE)
 [![GitHub Pages](https://img.shields.io/badge/Demo-GitHub%20Pages-brightgreen)](https://stsoftwareau.github.io/NEAT-AI-Explore/)
-[![Deno](https://img.shields.io/badge/Tests-Deno-000000?logo=deno)](https://deno.com/)
 [![Version](https://img.shields.io/badge/Version-0.1.0-orange)](version.json)
 
 A static HTML/JS/CSS viewer for exploring a **NEAT network snapshot** (neurons,
@@ -89,45 +88,15 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   caught before they reach GitHub Pages. Only the `pa11y-ci` CLI is installed,
   at an exact pinned version, so a freshly published release cannot execute on
   the runner unreviewed (#617); bump the pin deliberately.
-- **Auto-bump workflow**: `.github/workflows/upgrade-dependencies.yml` runs
-  weekly (Mondays 06:00 UTC, plus `workflow_dispatch`), invokes
-  `deno outdated --update --latest`, and opens a PR against `Develop` with the
-  dry-run log embedded in the body. Modelled on NEAT-AI-core's Cargo upgrade
-  workflow. Before the upgrade runs, `scripts/jsr_quarantine_check.ts` queries
-  the JSR registry for each external import's latest publication time and aborts
-  the job if any package is younger than `VIBE_BUMP_QUARANTINE_HOURS` (default
-  24h) — closing the cron-window exposure to freshly-published malicious
-  versions. Our own `@stsoftware` and `@stsoftwareau` scopes bypass the gate: a
-  new release is how a fix reaches this repository
-  (NEAT-AI-Backpropagation#261).
-- **PR quarantine of pinned files**: the same required check,
-  `dependency-quarantine`, also runs `scripts/pin_quarantine_check.py`. It
-  applies the window to the tools in `quality/tools.json` and the browser
-  libraries in `docs/vendor/manifest.json`, by the release date beside each pin.
-  The hours count from the end of that day in UTC. A pin without a version, a
-  checksum or a release date fails too.
-- **PR dependency quarantine**: `.github/workflows/dependency-quarantine.yml`
-  runs `scripts/jsr_quarantine_check.ts --lock deno.lock` on every pull request.
-  It is a required status check on both the `Develop` and
-  `Vibe Coder milestone branches` rulesets (#661), so a PR whose dependencies
-  fail the publish-age check cannot merge. The scheduled gate above only guards
-  the weekly bump, so a PR that hand-edited `deno.json`/`deno.lock` could adopt
-  a package published minutes earlier with no publish-age check at all (#616).
-  The PR gate ages the versions the branch actually **resolves** — transitive
-  packages included — rather than the newest release on the registry, so an
-  unrelated PR is unaffected by someone else publishing today. It also fails
-  closed when `deno.json` declares an import `deno.lock` never resolved, so a
-  stale lockfile cannot hide a new dependency. `deno.json`'s
-  `minimumDependencyAge` (`P1D`, excluding our own `@stsoftware` and
-  `@stsoftwareau` scopes) states the same floor declaratively for Deno's own
-  tooling.
-- **Dependency audit workflow**: `.github/workflows/dependency-audit.yml` runs
-  Deno's native `deno audit` over the resolved lockfile (`deno.lock`) on a
-  weekly schedule (Mondays 07:00 UTC, one hour ahead of the upgrade cron) and on
-  every pull request. `dependency-review.yml` only inspects the diff of an
-  incoming change, so it never re-evaluates the standing tree; this scheduled
-  scan surfaces a freshly-disclosed advisory against an already-merged (possibly
-  transitive) dependency without waiting for the next bump (#355).
+- **Pin quarantine**: `scripts/pin_quarantine_check.py` refuses a pinned tool
+  (`quality/tools.json`) or browser library (`docs/vendor/manifest.json`) that
+  was released less than `VIBE_BUMP_QUARANTINE_HOURS` (default 24) ago. A
+  malicious release is often withdrawn within hours. The hours count from the
+  end of the release date beside the pin, in UTC. A pin without a version, a
+  checksum or a release date fails too. It runs on every pull request
+  (`.github/workflows/dependency-quarantine.yml`) as a required status check on
+  both the `Develop` and `Vibe Coder milestone branches` rulesets (#616, #661,
+  #736).
 - **Vendored libraries and SBOM**: `docs/vendor/manifest.json` lists every
   library in `docs/vendor/` with its version, source, licence, release date and
   SHA-256. `scripts/vendored_libraries.py check` runs in the `Quality Gate` job
@@ -136,13 +105,6 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
   CycloneDX 1.5 Software Bill of Materials (`sbom.cdx.json`) from the list and
   uploads it as a build artefact, so a later advisory can be matched against
   exactly what was deployed (#358, #735).
-- **Deno dependency cache**: every `denoland/setup-deno` step sets
-  `cache: true`, so `DENO_DIR` is cached under a key ending in the `deno.lock`
-  hash and restored from the `deno-cache-<os>-<arch>` prefix on a miss — PR runs
-  start warm instead of re-downloading the whole dependency graph. Keying
-  strictly on the lockfile is what stops the cache going stale, so
-  `tests/workflow_deno_cache_test.ts` refuses both a missing `cache:` and a
-  `cache-hash` override (#653).
 
 ### Adding a new entry page
 
@@ -213,8 +175,9 @@ graph TD
             end
         end
 
-        subgraph tests_dir["tests/ — Deno Tests"]
-            test_files["*_test.ts files"]
+        subgraph tests_dir["tests/"]
+            test_files["browser/*_test.js"]
+            python_tests["*_test.py"]
         end
 
         quality["quality.sh"]
@@ -975,14 +938,13 @@ classDiagram
 
 ## 🧪 Testing
 
-Tests live in `tests/`. They are moving from [Deno](https://deno.com/) to Python
-and to plain JavaScript in a pinned headless Chromium (#704); see
+Tests live in `tests/`. Browser code is tested in plain JavaScript, in a pinned
+headless Chromium. The scripts and the workflows are tested in Python. See
 [CONTRIBUTING.md](CONTRIBUTING.md#-tests). Run them with:
 
 ```bash
 quality/python_tests.sh
 python3 scripts/browser_tests.py
-deno test -A --reporter=dot
 ```
 
 Or use the quality gate (format + lint + test):
@@ -1001,20 +963,24 @@ graph LR
         direction LR
         fmt["📐 quality/format.sh<br/>--check"]
         lint["🔍 quality/lint.sh"]
-        test["🧪 deno test -A --reporter=dot"]
+        link["🔗 quality/link.sh"]
+        test["🧪 quality/python_tests.sh<br/>scripts/browser_tests.py"]
         fmt -->|"pass"| lint
-        lint -->|"pass"| test
+        lint -->|"pass"| link
+        link -->|"pass"| test
     end
 
     test -->|"all pass"| ok["✅ OK"]
     fmt -->|"fail"| fix_fmt["Fix formatting"]
     lint -->|"fail"| fix_lint["Fix lint issues"]
+    link -->|"fail"| fix_link["Fix the import or export"]
     test -->|"fail"| fix_test["Fix failing tests"]
 
     style pipeline fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
     style ok fill:#c8e6c9,stroke:#388e3c,color:#1b5e20
     style fix_fmt fill:#ffcdd2,stroke:#c62828,color:#b71c1c
     style fix_lint fill:#ffcdd2,stroke:#c62828,color:#b71c1c
+    style fix_link fill:#ffcdd2,stroke:#c62828,color:#b71c1c
     style fix_test fill:#ffcdd2,stroke:#c62828,color:#b71c1c
 ```
 
@@ -1029,7 +995,7 @@ block merge when they fail or never report:
 
 | Context                 | Workflow                                                                   | Develop | milestone |
 | ----------------------- | -------------------------------------------------------------------------- | ------- | --------- |
-| `Quality Gate`          | [`deno-quality.yml`](.github/workflows/deno-quality.yml)                   | ✅      | ✅        |
+| `Quality Gate`          | [`quality.yml`](.github/workflows/quality.yml)                             | ✅      | ✅        |
 | `a11y`                  | [`a11y.yml`](.github/workflows/a11y.yml)                                   | ✅      | ✅        |
 | `gitleaks`              | [`gitleaks.yml`](.github/workflows/gitleaks.yml)                           | ✅      | ✅        |
 | `markdownlint`          | [`markdown-lint.yml`](.github/workflows/markdown-lint.yml)                 | ✅      | ✅        |
@@ -1039,13 +1005,12 @@ block merge when they fail or never report:
 | `shellcheck`            | [`shellcheck.yml`](.github/workflows/shellcheck.yml)                       | ✅      | ✅        |
 | `update-version`        | [`semver-bump.yml`](.github/workflows/semver-bump.yml)                     | ✅      | —         |
 
-`Quality Gate` runs `quality/format.sh --check` (dprint, for everything but
-TypeScript), `deno fmt --check` (TypeScript), `quality/lint.sh` (Biome, for
-JavaScript), `deno lint` (TypeScript), `quality/link.sh` (esbuild, for imports
-between the published scripts), `deno check` (TypeScript), the Python and
-browser tests, and `deno test -A --reporter=dot` with coverage. A script that
-does not link — for example, one with the duplicate top-level identifier fixed
-in #201 — turns it red and disables the **Merge** button (#211).
+`Quality Gate` runs `quality/format.sh --check` (dprint), `quality/lint.sh`
+(Biome, for the JavaScript), `quality/link.sh` (esbuild, for imports between the
+published scripts), the check of the vendored libraries, and the Python and
+browser tests. A script that does not link — for example, one with the duplicate
+top-level identifier fixed in #201 — turns it red and disables the **Merge**
+button (#211).
 
 Because a required workflow that GitHub skips never reports its check, a
 workflow that produces a required context **must not** set a workflow-level
@@ -1074,9 +1039,9 @@ the live `Develop` ruleset, so GitHub requires a code-owner review at merge.
 
 - **Unit tests verify correctness** — import a module, call a function with
   known inputs, assert the result. They must not measure performance.
-- **Benchmarks verify performance** — use `deno bench` or a dedicated script to
-  measure execution time. Benchmarks are expected to be slow and must not run as
-  part of the unit-test suite.
+- **Benchmarks verify performance** — use a dedicated script to measure
+  execution time. Benchmarks are expected to be slow and must not run as part of
+  the unit-test suite.
 - Unit tests run in parallel, so any timing-based assertion is unreliable by
   design.
 
@@ -1084,9 +1049,12 @@ the live `Develop` ruleset, so GitHub requires a code-owner review at merge.
 
 Write **"what" tests** — tests that exercise real behaviour:
 
-```ts
-import { myFunction } from "../module.js";
-Deno.test("myFunction doubles positive numbers", () => {
+```js
+import { myFunction } from "../../docs/shared/module.js";
+import { test } from "./harness.js";
+import { assertEquals } from "./test_helpers.js";
+
+test("myFunction doubles positive numbers", () => {
   assertEquals(myFunction(3), 6);
 });
 ```
@@ -1094,9 +1062,9 @@ Deno.test("myFunction doubles positive numbers", () => {
 Do **not** write **"how" tests** — tests that read source files as text and grep
 for implementation patterns:
 
-```ts
+```js
 // BAD — breaks on any refactor and tests nothing useful
-const src = await Deno.readTextFile("module.js");
+const src = await (await fetch("module.js")).text();
 assert(src.includes("Math.pow"));
 ```
 
@@ -1106,7 +1074,8 @@ assert(src.includes("Math.pow"));
 
 ### What can be unit-tested
 
-Only pure, DOM-free modules can be tested in Deno:
+These modules are pure and DOM-free, so a test only has to import one and call a
+function:
 
 | Module                                  | Testable functions                                                                                                                        |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1139,8 +1108,8 @@ Only pure, DOM-free modules can be tested in Deno:
 | `docs/shared/viewbox_zoom.js`           | `fitWindow`, `fitHeightWindow`, `clampWindow`, `zoomWindow`, `panWindow`, `contentPointAt`, `contentDelta`, `zoomOf`, `maxZoomFor`        |
 | `docs/sankey/zoom_pan.js`               | `createZoomPanController`, `attachZoomControls`                                                                                           |
 
-> **💡 Tip:** Browser-only code (DOM, WebGL, Service Worker) cannot be
-> unit-tested in Deno — skip it rather than faking it with grep-based
+> **💡 Tip:** The browser tests run in a real page, so code that needs the DOM,
+> WebGL or a service worker is tested there too. Never fake it with grep-based
 > assertions.
 
 ---
@@ -1199,9 +1168,9 @@ one concern and composes with the others as shown below.
 
 | Repository                                                             | Role                                                                                                              |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                     | Primary Deno/TypeScript neural-network engine (evolution, training, WASM activation).                             |
+| [NEAT-AI](https://github.com/stSoftwareAU/NEAT-AI)                     | Primary neural-network engine (evolution, training), moving from TypeScript to Rust.                              |
 | [NEAT-AI-core](https://github.com/stSoftwareAU/NEAT-AI-core)           | Shared native Rust library (`neat-core`) with numerics, topology helpers, and the chunked `.bin` training stream. |
-| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) | Rust discovery module invoked by NEAT-AI via Deno FFI to search architectures and hyper-parameters.               |
+| [NEAT-AI-Discovery](https://github.com/stSoftwareAU/NEAT-AI-Discovery) | Rust discovery library that NEAT-AI loads to search architectures and hyper-parameters.                           |
 | [NEAT-AI-Snapshot](https://github.com/stSoftwareAU/NEAT-AI-Snapshot)   | Creature/genome snapshot format and fixtures produced by NEAT-AI and consumed by downstream tools.                |
 | [NEAT-AI-scorer](https://github.com/stSoftwareAU/NEAT-AI-scorer)       | Production forward-only scoring application built on `neat-core` via a path dependency.                           |
 | [NEAT-AI-Explore](https://github.com/stSoftwareAU/NEAT-AI-Explore)     | Visualiser for creatures that reads NEAT-AI-Snapshot data.                                                        |
@@ -1212,14 +1181,14 @@ one concern and composes with the others as shown below.
 ```mermaid
 graph TD
     Core[NEAT-AI-core<br/>Rust shared lib]
-    Main[NEAT-AI<br/>Deno/TypeScript engine]
-    Discovery[NEAT-AI-Discovery<br/>Rust, via Deno FFI]
+    Main[NEAT-AI<br/>neural-network engine]
+    Discovery[NEAT-AI-Discovery<br/>Rust library]
     Snapshot[NEAT-AI-Snapshot<br/>creature data]
     Scorer[NEAT-AI-scorer<br/>Rust scorer app]
     Explore[NEAT-AI-Explore<br/>visualiser]
     Examples[NEAT-AI-Examples<br/>tutorials]
 
-    Main -->|Deno FFI| Discovery
+    Main -->|loads| Discovery
     Main -->|produces| Snapshot
     Scorer -->|path dependency| Core
     Explore -->|reads| Snapshot

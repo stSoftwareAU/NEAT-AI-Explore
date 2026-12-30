@@ -10,7 +10,7 @@
  * The bundle is ~430 KB, so it is fetched on demand rather than precached —
  * a snapshot that carries its own tooltips never pays for it.
  *
- * This module is DOM-free and testable under Deno.
+ * This module is DOM-free, so a unit test can import it.
  */
 
 import { extractTooltips } from "./ui_helpers.js";

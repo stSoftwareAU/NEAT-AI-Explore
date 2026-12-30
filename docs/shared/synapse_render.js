@@ -7,8 +7,7 @@
  * malicious snapshot URL) must be HTML-escaped before being interpolated
  * into the row's `innerHTML`.
  *
- * This module is intentionally DOM-free so it can be unit-tested under
- * Deno.
+ * This module is intentionally DOM-free so it can be unit-tested.
  */
 
 import { escapeHtml } from "./ui_helpers.js";

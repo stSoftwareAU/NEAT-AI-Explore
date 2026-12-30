@@ -5,7 +5,7 @@
  * Imported by both the trace explorer (app.js) and the graph explorer
  * (graph/graph.js) to ensure consistent behaviour.
  *
- * This module is DOM-free and testable under Deno.
+ * This module is DOM-free, so a unit test can import it.
  */
 
 /**

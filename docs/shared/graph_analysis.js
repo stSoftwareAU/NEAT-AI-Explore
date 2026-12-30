@@ -1,8 +1,8 @@
 /**
  * Graph analysis helpers for NEAT-AI Explore.
  *
- * These are intentionally DOM-free so they can be unit-tested with Deno and
- * reused across views.
+ * These are intentionally DOM-free so they can be unit-tested and reused across
+ * views.
  *
  * Squash-aware upstream attribution (issue #270)
  * ----------------------------------------------

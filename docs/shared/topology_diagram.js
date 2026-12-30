@@ -4,7 +4,7 @@
  * Produces an SVG string from a {@link Topology} value, scaling dot radii
  * and link thicknesses on a natural-log scale and colouring links via the
  * diverging weight-sum colour map. DOM-free, so it can be imported by the
- * app and exercised by Deno tests against the raw markup.
+ * app and exercised by tests against the raw markup.
  *
  * @module
  */
