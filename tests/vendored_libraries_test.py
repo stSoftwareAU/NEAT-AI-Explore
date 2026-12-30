@@ -228,11 +228,10 @@ class Repository(unittest.TestCase):
                 text = (ROOT / path).read_text(encoding="utf-8")
                 self.assertRegex(text, r"(?m)scripts/vendored_libraries\.py\"? check$")
 
-    def test_deploy_writes_the_sbom_before_publishing_and_without_deno(self):
+    def test_deploy_writes_the_sbom_before_publishing(self):
         path = ROOT / ".github/workflows/deploy.yml"
         text = path.read_text(encoding="utf-8")
         code = re.sub(r"(?m)^\s*#.*$", "", text)
-        self.assertNotIn("deno", code.lower())
         sbom = code.index("python3 scripts/vendored_libraries.py sbom sbom.cdx.json")
         self.assertLess(sbom, code.index("actions/upload-artifact@"))
         self.assertLess(sbom, code.index("actions/upload-pages-artifact@"))

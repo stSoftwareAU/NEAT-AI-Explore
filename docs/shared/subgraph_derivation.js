@@ -7,7 +7,7 @@
  * `buildSubgraphSource` ranking never blocks the main thread, and it is reused
  * verbatim as the legacy main-thread fallback for browsers without module
  * Worker support. Keeping it here — free of `document`/`self` — means it is
- * testable directly under Deno.
+ * directly testable.
  *
  * Failures are surfaced, never swallowed (Issue #3234): a fetch that never
  * succeeds re-throws the last error, and `buildSubgraphSource` throws loudly on

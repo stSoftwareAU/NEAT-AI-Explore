@@ -2,7 +2,7 @@
  * Shared transition configuration for NEAT-AI Explore (#104).
  *
  * All animation durations are in milliseconds and configurable via CSS custom
- * properties. This module is DOM-free so it can be unit-tested in Deno.
+ * properties. This module is DOM-free so it can be unit-tested.
  *
  * Performance guardrails:
  * - Only `transform` and `opacity` are animated (GPU-composited).
@@ -33,7 +33,7 @@ export const FOCUS_PULSE_MS = 280;
  * Returns `true` when the user has requested reduced motion.
  *
  * Works in browsers (reads `prefers-reduced-motion` media query) and returns
- * `false` in non-browser environments (e.g. Deno test runner).
+ * `false` in non-browser environments.
  *
  * @returns {boolean}
  */

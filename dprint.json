@@ -3,13 +3,23 @@
   "indentWidth": 2,
   "newLineKind": "lf",
   "typescript": {
-    "deno": true
+    "bracePosition": "sameLine",
+    "binaryExpression.operatorPosition": "sameLine",
+    "quoteStyle": "preferDouble",
+    "arrowFunction.useParentheses": "force",
+    "commentLine.forceSpaceAfterSlashes": false,
+    "conditionalExpression.preferSingleLine": true,
+    "constructSignature.spaceAfterNewKeyword": true,
+    "constructorType.spaceAfterNewKeyword": true,
+    "functionExpression.spaceAfterFunctionKeyword": true,
+    "module.sortExportDeclarations": "maintain",
+    "module.sortImportDeclarations": "maintain"
   },
   "json": {
-    "deno": true
+    "commentLine.forceSpaceAfterSlashes": false,
+    "trailingCommas": "never"
   },
   "markdown": {
-    "deno": true,
     "textWrap": "always",
     "wrapCodeSpans": false
   },

@@ -6,7 +6,7 @@
  * every band upstream is proportional to the contribution that reaches that
  * Score. This module is the DOM-free core the browser view renders — geometry
  * and SVG live in `docs/sankey/sankey.js`, the conserved-flow maths live here so
- * they can be unit-tested under Deno.
+ * they can be unit-tested.
  *
  * Input is the aggregated layered graph model (`aggregated_graph_model.js`),
  * which has already dropped dead neurons, assigned topological layers, attached

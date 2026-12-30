@@ -22,7 +22,7 @@
  * candidate-search ranking. It is a *viewer-only* change: training backprop
  * and Discovery focus ranking already attribute correctly.
  *
- * The module is intentionally DOM-free so it can be unit-tested under Deno.
+ * The module is intentionally DOM-free so it can be unit-tested.
  *
  * Australian English note: prefer spellings like "behaviour", "colour".
  */

@@ -45,6 +45,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **The documents no longer send anyone to Deno (#738).** The README, the
+  contributing guide, the security policy and the scanner's threat model
+  describe the Python and browser tests, the pinned tools, and how to bump a pin
+  in an emergency. The sibling-repository table says what NEAT-AI and Discovery
+  are now. A test keeps the word out of everything but the project's history.
 - **Deno is gone (#737).** Its configuration, lockfile, version pin, scripts,
   workflows and last tests are deleted. `quality.sh` and the `Quality Gate`
   check run on Python, Bash and the tools pinned in `quality/tools.json`. The

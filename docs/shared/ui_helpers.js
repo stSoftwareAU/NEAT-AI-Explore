@@ -4,7 +4,7 @@
  * Pure, DOM-free functions extracted from app.js and graph/graph.js to
  * eliminate duplication and enable unit testing.
  *
- * This module is DOM-free and testable under Deno.
+ * This module is DOM-free, so a unit test can import it.
  */
 
 /** @type {Record<string, string>} */

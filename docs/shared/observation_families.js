@@ -32,7 +32,7 @@
  * later per-stock or stock-comparison view can re-expand or re-weight a
  * family without rebuilding the model.
  *
- * Intentionally DOM-free so it can be unit-tested under Deno.
+ * Intentionally DOM-free so it can be unit-tested.
  */
 
 /** Family key used when no group or label metadata is available. */

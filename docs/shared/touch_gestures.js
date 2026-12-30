@@ -1,7 +1,7 @@
 /**
  * Pure, DOM-free touch gesture helpers for the graph explorer (#106).
  *
- * All functions are stateless and testable in Deno. Browser-specific event
+ * All functions are stateless and testable. Browser-specific event
  * wiring lives in graph.js; this module provides the maths and thresholds.
  *
  * Australian English spelling throughout.

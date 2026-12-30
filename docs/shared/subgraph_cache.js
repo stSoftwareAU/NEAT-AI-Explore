@@ -17,8 +17,8 @@
  *    fault falls back to the normal derivation with no thrown error. The cache
  *    can only ever make a repeat visit faster, never break a first visit.
  *
- * The module is DOM-free and side-effect-free so it is testable directly under
- * Deno: the storage backend and the `derive` function are injected. The browser
+ * The module is DOM-free and side-effect-free, and the storage backend
+ * and the `derive` function are injected, so it is directly testable. The browser
  * wires in an IndexedDB store (`createIndexedDbStore`) and the real derivation.
  *
  * @module
@@ -204,8 +204,8 @@ export async function deriveSubgraphCached(
 
 /**
  * IndexedDB-backed {@link CacheStore} for the browser. Returns null where
- * IndexedDB is unavailable (older Safari private mode, non-browser runtimes
- * such as Deno) so the caller transparently runs without a cache.
+ * IndexedDB is unavailable (older Safari private mode, non-browser runtimes)
+ * so the caller transparently runs without a cache.
  *
  * The derived result is a structured-cloneable object (plain data plus Maps),
  * which IndexedDB stores natively — unlike Cache Storage, which only holds HTTP

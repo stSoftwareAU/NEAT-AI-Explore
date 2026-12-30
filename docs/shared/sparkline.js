@@ -3,8 +3,8 @@
  *
  * Pure, DOM-free functions that convert raw data arrays into drawable
  * point coordinates. The rendering (canvas/SVG) lives in the browser
- * code; this module handles only the maths so it can be unit-tested
- * in Deno.
+ * code; this module handles only the maths so it can be
+ * unit-tested.
  *
  * Australian English note:
  * - Keep spellings like "colour", "behaviour", "normalise".
