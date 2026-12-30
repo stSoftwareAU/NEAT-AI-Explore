@@ -56,6 +56,9 @@ themselves; minor and major bumps are made manually when warranted.
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
   local server and the version guard are the first to move there from Deno.
+- **The tests of the shell gates and of the repository's documents are in Python
+  (#729).** So is the check that the Python scripts import only the standard
+  library.
 - **The tests of the workflows' triggers, gates and runtimes are in Python
   (#727).** They read the workflows with PyYAML, which GitHub's runners carry. A
   key given twice in a workflow is now an error, as it is on GitHub.
