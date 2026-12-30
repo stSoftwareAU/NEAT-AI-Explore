@@ -398,7 +398,7 @@ Snapshot metadata:
 ## 📱 Responsiveness (PWA screenshots)
 
 These screenshots are generated from a real browser at iPhone/iPad/desktop
-viewports (see `scripts/generate_pwa_assets.ts`).
+viewports (see `scripts/capture_screenshots.py`).
 
 ### iPhone (neurons)
 
@@ -1157,15 +1157,13 @@ Python draws the icons and the favicon, with the standard library only:
 python3 scripts/render_icons.py
 ```
 
-Screenshots are captured by starting a local web server and opening the app in a
-headless browser (Playwright, on Deno):
+Another script takes the screenshots. It serves `docs/` on a local port and
+opens the app in the same headless Chromium as the browser tests, which it
+downloads the first time. The app loads the public example snapshot, so it needs
+the network:
 
 ```bash
-# One-off: install the Chromium browser used by playwright.
-deno run -A --node-modules-dir=none npm:playwright install chromium
-
-# Regenerate the screenshots.
-deno run -A --node-modules-dir=none scripts/generate_pwa_assets.ts
+python3 scripts/capture_screenshots.py
 ```
 
 Outputs:
