@@ -48,6 +48,9 @@ themselves; minor and major bumps are made manually when warranted.
 - **The model tests run in a real browser (#723).** The tests of the snapshot
   loader, the model and its analysis (15 files, 155 cases) are plain JavaScript
   under `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The sankey tests run in a real browser (#719).** The tests of the Sankey
+  view (9 files, 108 cases) are plain JavaScript under `tests/browser/` now, no
+  longer TypeScript in Deno. No case was dropped.
 - **The graph tests run in a real browser (#718).** The tests of the graph view
   and its modules (10 files, 147 cases) are plain JavaScript under
   `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
