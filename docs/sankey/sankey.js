@@ -11,7 +11,7 @@
  *            → this module (SVG geometry only)
  *
  * Keeping the maths in `docs/shared/sankey_flow.js` means the flow contract is
- * unit-tested (see `tests/sankey_view_test.ts`); a rendering-only failure is
+ * unit-tested (see `tests/browser/sankey_view_test.js`); a rendering-only failure is
  * caught by the side-by-side comparison against the DAG candidate (#522).
  */
 

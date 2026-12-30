@@ -1,7 +1,7 @@
 /**
  * Sankey zoom/pan gesture tests (Issue #540).
  *
- * The maths lives in `viewbox_zoom.js` (see `viewbox_zoom_test.ts`); these
+ * The maths lives in `viewbox_zoom.js` (see `viewbox_zoom_test.js`); these
  * tests pin the browser-facing contract the phone layout depends on:
  *
  *   1. a pinch magnifies the diagram and a one-finger drag pans it;
@@ -14,16 +14,14 @@
  * them fails here before merge.
  */
 
-import { assert, assertEquals } from "./test_helpers.ts";
-import { loadDocument, parseHtml } from "./dom_helpers.ts";
+import { test } from "./harness.js";
+import { assert, assertEquals } from "./test_helpers.js";
+import { loadDocument, parseHtml } from "./dom_helpers.js";
 
 import {
   attachZoomControls,
   createZoomPanController,
-} from "../docs/sankey/zoom_pan.js";
-
-// deno-lint-ignore no-explicit-any
-type Any = any;
+} from "../../docs/sankey/zoom_pan.js";
 
 const CONTENT = { width: 800, height: 400 };
 /** A phone-sized rendered pane for the 800x400 diagram. */
@@ -33,13 +31,13 @@ function controllerFixture() {
   const doc = parseHtml(
     `<!DOCTYPE html><html><body><svg id="s"></svg></body></html>`,
   );
-  const svgEl = doc.getElementById("s") as unknown as Any;
+  const svgEl = doc.getElementById("s");
   const controller = createZoomPanController({ getRect: () => RECT });
   controller.attach(svgEl, CONTENT);
   return { doc, svgEl, controller };
 }
 
-function touchEvent(points: Array<{ x: number; y: number }>): Any {
+function touchEvent(points) {
   const event = {
     touches: points.map((p) => ({ clientX: p.x, clientY: p.y })),
   };
@@ -52,25 +50,25 @@ function touchEvent(points: Array<{ x: number; y: number }>): Any {
   });
 }
 
-function keyEvent(key: string): Any {
+function keyEvent(key) {
   return { key, preventDefault: () => {} };
 }
 
-Deno.test("attaching sets the viewBox to the whole diagram", () => {
+test("attaching sets the viewBox to the whole diagram", () => {
   const f = controllerFixture();
   assertEquals(f.svgEl.getAttribute("viewBox"), "0 0 800 400");
   assertEquals(f.controller.zoom(), 1);
   assertEquals(f.controller.isZoomed(), false);
 });
 
-Deno.test("the phone opens on a full-height screenful of a wide diagram", () => {
+test("the phone opens on a full-height screenful of a wide diagram", () => {
   // The published snapshot lays out as a 33-layer strip; fitting all of it into
   // a phone is the illegible layout #540 exists to replace.
   const strip = { width: 4356, height: 520 };
   const doc = parseHtml(
     `<!DOCTYPE html><html><body><svg id="s"></svg></body></html>`,
   );
-  const svgEl = doc.getElementById("s") as unknown as Any;
+  const svgEl = doc.getElementById("s");
   // A phone-shaped pane: 390px wide, 62vh of an 844px screen tall.
   const pane = { left: 0, top: 0, width: 370, height: 523 };
   const controller = createZoomPanController({ getRect: () => pane });
@@ -98,7 +96,7 @@ Deno.test("the phone opens on a full-height screenful of a wide diagram", () => 
   assertEquals(controller.window().x, 0);
 });
 
-Deno.test("a two-finger pinch magnifies the diagram", () => {
+test("a two-finger pinch magnifies the diagram", () => {
   const f = controllerFixture();
   const { onTouchStart, onTouchMove } = f.controller.handlers;
 
@@ -119,7 +117,7 @@ Deno.test("a two-finger pinch magnifies the diagram", () => {
   assertEquals(f.controller.zoom(), 1);
 });
 
-Deno.test("a one-finger drag pans a magnified diagram", () => {
+test("a one-finger drag pans a magnified diagram", () => {
   const f = controllerFixture();
   const { onTouchStart, onTouchMove, onTouchEnd } = f.controller.handlers;
   f.controller.zoomBy(4, { x: 400, y: 200 });
@@ -134,7 +132,7 @@ Deno.test("a one-finger drag pans a magnified diagram", () => {
   assertEquals(after.w, before.w, "a pan must not change the zoom");
 });
 
-Deno.test("a fully zoomed-out diagram lets the page scroll instead of panning", () => {
+test("a fully zoomed-out diagram lets the page scroll instead of panning", () => {
   const f = controllerFixture();
   const { onTouchStart, onTouchMove } = f.controller.handlers;
 
@@ -150,7 +148,7 @@ Deno.test("a fully zoomed-out diagram lets the page scroll instead of panning", 
   );
 });
 
-Deno.test("a drag is not a tap: the pan is consumed so the selection survives", () => {
+test("a drag is not a tap: the pan is consumed so the selection survives", () => {
   const f = controllerFixture();
   const { onPointerDown, onPointerMove, onPointerUp } = f.controller.handlers;
   f.controller.zoomBy(4);
@@ -177,7 +175,7 @@ Deno.test("a drag is not a tap: the pan is consumed so the selection survives", 
   );
 });
 
-Deno.test("a tap that barely moves is not treated as a pan", () => {
+test("a tap that barely moves is not treated as a pan", () => {
   const f = controllerFixture();
   const { onPointerDown, onPointerMove, onPointerUp } = f.controller.handlers;
   f.controller.zoomBy(4);
@@ -203,7 +201,7 @@ Deno.test("a tap that barely moves is not treated as a pan", () => {
   );
 });
 
-Deno.test("pointer events ignore touch, leaving pinch to the touch handlers", () => {
+test("pointer events ignore touch, leaving pinch to the touch handlers", () => {
   const f = controllerFixture();
   const { onPointerDown, onPointerMove } = f.controller.handlers;
   f.controller.zoomBy(4);
@@ -225,7 +223,7 @@ Deno.test("pointer events ignore touch, leaving pinch to the touch handlers", ()
   assertEquals(f.controller.window().x, before.x, "touch must not double-pan");
 });
 
-Deno.test("the keyboard drives the same view state as the gestures", () => {
+test("the keyboard drives the same view state as the gestures", () => {
   const f = controllerFixture();
   const { onKeyDown } = f.controller.handlers;
 
@@ -247,7 +245,7 @@ Deno.test("the keyboard drives the same view state as the gestures", () => {
   assertEquals(f.controller.zoom(), 1, "0 must reset");
 });
 
-Deno.test("selection keys are left alone so node activation still works", () => {
+test("selection keys are left alone so node activation still works", () => {
   const f = controllerFixture();
   const { onKeyDown } = f.controller.handlers;
   f.controller.zoomBy(2);
@@ -261,7 +259,7 @@ Deno.test("selection keys are left alone so node activation still works", () => 
   assertEquals(f.controller.window().x, before.x);
 });
 
-Deno.test("the wheel zooms about the pointer", () => {
+test("the wheel zooms about the pointer", () => {
   const f = controllerFixture();
   f.controller.handlers.onWheel({
     deltaY: -100,
@@ -274,7 +272,7 @@ Deno.test("the wheel zooms about the pointer", () => {
   assertEquals(view.x, 0, "zooming at the top-left corner must stay pinned");
 });
 
-Deno.test("re-attaching after a re-render resets the view", () => {
+test("re-attaching after a re-render resets the view", () => {
   const f = controllerFixture();
   f.controller.zoomBy(4);
   assert(f.controller.isZoomed());
@@ -282,15 +280,15 @@ Deno.test("re-attaching after a re-render resets the view", () => {
   const doc = parseHtml(
     `<!DOCTYPE html><html><body><svg id="next"></svg></body></html>`,
   );
-  f.controller.attach(doc.getElementById("next") as unknown as Any, CONTENT);
+  f.controller.attach(doc.getElementById("next"), CONTENT);
   assertEquals(f.controller.zoom(), 1);
   assertEquals(
-    (doc.getElementById("next") as unknown as Any).getAttribute("viewBox"),
+    (doc.getElementById("next")).getAttribute("viewBox"),
     "0 0 800 400",
   );
 });
 
-Deno.test("attaching to nothing fails loudly", () => {
+test("attaching to nothing fails loudly", () => {
   const controller = createZoomPanController({ getRect: () => RECT });
   let threw = false;
   try {
@@ -305,27 +303,27 @@ Deno.test("attaching to nothing fails loudly", () => {
 
 async function publishedControls() {
   return await loadDocument(
-    new URL("../docs/sankey/index.html", import.meta.url),
+    "/docs/sankey/index.html",
   );
 }
 
-Deno.test("the published page carries keyboard-reachable zoom controls", async () => {
+test("the published page carries keyboard-reachable zoom controls", async () => {
   const doc = await publishedControls();
   for (const id of ["zoomIn", "zoomOut", "zoomReset", "zoomLevel"]) {
     assert(doc.getElementById(id), `#${id} is missing from the Sankey page`);
   }
-  assertEquals(doc.getElementById("zoomIn")!.getAttribute("type"), "button");
+  assertEquals(doc.getElementById("zoomIn").getAttribute("type"), "button");
   assert(
-    doc.getElementById("zoomIn")!.getAttribute("aria-label"),
+    doc.getElementById("zoomIn").getAttribute("aria-label"),
     "the zoom-in button needs an accessible name",
   );
 });
 
-Deno.test("the zoom buttons drive the controller and report the level", async () => {
-  const doc = await publishedControls() as unknown as Any;
+test("the zoom buttons drive the controller and report the level", async () => {
+  const doc = await publishedControls();
   const controller = createZoomPanController({ getRect: () => RECT });
   controller.attach(
-    parseHtml(`<svg id="s"></svg>`).getElementById("s") as unknown as Any,
+    parseHtml(`<svg id="s"></svg>`).getElementById("s"),
     CONTENT,
   );
   const controls = attachZoomControls(doc, controller);
@@ -357,12 +355,12 @@ Deno.test("the zoom buttons drive the controller and report the level", async ()
   );
 });
 
-Deno.test("a page with no zoom controls fails loudly", () => {
+test("a page with no zoom controls fails loudly", () => {
   const doc = parseHtml(`<!DOCTYPE html><html><body></body></html>`);
   const controller = createZoomPanController({ getRect: () => RECT });
   let threw = false;
   try {
-    attachZoomControls(doc as unknown as Any, controller);
+    attachZoomControls(doc, controller);
   } catch {
     threw = true;
   }
