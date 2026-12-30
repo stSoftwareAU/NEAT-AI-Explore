@@ -86,9 +86,12 @@ improvise under pressure.
 Both quarantine gates — `.github/workflows/upgrade-dependencies.yml` (the weekly
 bump) and `.github/workflows/dependency-quarantine.yml` (every pull request, a
 required status check) — read the window from the repository variable
-`VIBE_BUMP_QUARANTINE_HOURS` (default `24`), so one lever moves both. The
-upgrade workflow also exposes a `workflow_dispatch` trigger. To bypass the
-window for a confirmed, actively-exploited advisory:
+`VIBE_BUMP_QUARANTINE_HOURS` (default `24`), so one lever moves both. In the
+second, it also covers the pinned tools (`quality/tools.json`) and the browser
+libraries (`docs/vendor/manifest.json`), which `scripts/pin_quarantine_check.py`
+ages by the release date beside each pin. The upgrade workflow also exposes a
+`workflow_dispatch` trigger. To bypass the window for a confirmed,
+actively-exploited advisory:
 
 1. A repository **owner** sets the repository variable
    `VIBE_BUMP_QUARANTINE_HOURS` to `0` (**Settings → Secrets and variables →
@@ -105,7 +108,10 @@ window for a confirmed, actively-exploited advisory:
 A hand-applied emergency bump (steps 1–2 of the runbook above) opens an ordinary
 PR, so the required `dependency-quarantine` check applies to it as well: while
 the repository variable is `0` the fresh version is allowed through, and the
-window re-arms for every later PR the moment it is restored.
+window re-arms for every later PR the moment it is restored. The same goes for a
+new pin of a tool or a browser library. Give it its real release date: a false
+date is not a way round the window, and the version, checksum and date are
+required at `0` as well.
 
 This override is intended only for an actively-exploited advisory where waiting
 out the window is the greater risk. Outside an incident, leave the default
@@ -120,6 +126,8 @@ window in place.
 - The dependency-update **quarantine window** itself is owned by the
   `security-scan` template and enforced by `scripts/jsr_quarantine_check.ts`, on
   the weekly bump (latest published versions) and on every pull request
-  (versions resolved in `deno.lock`, direct and transitive).
+  (versions resolved in `deno.lock`, direct and transitive). For the pinned
+  tools and browser libraries, `scripts/pin_quarantine_check.py` enforces it on
+  every pull request.
 - The emergency quarantine **bypass** path (`SCR-QUARANTINE-OVERRIDE`) is
   documented above under **Emergency quarantine bypass**.

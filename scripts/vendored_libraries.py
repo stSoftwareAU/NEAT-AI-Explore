@@ -46,6 +46,16 @@ def npm_tarball(name, version):
     return f"https://registry.npmjs.org/{name}/-/{base}-{version}.tgz"
 
 
+def release_date(text):
+    """The day that YYYY-MM-DD names, or None when it names none."""
+    try:
+        # strptime alone accepts 2024-2-7, and fromisoformat 20240207.
+        date = datetime.datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        return None
+    return date if date.strftime("%Y-%m-%d") == text else None
+
+
 def entry_problems(entry):
     """What is wrong with one manifest entry, whatever the folder holds."""
     if not isinstance(entry, dict):
@@ -65,13 +75,7 @@ def entry_problems(entry):
     expected = npm_tarball(entry["name"], entry["version"])
     if entry["source"] != expected:
         problems.append(f'{where}: "source" must be {expected}')
-    try:
-        # strptime alone accepts 2024-2-7, and fromisoformat 20240207.
-        date = datetime.datetime.strptime(entry["releaseDate"], "%Y-%m-%d")
-        real = date.strftime("%Y-%m-%d") == entry["releaseDate"]
-    except ValueError:
-        real = False
-    if not real:
+    if release_date(entry["releaseDate"]) is None:
         problems.append(
             f'{where}: "releaseDate" must be YYYY-MM-DD, not {entry["releaseDate"]}'
         )
