@@ -45,6 +45,9 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Changed
 
+- **The model tests run in a real browser (#723).** The tests of the snapshot
+  loader, the model and its analysis (15 files, 155 cases) are plain JavaScript
+  under `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
 - **The compare tests run in a real browser (#722).** The tests of the compare
   page (2 files, 11 cases) are plain JavaScript under `tests/browser/` now, no
 - **The subgraph tests run in a real browser (#721).** The tests of the subgraph

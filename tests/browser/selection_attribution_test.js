@@ -7,18 +7,19 @@
  * Australian English note: prefer spellings like "behaviour", "colour".
  */
 
-import { approx, assert, assertEquals } from "./test_helpers.ts";
+import { test } from "./harness.js";
+import { approx, assert, assertEquals } from "./test_helpers.js";
 
 import {
   computeSelectionWinShares,
   normaliseSelectionSquash,
-} from "../docs/shared/selection_attribution.js";
+} from "../../docs/shared/selection_attribution.js";
 
 // ---------------------------------------------------------------------------
 // normaliseSelectionSquash
 // ---------------------------------------------------------------------------
 
-Deno.test("normaliseSelectionSquash maps aliases and lower/upper case", () => {
+test("normaliseSelectionSquash maps aliases and lower/upper case", () => {
   assertEquals(normaliseSelectionSquash("MINIMUM"), "MINIMUM");
   assertEquals(normaliseSelectionSquash("min"), "MINIMUM");
   assertEquals(normaliseSelectionSquash(" Max "), "MAXIMUM");
@@ -26,7 +27,7 @@ Deno.test("normaliseSelectionSquash maps aliases and lower/upper case", () => {
   assertEquals(normaliseSelectionSquash("if"), "IF");
 });
 
-Deno.test("normaliseSelectionSquash returns null for non-selection squashes", () => {
+test("normaliseSelectionSquash returns null for non-selection squashes", () => {
   assertEquals(normaliseSelectionSquash("TANH"), null);
   assertEquals(normaliseSelectionSquash("SIGMOID"), null);
   assertEquals(normaliseSelectionSquash("IDENTITY"), null);
@@ -41,7 +42,7 @@ Deno.test("normaliseSelectionSquash returns null for non-selection squashes", ()
 // computeSelectionWinShares — MINIMUM
 // ---------------------------------------------------------------------------
 
-Deno.test("MINIMUM: win fraction reflects how often each operand binds the min", () => {
+test("MINIMUM: win fraction reflects how often each operand binds the min", () => {
   // The issue's scenario: operand `price` binds the min ~90% of the time; the
   // large-magnitude `volume` operand only binds it 10% (liquid stocks).
   // price contribution is the smaller value on 9 of 10 observations.
@@ -58,7 +59,7 @@ Deno.test("MINIMUM: win fraction reflects how often each operand binds the min",
   approx(res.shares[1], 0.1); // volume
 });
 
-Deno.test("MINIMUM: single operand always wins → share 1", () => {
+test("MINIMUM: single operand always wins → share 1", () => {
   const res = computeSelectionWinShares({
     squash: "MINIMUM",
     operands: [{ contributions: [3, 2, 1] }],
@@ -71,7 +72,7 @@ Deno.test("MINIMUM: single operand always wins → share 1", () => {
 // computeSelectionWinShares — MAXIMUM
 // ---------------------------------------------------------------------------
 
-Deno.test("MAXIMUM: win fraction uses argmax of the contribution series", () => {
+test("MAXIMUM: win fraction uses argmax of the contribution series", () => {
   const a = [10, 10, 0]; // wins first two observations
   const b = [1, 1, 100]; // wins the last
   const res = computeSelectionWinShares({
@@ -87,7 +88,7 @@ Deno.test("MAXIMUM: win fraction uses argmax of the contribution series", () => 
 // Ties and non-finite handling
 // ---------------------------------------------------------------------------
 
-Deno.test("ties split the win equally across tied operands", () => {
+test("ties split the win equally across tied operands", () => {
   const a = [1, 1];
   const b = [1, 5];
   const res = computeSelectionWinShares({
@@ -100,7 +101,7 @@ Deno.test("ties split the win equally across tied operands", () => {
   approx(res.shares[1], 0.25);
 });
 
-Deno.test("non-finite operand values are skipped for that observation", () => {
+test("non-finite operand values are skipped for that observation", () => {
   const a = [NaN, 1, 1];
   const b = [2, 2, 2];
   const res = computeSelectionWinShares({
@@ -115,7 +116,7 @@ Deno.test("non-finite operand values are skipped for that observation", () => {
   approx(res.shares[1], 1 / 3);
 });
 
-Deno.test("observation where every operand is non-finite is not counted", () => {
+test("observation where every operand is non-finite is not counted", () => {
   const a = [NaN, 1];
   const b = [Infinity, 2];
   const res = computeSelectionWinShares({
@@ -131,7 +132,7 @@ Deno.test("observation where every operand is non-finite is not counted", () => 
 // Fallbacks: even split
 // ---------------------------------------------------------------------------
 
-Deno.test("even-split fallback when any operand lacks contributions", () => {
+test("even-split fallback when any operand lacks contributions", () => {
   const res = computeSelectionWinShares({
     squash: "MINIMUM",
     operands: [{ contributions: [1, 2] }, { contributions: null }],
@@ -142,7 +143,7 @@ Deno.test("even-split fallback when any operand lacks contributions", () => {
   assertEquals(res.sampleCount, 0);
 });
 
-Deno.test("IF always falls back to an even split (roles not identifiable)", () => {
+test("IF always falls back to an even split (roles not identifiable)", () => {
   const res = computeSelectionWinShares({
     squash: "IF",
     operands: [
@@ -158,7 +159,7 @@ Deno.test("IF always falls back to an even split (roles not identifiable)", () =
   approx(res.shares[2], 1 / 3);
 });
 
-Deno.test("empty operands and non-selection squash return empty shares", () => {
+test("empty operands and non-selection squash return empty shares", () => {
   const empty = computeSelectionWinShares({ squash: "MINIMUM", operands: [] });
   assertEquals(empty.shares.length, 0);
   const notSel = computeSelectionWinShares({
@@ -169,7 +170,7 @@ Deno.test("empty operands and non-selection squash return empty shares", () => {
   assertEquals(notSel.shares.length, 0);
 });
 
-Deno.test("ragged series use the shortest length as the denominator", () => {
+test("ragged series use the shortest length as the denominator", () => {
   const a = [0, 0, 0, 0];
   const b = [1, 1]; // shorter → only 2 observations counted
   const res = computeSelectionWinShares({
