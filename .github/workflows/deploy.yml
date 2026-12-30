@@ -6,6 +6,7 @@ on:
     paths:
       - "docs/**"
       - "scripts/inject_build_id.py"
+      - "scripts/vendored_libraries.py"
       - "version.json"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
@@ -35,26 +36,17 @@ jobs:
           # GITHUB_TOKEN must not be persisted to .git/config (#460).
           persist-credentials: false
 
-      - name: Setup Deno
-        # denoland/setup-deno@v2.0.4
-        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
-        with:
-          deno-version-file: .deno-version
-          # Cache DENO_DIR keyed on the deno.lock hash (#653).
-          cache: true
-
       - name: Inject build ID into docs (cache busting)
         env:
           GITHUB_SHA: ${{ github.sha }}
         run: |
           python3 ./scripts/inject_build_id.py "${GITHUB_SHA::8}"
 
-      - name: Generate SBOM (CycloneDX) from deno.lock
-        # Deno-native, lockfile-aware SBOM for the shipped app (#358). Enumerates
-        # every resolved JSR + npm dependency so a later advisory can be matched
-        # against exactly what was deployed.
-        run: |
-          deno run --allow-read --allow-write ./scripts/generate_sbom.ts deno.lock sbom.cdx.json
+      - name: Generate SBOM (CycloneDX) of the vendored libraries
+        # The libraries under docs/vendor/ are the only packages the site ships
+        # (#735), so a later advisory can be matched against what was deployed
+        # (#358). Fails, and publishes nothing, when they differ from their list.
+        run: python3 scripts/vendored_libraries.py sbom sbom.cdx.json
 
       - name: Upload SBOM artefact
         # actions/upload-artifact@v7.0.1 (Node 24 runtime, #555). Matches the

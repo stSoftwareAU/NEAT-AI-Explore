@@ -48,6 +48,13 @@ themselves; minor and major bumps are made manually when warranted.
 - **The diagnostics tests run in a real browser (#724).** The tests of the
   diagnostics and observation panels (11 files, 219 cases) are plain JavaScript
   under `tests/browser/` now, no longer TypeScript in Deno. No case was dropped.
+- **The SBOM lists the libraries the site ships (#735).** It was built from
+  `deno.lock`, which holds only development tools, and left out the one vendored
+  library. `docs/vendor/manifest.json` now lists each library with its version,
+  source, licence, release date and SHA-256; `scripts/vendored_libraries.py`
+  checks the folder against it on every pull request and writes the SBOM from it
+  in `deploy.yml`, which no longer installs Deno. `fflate.browser.js` is byte
+  for byte fflate 0.8.2.
 - **The quality gate runs Python tests (#716).** `quality/python_tests.sh` runs
   every `tests/*_test.py` with the standard library's `unittest`, locally and in
   the `Quality Gate` job, and fails when it finds no tests. The tests of the
