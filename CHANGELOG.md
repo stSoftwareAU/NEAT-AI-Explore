@@ -47,6 +47,8 @@ themselves; minor and major bumps are made manually when warranted.
 
 - **The widget tests run in a real browser (#725).** The tests of the front
   page's widgets (10 files, 101 cases) are plain JavaScript under
+- **The subgraph tests run in a real browser (#721).** The tests of the subgraph
+  view and its cache (2 files, 40 cases) are plain JavaScript under
 - **The sankey tests run in a real browser (#719).** The tests of the Sankey
   view (9 files, 108 cases) are plain JavaScript under `tests/browser/` now, no
   longer TypeScript in Deno. No case was dropped.
