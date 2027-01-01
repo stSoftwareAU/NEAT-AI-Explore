@@ -19,6 +19,10 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Security
 
+- **Only the deploy job can publish the site (#764).** `deploy.yml` gave its
+  `build` job `pages: write` and `id-token: write` too, though that job runs the
+  repository's scripts outside the `production` Environment. It now has read
+  access only.
 - **The version bump is pushed only with a short-lived token for this repository
   (#762).** `semver-bump.yml` mints a GitHub App token in the job, with
   `contents: write` only; the shared `ACTIONS_PUSH` token and the `GITHUB_TOKEN`

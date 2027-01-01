@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -26,6 +24,11 @@ jobs:
     # Cap the runner so a wedged Pages deploy cannot hold the runner for the
     # GitHub default of 360 minutes (#257).
     timeout-minutes: 15
+    # This job runs the repository's scripts outside `production`, so it may not
+    # publish or request an OIDC token (#764).
+    permissions:
+      contents: read
+      pages: read # configure-pages reads the site's settings
     steps:
       - name: Checkout
         # actions/checkout@v6.0.2
@@ -76,6 +79,10 @@ jobs:
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # What deploy-pages needs, and only here (#764).
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

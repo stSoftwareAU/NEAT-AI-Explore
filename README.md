@@ -44,11 +44,12 @@ Pages**. The published site lives in `docs/` (mirrors the approach used in
 - **Deploy workflow**: `.github/workflows/deploy.yml` deploys through the
   `production` Environment, whose branch policy permits only the default branch,
   `Develop`. Pushes matching its path filters deploy automatically; manual
-  `workflow_dispatch` runs must also target `Develop`. Pages authentication
-  retains `contents: read`, `pages: write` and `id-token: write`.
-  `tests/workflow_deploy_environment_test.py` validates the Environment binding,
-  Develop push trigger, path filters, manual trigger and authentication
-  permissions.
+  `workflow_dispatch` runs must also target `Develop`. Only the `deploy` job,
+  which runs in that Environment, holds `pages: write` and `id-token: write`;
+  the `build` job, which runs the repository's scripts, has read access only
+  (`contents: read`, `pages: read`). `tests/workflow_deploy_environment_test.py`
+  validates the Environment binding, Develop push trigger, path filters, manual
+  trigger and each job's permissions.
 - **Workflow lint gate**: `.github/workflows/actionlint.yml` runs
   [`actionlint`](https://github.com/rhysd/actionlint) over every
   `.github/workflows/*.yml` file on each pull request and `Develop` push, so bad

@@ -76,6 +76,11 @@ def steps(workflow):
     ]
 
 
+def job_permissions(workflow, job):
+    """The token rights of the parsed `job`. Its own replace the workflow's."""
+    return job.get("permissions", workflow.get("permissions"))
+
+
 def _uses(step, action):
     # The `@` keeps `actions/upload-artifact` apart from longer names.
     return step.get("uses", "").startswith(f"{action}@")

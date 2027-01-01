@@ -1,19 +1,33 @@
 """Tests that only `Develop` is published, through `production` (#688).
 
 The `production` Environment holds the rule on which branch may publish, so a job
-that isn't bound to it would skip the rule.
+that isn't bound to it would skip the rule. Only the `deploy` job may publish or
+request an OIDC token (#764).
 """
 
 import re
 import unittest
 
-from workflow_helpers import load_workflow, parse_workflow, steps, triggers
+from workflow_helpers import (
+    job_permissions,
+    load_workflow,
+    parse_workflow,
+    steps,
+    triggers,
+)
 
 
 def environment(workflow):
     """The Environment that the `deploy` job runs in, or `None`."""
     found = workflow.get("jobs", {}).get("deploy", {}).get("environment")
     return found.get("name") if isinstance(found, dict) else found
+
+
+def permissions(workflow):
+    """The token rights of each job, by the job's name."""
+    return {
+        name: job_permissions(workflow, job) for name, job in workflow["jobs"].items()
+    }
 
 
 class DeployEnvironment(unittest.TestCase):
@@ -50,11 +64,29 @@ class DeployEnvironment(unittest.TestCase):
         )
 
     def test_has_the_permissions_that_pages_needs_and_no_more(self):
-        needed = {"contents": "read", "pages": "write", "id-token": "write"}
-        self.assertEqual(self.workflow["permissions"], needed)
-        for name, job in self.workflow["jobs"].items():
-            with self.subTest(job=name):
-                self.assertEqual(job.get("permissions", needed), needed)
+        self.assertEqual(self.workflow["permissions"], {"contents": "read"})
+        self.assertEqual(
+            permissions(self.workflow),
+            {
+                # It runs the repository's scripts, outside `production` (#764).
+                "build": {"contents": "read", "pages": "read"},
+                "deploy": {"pages": "write", "id-token": "write"},
+            },
+        )
+
+    def test_reads_the_permissions_a_job_inherits(self):
+        for text, expected in (
+            ("{permissions: {pages: write}, jobs: {build: {}}}", {"pages": "write"}),
+            (
+                "{permissions: {pages: write}, jobs: {build: {permissions: {pages: read}}}}",
+                {"pages": "read"},
+            ),
+            ("{permissions: {pages: write}, jobs: {build: {permissions: {}}}}", {}),
+            ("{permissions: write-all, jobs: {build: {}}}", "write-all"),
+            ("{jobs: {build: {}}}", None),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(permissions(parse_workflow(text)), {"build": expected})
 
     def test_the_upload_and_the_deployment_are_separate_jobs(self):
         def jobs_using(action):
