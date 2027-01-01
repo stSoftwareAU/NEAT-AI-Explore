@@ -6,7 +6,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from workflow_helpers import git, job_steps, run_script, step_script
+from workflow_helpers import (
+    git,
+    job_steps,
+    load_workflow,
+    run_script,
+    step_script,
+    triggers,
+)
 
 GUARD = Path("scripts") / "check_version_no_downgrade.py"
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,6 +91,63 @@ class SemverBump(unittest.TestCase):
         self.assertEqual([s["with"]["add-paths"] for s in pushes], ["version.json"])
         for step in steps:
             self.assertNotIn("git push", step.get("run", ""))
+
+    def test_says_which_push_app_secret_is_missing(self):
+        client = "ACTIONS_PUSH_APP_CLIENT_ID"
+        key = "ACTIONS_PUSH_APP_PRIVATE_KEY"
+        human, bot = "octocat", "dependabot[bot]"
+        repo = self.clone(version_json("0.1.9"), version_json("0.1.9"))
+        for name, actor, has_id, has_key, expected, command, missing in (
+            ("both there", human, "true", "true", 0, None, ()),
+            ("no client id", human, "false", "true", 1, "::error", (client,)),
+            ("no private key", human, "true", "false", 1, "::error", (key,)),
+            ("neither", human, "false", "false", 1, "::error", (client, key)),
+            ("Dependabot", bot, "false", "false", 0, "::notice::", (client, key)),
+            ("Dependabot with both", bot, "true", "true", 0, None, ()),
+        ):
+            with self.subTest(name):
+                code, log = self.run_step(
+                    "Require the push App",
+                    repo,
+                    GITHUB_ACTOR=actor,
+                    HAS_CLIENT_ID=has_id,
+                    HAS_PRIVATE_KEY=has_key,
+                )
+                self.assertEqual(code, expected, log)
+                for other in ("::error", "::notice::"):
+                    if other != command:
+                        self.assertNotIn(other, log)
+                if command:
+                    self.assertIn(command, log)
+                    # The comma or semicolon ends the list of names.
+                    end = "," if command == "::error" else ";"
+                    listed = " ".join(missing) + end
+                    prefix = "missing " if command == "::error" else "has no "
+                    self.assertIn(prefix + listed, log)
+                    for secret in {client, key} - set(missing):
+                        # The advice after the list names neither secret.
+                        self.assertNotIn(secret, log)
+
+    def test_requires_the_push_app_before_pushing(self):
+        steps = job_steps("semver-bump.yml", "update-version")
+        names = [step.get("name") for step in steps]
+        require = names.index("Require the push App")
+        push = names.index("Commit and push the version bump")
+        self.assertLess(require, push)
+        self.assertEqual(steps[require]["if"], steps[push]["if"])
+        for step in (steps[require], steps[push]):
+            self.assertNotIn("continue-on-error", step)
+
+    def test_starts_by_itself_on_every_push_to_a_pull_request(self):
+        workflow = load_workflow("semver-bump.yml")
+        events = triggers(workflow)
+        self.assertEqual(list(events), ["pull_request"])
+        self.assertEqual(
+            set(events["pull_request"]["types"]),
+            {"opened", "synchronize", "reopened", "ready_for_review"},
+        )
+        # An environment could hold the job for approval.
+        self.assertNotIn("environment", workflow["jobs"]["update-version"])
 
 
 if __name__ == "__main__":

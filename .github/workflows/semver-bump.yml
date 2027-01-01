@@ -19,8 +19,10 @@ jobs:
     # Cap the runner so a wedged version bump / push cannot hold the runner
     # for the GitHub default of 360 minutes (#257).
     timeout-minutes: 10
+    # The push uses the App token that bot-push mints, so the job's own token
+    # only reads (#762).
     permissions:
-      contents: write
+      contents: read
     if: (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'Develop') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     steps:
       - name: Checkout Code
@@ -90,6 +92,34 @@ jobs:
             echo "needs_update=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The bump is pushed only with a token that core's bot-push action mints
+      # from the push App for this repository and this job (#762). Say which
+      # secret is missing here rather than fall back to another credential. The
+      # secrets' values never reach this step.
+      - name: Require the push App
+        if: steps.check_version.outputs.needs_update == 'true'
+        env:
+          HAS_CLIENT_ID: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID != '' }}
+          HAS_PRIVATE_KEY: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          set -E # errtrace: keep ERR traps in functions/subshells (#557)
+
+          missing=()
+          [ "$HAS_CLIENT_ID" = "true" ] || missing+=(ACTIONS_PUSH_APP_CLIENT_ID)
+          [ "$HAS_PRIVATE_KEY" = "true" ] || missing+=(ACTIONS_PUSH_APP_PRIVATE_KEY)
+          if [ "${#missing[@]}" -eq 0 ]; then
+            exit 0
+          fi
+          # GitHub withholds Actions secrets from Dependabot's runs. bot-push
+          # leaves the bump out of those with a warning.
+          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ]; then
+            echo "::notice::Dependabot's run has no ${missing[*]}; its version is not raised"
+            exit 0
+          fi
+          echo "::error title=Push App not available::missing ${missing[*]}, so the version bump cannot be pushed. Provision the secrets (README, 'Version-bump credentials') or raise version.json in this pull request."
+          exit 1
+
       - name: Update Patch Version
         if: steps.check_version.outputs.needs_update == 'true'
         env:
@@ -135,4 +165,4 @@ jobs:
           add-paths: version.json
           app-client-id: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}
-          push-pat: ${{ secrets.ACTIONS_PUSH }}
+          allow-github-token: "false"
