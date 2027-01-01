@@ -92,51 +92,29 @@ class SemverBump(unittest.TestCase):
         for step in steps:
             self.assertNotIn("git push", step.get("run", ""))
 
-    def test_says_which_push_app_secret_is_missing(self):
-        client = "ACTIONS_PUSH_APP_CLIENT_ID"
-        key = "ACTIONS_PUSH_APP_PRIVATE_KEY"
-        human, bot = "octocat", "dependabot[bot]"
-        repo = self.clone(version_json("0.1.9"), version_json("0.1.9"))
-        for name, actor, has_id, has_key, expected, command, missing in (
-            ("both there", human, "true", "true", 0, None, ()),
-            ("no client id", human, "false", "true", 1, "::error", (client,)),
-            ("no private key", human, "true", "false", 1, "::error", (key,)),
-            ("neither", human, "false", "false", 1, "::error", (client, key)),
-            ("Dependabot", bot, "false", "false", 0, "::notice::", (client, key)),
-            ("Dependabot with both", bot, "true", "true", 0, None, ()),
-        ):
-            with self.subTest(name):
-                code, log = self.run_step(
-                    "Require the push App",
-                    repo,
-                    GITHUB_ACTOR=actor,
-                    HAS_CLIENT_ID=has_id,
-                    HAS_PRIVATE_KEY=has_key,
-                )
-                self.assertEqual(code, expected, log)
-                for other in ("::error", "::notice::"):
-                    if other != command:
-                        self.assertNotIn(other, log)
-                if command:
-                    self.assertIn(command, log)
-                    # The comma or semicolon ends the list of names.
-                    end = "," if command == "::error" else ";"
-                    listed = " ".join(missing) + end
-                    prefix = "missing " if command == "::error" else "has no "
-                    self.assertIn(prefix + listed, log)
-                    for secret in {client, key} - set(missing):
-                        # The advice after the list names neither secret.
-                        self.assertNotIn(secret, log)
+    def test_reads_the_push_app_secrets_only_for_the_core_action(self):
+        """A step of this job that reads a secret widens who can see it."""
+        steps = job_steps("semver-bump.yml", "update-version")
+        readers = [s.get("name") for s in steps if "secrets." in json.dumps(s)]
+        self.assertEqual(readers, ["Commit and push the version bump"])
 
-    def test_requires_the_push_app_before_pushing(self):
+    def test_names_the_push_app_secrets_when_the_push_fails(self):
         steps = job_steps("semver-bump.yml", "update-version")
         names = [step.get("name") for step in steps]
-        require = names.index("Require the push App")
         push = names.index("Commit and push the version bump")
-        self.assertLess(require, push)
-        self.assertEqual(steps[require]["if"], steps[push]["if"])
-        for step in (steps[require], steps[push]):
-            self.assertNotIn("continue-on-error", step)
+        explain = names.index("Explain a push that failed")
+        self.assertLess(push, explain)
+        self.assertNotIn("continue-on-error", steps[push])
+        self.assertEqual(
+            steps[explain]["if"],
+            f"failure() && steps.{steps[push]['id']}.outcome == 'failure'",
+        )
+        repo = self.clone(version_json("0.1.9"), version_json("0.1.9"))
+        code, log = self.run_step("Explain a push that failed", repo)
+        self.assertEqual(code, 0, log)
+        self.assertIn("::error ", log)
+        self.assertIn("ACTIONS_PUSH_APP_CLIENT_ID", log)
+        self.assertIn("ACTIONS_PUSH_APP_PRIVATE_KEY", log)
 
     def test_starts_by_itself_on_every_push_to_a_pull_request(self):
         workflow = load_workflow("semver-bump.yml")

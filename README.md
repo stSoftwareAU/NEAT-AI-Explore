@@ -1037,10 +1037,11 @@ this: it fails on a workflow that reads any secret other than the two App
 secrets below (or `GITHUB_TOKEN`).
 
 Only a PR that needs a bump is affected; one that raises `version.json` itself
-never reaches the push, and passes. A missing secret fails the job, which names
-it in the `Require the push App` step, and so does a token that cannot be minted
-or a refused push. Dependabot's runs get no Actions secrets: when one lacks
-them, the job warns, leaves the version as it is and passes.
+never reaches the push, and passes. A missing secret fails the job in the
+`bot-push` step, and so does a token that cannot be minted or a refused push.
+The `Explain a push that failed` step then names the two secrets, without
+reading them. Dependabot's runs get no Actions secrets: when one lacks them, the
+job warns, leaves the version as it is and passes.
 
 ```mermaid
 flowchart TD
@@ -1048,7 +1049,7 @@ flowchart TD
     raised -- yes --> pass[Pass]
     raised -- no --> secrets{App secrets present?}
     secrets -- no --> who{Dependabot run?}
-    who -- no --> fail[Fail, naming the secret]
+    who -- no --> fail[Fail, naming the secrets needed]
     who -- yes --> warn[Warn and pass]
     secrets -- yes --> mint[Mint App token]
     mint --> bump[Push patch bump]

@@ -92,34 +92,6 @@ jobs:
             echo "needs_update=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # The bump is pushed only with a token that core's bot-push action mints
-      # from the push App for this repository and this job (#762). Say which
-      # secret is missing here rather than fall back to another credential. The
-      # secrets' values never reach this step.
-      - name: Require the push App
-        if: steps.check_version.outputs.needs_update == 'true'
-        env:
-          HAS_CLIENT_ID: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID != '' }}
-          HAS_PRIVATE_KEY: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY != '' }}
-        run: |
-          set -euo pipefail
-          set -E # errtrace: keep ERR traps in functions/subshells (#557)
-
-          missing=()
-          [ "$HAS_CLIENT_ID" = "true" ] || missing+=(ACTIONS_PUSH_APP_CLIENT_ID)
-          [ "$HAS_PRIVATE_KEY" = "true" ] || missing+=(ACTIONS_PUSH_APP_PRIVATE_KEY)
-          if [ "${#missing[@]}" -eq 0 ]; then
-            exit 0
-          fi
-          # GitHub withholds Actions secrets from Dependabot's runs. bot-push
-          # leaves the bump out of those with a warning.
-          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ]; then
-            echo "::notice::Dependabot's run has no ${missing[*]}; its version is not raised"
-            exit 0
-          fi
-          echo "::error title=Push App not available::missing ${missing[*]}, so the version bump cannot be pushed. Provision the secrets (README, 'Version-bump credentials') or raise version.json in this pull request."
-          exit 1
-
       - name: Update Patch Version
         if: steps.check_version.outputs.needs_update == 'true'
         env:
@@ -156,7 +128,10 @@ jobs:
 
       # An unreachable GitHub or a refused push fails this job: a bump that never
       # reached the branch must not look like one that did (NEAT-AI-core#1105).
+      # The push uses only a token that the action mints from the push App for
+      # this repository and this job, and fails without one (#762).
       - name: Commit and push the version bump
+        id: bot_push
         if: steps.check_version.outputs.needs_update == 'true'
         uses: stSoftwareAU/NEAT-AI-core/.github/actions/bot-push@6cecdd36dbd6706e423c9ab640fc34e14858c074 # v0.50.0
         with:
@@ -166,3 +141,12 @@ jobs:
           app-client-id: ${{ secrets.ACTIONS_PUSH_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.ACTIONS_PUSH_APP_PRIVATE_KEY }}
           allow-github-token: "false"
+
+      # The action's own error does not say which secrets the push needs (#762).
+      - name: Explain a push that failed
+        if: failure() && steps.bot_push.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          set -E # errtrace: keep ERR traps in functions/subshells (#557)
+
+          echo "::error title=Version bump not pushed::The step above says why. The push needs the push App and its secrets ACTIONS_PUSH_APP_CLIENT_ID and ACTIONS_PUSH_APP_PRIVATE_KEY (README, 'Version-bump credentials'). Or raise version.json in this pull request."

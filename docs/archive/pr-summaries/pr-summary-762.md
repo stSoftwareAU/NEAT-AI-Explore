@@ -4,8 +4,8 @@ The version bump in `semver-bump.yml`, the only CI job here that pushes commits,
 now pushes only with a short-lived GitHub App token for this repository.
 NEAT-AI-core's `bot-push` action mints it inside the job. The shared
 `ACTIONS_PUSH` token and the `GITHUB_TOKEN` fallback are gone, and the job's own
-token is read-only. A missing App secret fails the job with a message that names
-it.
+token is read-only. Without an App secret the push fails the job, and the next
+step names the secrets it needs.
 
 Owner step: the two App secrets are not visible to this repository yet. An
 organisation admin installs the push App here and stores
@@ -27,9 +27,13 @@ Closes #762
 
 ### Essential Design Decisions
 
-- The new `Require the push App` step sees only whether each secret is set,
-  never its value. It runs only when a bump is needed, so a pull request that
-  raises its own version passes without the App.
+- Only `bot-push` reads the App secrets, on the two lines the base already has.
+  No step reads them again, not even to see whether they are set: `bot-push`
+  already fails without a token.
+- `bot-push`'s error does not say which secrets it needs, so the new
+  `Explain a push that failed` step names both without reading them. It cannot
+  tell which one is missing. The push runs only when a bump is needed, so a pull
+  request that raises its own version passes without the App.
 - Dependabot's runs get no Actions secrets. They keep `bot-push`'s own rule: a
   warning, no bump and a passing check. Before this, they fell back to
   `GITHUB_TOKEN`.
@@ -60,7 +64,7 @@ flowchart LR
     need{Bump needed?} -- no --> pass[Pass]
     need -- yes --> app{App secrets set?}
     app -- yes --> mint[Mint token for this repository] --> push[Push bump] --> checks[Checks run again]
-    app -- no --> fail[Fail, naming the secret]
+    app -- no --> fail[Fail, naming the secrets needed]
     app -- "no, Dependabot" --> warn[Warn and pass]
 ```
 
@@ -90,10 +94,11 @@ Not checked: a live mint and push, which need the App's secrets.
   - every pull request workflow, including those behind the required checks,
     starts again on a push to the pull request.
 - Added to `tests/workflow_semver_bump_test.py`:
-  - `test_says_which_push_app_secret_is_missing` runs the new step with both
-    secrets, either one or neither, and as Dependabot with both or neither;
-  - `test_requires_the_push_app_before_pushing` checks that the step comes
-    before the push, under the same condition;
+  - `test_reads_the_push_app_secrets_only_for_the_core_action` refuses a secret
+    read in any other step of the job;
+  - `test_names_the_push_app_secrets_when_the_push_fails` checks that the new
+    step follows the push, runs only when the push failed, and names both
+    secrets;
   - `test_starts_by_itself_on_every_push_to_a_pull_request` pins the automatic
     trigger and the absence of an approval environment.
 - No existing assertion was changed or removed.
