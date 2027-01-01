@@ -191,7 +191,10 @@ GitHub renders Mermaid blocks natively.
 - `version.json` is the source of truth for the SemVer string.
 - The `.github/workflows/semver-bump.yml` action auto-increments the **patch**
   version on PRs that don't update `version.json` themselves. Bump
-  **minor**/**major** manually when the change warrants it.
+  **minor**/**major** manually when the change warrants it. When
+  `update-version` fails because the
+  [push App](README.md#version-bump-credentials) is not available, raise the
+  patch yourself in the PR.
 - **The version must never go backwards.** A PR whose version is strictly
   _lower_ than `origin/Develop` fails CI — it is not treated as a deliberate
   bump. This catches the merge conflict that silently resolves `version.json` in

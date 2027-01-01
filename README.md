@@ -210,7 +210,8 @@ human-facing version number. See [SemVer](https://semver.org/).
 - **Source of truth**: `version.json`
 - **PR automation**: if a PR targets `Develop` and does not change
   `version.json`, a GitHub Action will automatically bump the **patch** version
-  and push it to the PR branch.
+  and push it to the PR branch (see
+  [Version-bump credentials](#version-bump-credentials) for when it cannot).
 - **Deploy cache busting**: GitHub Pages deploy replaces a `__BUILD_ID__`
   placeholder in `docs/index.html` and `docs/sw.js` with the commit SHA, so
   users receive updated assets without needing to clear caches.
@@ -1022,6 +1023,46 @@ that only needs to act on some files skips the work inside the job instead (as
 `a11y.yml` does).
 
 Run `./quality.sh` locally before pushing to land green on the first attempt.
+
+### Version-bump credentials
+
+`update-version` is the only CI job that pushes commits. It pushes the patch
+bump only with a short-lived GitHub App token, which NEAT-AI-core's shared
+`bot-push` action mints inside the job. The token covers this repository only,
+with `contents: write` only, and is revoked when the job ends, so there is
+nothing to renew by hand. The job's own `GITHUB_TOKEN` is read-only: a push made
+with it starts no workflow run, so the required checks would never report on the
+bumped commit. `tests/workflow_push_credentials_test.py` holds every workflow to
+this: it fails on a workflow that reads any secret other than the two App
+secrets below (or `GITHUB_TOKEN`).
+
+Only a PR that needs a bump is affected; one that raises `version.json` itself
+never reaches the push, and passes. A missing secret fails the job in the
+`bot-push` step, and so does a token that cannot be minted or a refused push.
+The `Explain a push that failed` step then names the two secrets, without
+reading them. Dependabot's runs get no Actions secrets: when one lacks them, the
+job warns, leaves the version as it is and passes.
+
+```mermaid
+flowchart TD
+    push[PR push] --> raised{Version raised already?}
+    raised -- yes --> pass[Pass]
+    raised -- no --> secrets{App secrets present?}
+    secrets -- no --> who{Dependabot run?}
+    who -- no --> fail[Fail, naming the secrets needed]
+    who -- yes --> warn[Warn and pass]
+    secrets -- yes --> mint[Mint App token]
+    mint --> bump[Push patch bump]
+    bump --> checks[Checks run on the new commit]
+```
+
+One-off setup by an organisation admin:
+
+1. Install the push App on this repository with **Contents: Read and write**
+   (**Metadata: Read-only** is implied).
+2. Store `ACTIONS_PUSH_APP_CLIENT_ID` and `ACTIONS_PUSH_APP_PRIVATE_KEY` as
+   Actions secrets. Store the same two as Dependabot secrets to have
+   Dependabot's PRs bumped as well.
 
 ### Code-owner review for privileged CI paths
 

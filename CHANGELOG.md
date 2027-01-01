@@ -19,6 +19,11 @@ themselves; minor and major bumps are made manually when warranted.
 
 ### Security
 
+- **The version bump is pushed only with a short-lived token for this repository
+  (#762).** `semver-bump.yml` mints a GitHub App token in the job, with
+  `contents: write` only; the shared `ACTIONS_PUSH` token and the `GITHUB_TOKEN`
+  fallback are gone. Without the App a PR that needs a bump fails (Dependabot's
+  only warns), so raise the patch in the PR.
 - **The secret scan is now NEAT-AI-core's shared one (NEAT-AI-core#1116).**
   `gitleaks.yml` calls core's action, so the whole family runs one pinned
   gitleaks version (now 8.30.1) and Dependabot moves it. Every pull request gets
