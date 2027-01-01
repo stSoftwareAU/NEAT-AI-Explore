@@ -4,6 +4,7 @@ import re
 import unittest
 
 from workflow_helpers import (
+    job_permissions,
     list_workflow_files,
     load_workflow,
     parse_workflow,
@@ -74,7 +75,7 @@ def credential_findings(workflow):
                 for name, secret in APP_INPUTS.items()
             ):
                 findings.append("does not give bot-push the push App")
-        permissions = job.get("permissions", workflow.get("permissions"))
+        permissions = job_permissions(workflow, job)
         if pushes and permissions != {"contents": "read"}:
             findings.append("gives a bot-push job more than contents: read")
     return findings
